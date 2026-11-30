@@ -19,7 +19,8 @@
 - 性能：390×844 步行 **92 calls / 35,196 triangles**，车内 **80 calls / 36,244 triangles**；仍低于 120 calls 预算。
 - 构建 **1,133,233 bytes（1106.7 KiB，JS 1076.3 KiB）**；PC 离线包 **213,534 bytes**，含更新后的 README-PC（Tab 地图）。
 - 新增截图 `shots/map.png`（桌面 1280×900）、`shots/map-mobile.png`（手机 390×844），已目视检查地图标记、图例、按钮和移动端布局。
-- 代码 commit `6e8b664`（`Add full-screen city map with live markers and mobile radar entry`）。
+- 代码 commit `6e8b664`（`Add full-screen city map with live markers and mobile radar entry`）；Pages built、HTTP 200。
+- 线上实测：桌面 1440×900 地图 **610×610**，Tab 打开、Esc 关闭；手机 390×844 点击雷达打开，卡片 **367×470**、地图 **335×335** 不溢出；`pageerror []`；截图 `shots/online-map.png`、`shots/online-map-mobile.png`。
 
 ### H9 最新批次（04:00–04:27）
 
@@ -117,6 +118,6 @@
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （代码 commit `6e8b664`，Pages 部署中；主文件 1,133,233 bytes）
+- https://acmagnus.github.io/neon-harbor/ （代码 commit `6e8b664`，Pages built，HTTP 200；主文件 1,133,233 bytes）
 - 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,133,233 bytes）
 - 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （213,534 bytes）
