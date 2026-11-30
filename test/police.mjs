@@ -5,7 +5,7 @@ const logs=[]; page.on('pageerror',e=>logs.push('ERR '+e.message)); page.on('con
 await page.goto('file://'+process.cwd()+'/index.html',{waitUntil:'load'}); await page.waitForFunction(()=>{const b=document.getElementById('startBtn');return b&&!b.hidden;},{timeout:60000}); await page.click('#startBtn'); await new Promise(r=>setTimeout(r,500));
 await page.evaluate(()=>{const N=window.__NH; N.player.pos.set(2,.28,37); N.player.group.position.copy(N.player.pos); N.step(.02);});
 await page.keyboard.press('KeyF'); await new Promise(r=>setTimeout(r,300));
-await page.evaluate(()=>{const N=window.__NH; N.teleport(0,90,true); N.crime(3); N.step(9);});
+await page.evaluate(()=>{const N=window.__NH; N.teleport(0,90,true); N.crime(3); N.step(16);});
 const st=await page.evaluate(()=>{const N=window.__NH; return {wanted:N.wanted, cops:N.cops.map(c=>({x:+c.pos.x.toFixed(1),z:+c.pos.z.toFixed(1),hp:c.hp,dist:+Math.hypot(c.pos.x-N.player.pos.x,c.pos.z-N.player.pos.z).toFixed(1)})), hp:N.player.hp, armor:N.player.armor, stars:[...document.querySelectorAll('#stars i')].map(x=>x.className), carSpeed:+(N.playerCar?.speed||0).toFixed(1)};});
 console.log(JSON.stringify(st,null,2)); console.log(logs);
 await page.screenshot({path:'shots/police-chase.png'});

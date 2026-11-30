@@ -1039,7 +1039,7 @@ function spawnParkedCar(x, z, heading, type, color) {
   parked.push(car); syncVehicle(car); return car;
 }
 function spawnCopCar() {
-  const p = randomRoadPoint(125, 235);
+  const p = randomRoadPoint(100, 190);
   const car = createVehicle('police', '#e9eef8');
   car.isCop = true; car.isParked = false; car.hp = car.maxHp = 150;
   car.pos.set(p.x, .02, p.z); car.heading = Math.atan2(player.pos.x - p.x, player.pos.z - p.z);
@@ -1158,7 +1158,8 @@ function buildPedestrian() {
 
 /* ---------------- world state ---------------- */
 const traffic = [], parked = [], cops = [], peds = [], pickups = [], effects = [], tracers = [];
-let wanted = 0, heat = 0, copTimer = 2;
+let wanted = 0, heat = 0, copTimer = 2, heatGrace = 0;
+const ESCAPE_RANGE = 90, ESCAPE_TIME = 8, ESCAPE_GRACE = 3, COP_CAP = 6;
 let playerCar = null;
 let mission = null, missionCooldown = 0, missionsDone = 0;
 let gameStarted = false, paused = false, manualMode = false;
@@ -1255,31 +1256,56 @@ function updateTraffic(dt) {
 }
 
 /* ---------------- police ---------------- */
+// 警车不做直线穿楼：远距离先沿路网到下一个路口，近距离再直扑玩家。
+function copWaypoint(c, tx, tz) {
+  const dx = tx - c.pos.x, dz = tz - c.pos.z;
+  if (Math.hypot(dx, dz) < 34) return { x: tx, z: tz };
+  const ci = clamp(Math.round((c.pos.x - GRID[0]) / SP), 0, N - 1);
+  const cj = clamp(Math.round((c.pos.z - GRID[0]) / SP), 0, N - 1);
+  const gx = GRID[ci], gz = GRID[cj];
+  const onX = Math.abs(c.pos.x - gx) < 11;
+  const onZ = Math.abs(c.pos.z - gz) < 11;
+  let ni = ci, nj = cj;
+  if (onX && !onZ) {
+    nj = clamp(cj + Math.sign(tz - gz), 0, N - 1);
+  } else if (onZ && !onX) {
+    ni = clamp(ci + Math.sign(tx - gx), 0, N - 1);
+  } else if (onX && onZ) {
+    if (Math.abs(tx - gx) >= Math.abs(tz - gz)) ni = clamp(ci + Math.sign(tx - gx), 0, N - 1);
+    else nj = clamp(cj + Math.sign(tz - gz), 0, N - 1);
+  }
+  return { x: GRID[ni], z: GRID[nj] };
+}
 function updatePolice(dt) {
   if (wanted > 0) {
-    heat += dt;
+    // 先给增援一个到场窗口，避免警车还没到场就“秒脱警”。
+    heatGrace = Math.max(0, heatGrace - dt);
     let near = 1e9;
     for (const c of cops) near = Math.min(near, dist2(c.pos.x, c.pos.z, player.pos.x, player.pos.z));
-    if (near > 90) heat += dt; else heat = 0;
-    if (heat > 8) {
-      wanted = Math.max(0, wanted - 1); heat = 0;
-      if (wanted === 0) { toast('你甩掉了警察'); } else toast('通缉降到 ' + '★'.repeat(wanted));
-    }
+    if (heatGrace <= 0) {
+      if (near > ESCAPE_RANGE) heat = Math.min(ESCAPE_TIME, heat + dt);
+      else heat = Math.max(0, heat - dt * 1.6);
+      if (heat >= ESCAPE_TIME) {
+        wanted = Math.max(0, wanted - 1); heat = 0; heatGrace = 1.2;
+        if (wanted === 0) { toast('你甩掉了警察'); } else toast('通缉降到 ' + '★'.repeat(wanted));
+      }
+    } else heat = 0;
   } else if (cops.length) {
     for (const c of cops) removeCar(c);
     cops.length = 0;
   }
   copTimer -= dt;
-  if (wanted > 0 && cops.length < Math.min(6, wanted + 1) && copTimer <= 0) {
-    spawnCopCar(); copTimer = 3.2;
+  if (wanted > 0 && cops.length < Math.min(COP_CAP, wanted + 1) && copTimer <= 0) {
+    spawnCopCar(); copTimer = Math.max(1.5, 3.6 - wanted * .35);
   }
   for (let i = cops.length - 1; i >= 0; i--) {
     const c = cops[i];
     if (c.isPlayer) continue;
     const tx = player.pos.x, tz = player.pos.z;
     const dx = tx - c.pos.x, dz = tz - c.pos.z, d = Math.hypot(dx, dz);
-    const want = Math.atan2(dx, dz);
-    c.heading = angleDamp(c.heading, want, 2.1 + Math.min(3, d / 25), dt);
+    const wp = copWaypoint(c, tx, tz);
+    const want = Math.atan2(wp.x - c.pos.x, wp.z - c.pos.z);
+    c.heading = angleDamp(c.heading, want, 2.6 + Math.min(3.4, d / 22), dt);
     const da = Math.abs(angleWrap(want - c.heading));
     let targetSpeed = d > 28 ? 23 : d > 10 ? 13 : 0;
     if (da > 1.1 && d < 18) targetSpeed = 2;
@@ -1382,6 +1408,16 @@ function updatePeds(dt) {
 }
 
 /* ---------------- pickups ---------------- */
+// 任务点不能落进建筑或海堤，否则车会被碰撞推离标记导致无法结算。
+function safeRoadPoint(minD = 0, maxD = 999) {
+  for (let tries = 0; tries < 90; tries++) {
+    const p = randomRoadPoint(minD, maxD);
+    if (Math.abs(p.x) > 232 || Math.abs(p.z) > 232) continue;
+    if (insideBuilding(p.x, p.z, 2.4)) continue;
+    return p;
+  }
+  return { x: GRID[3] + 4.4, z: GRID[3] + 4.4 };
+}
 function randomRoadPoint(minD = 0, maxD = 999) {
   for (let tries = 0; tries < 60; tries++) {
     const vertical = Math.random() < .5;
@@ -1766,7 +1802,7 @@ function hurtPlayer(n) {
 }
 function crime(n) {
   if (player.dead) return;
-  wanted = Math.min(5, wanted + n); heat = 0;
+  wanted = Math.min(5, wanted + n); heat = 0; heatGrace = ESCAPE_GRACE;
   if (wanted > 0 && n > 0) toast('通缉等级 ' + '★'.repeat(wanted));
 }
 function die() {
@@ -1784,7 +1820,7 @@ function respawn() {
   player.pos.set(PARK.x, .28, PARK.z + 4); player.heading = Math.PI;
   player.group.visible = true; player.group.position.copy(player.pos);
   player.inCar = null; playerCar = null; headlight.intensity = 0; if (headlightPool) headlightPool.visible = false;
-  wanted = 0; heat = 0;
+  wanted = 0; heat = 0; heatGrace = 0;
   for (const c of cops) removeCar(c); cops.length = 0;
   mission = null; missionCar = null; missionCooldown = 3;
   $('wasted').hidden = true; camYaw = 0; camPitch = .32; camDist = 8.8; camTarget.copy(player.pos).add(new THREE.Vector3(0, 1.45, 0));
@@ -1817,29 +1853,34 @@ function startMission() {
   if (mission || player.dead || missionCooldown > 0) return;
   const type = missionsDone % 4;
   if (type === 0) {
-    const p = randomRoadPoint(110, 280);
-    mission = { type: 'delivery', name: '限时送达', desc: '把包裹送到标记点', timer: 78, reward: 800, marker: new THREE.Vector3(p.x, .3, p.z) };
+    const p = safeRoadPoint(110, 280);
+    const d0 = Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
+    const limit = clamp(Math.round(45 + d0 * .16), 62, 95);
+    mission = { type: 'delivery', name: '限时送达', desc: '把包裹送到标记点', timer: limit, limit, reward: 800, marker: new THREE.Vector3(p.x, .3, p.z) };
   } else if (type === 1) {
-    const p = randomRoadPoint(90, 220);
+    const p = safeRoadPoint(90, 220);
     missionCar = spawnParkedCar(p.x, p.z, rand(0, TAU), 'sports', '#ffd166');
     missionCar.hp = 9999;
-    mission = { type: 'repo', name: '找回被盗车', desc: '找到金色跑车，开回仓库', timer: 125, reward: 1200, stage: 0, marker: missionCar.pos.clone() };
+    mission = { type: 'repo', name: '找回被盗车', desc: '找到金色跑车，开回仓库', timer: 125, limit: 125, reward: 1200, stage: 0, marker: missionCar.pos.clone() };
   } else if (type === 2) {
     crime(3);
-    mission = { type: 'evade', name: '甩掉警察', desc: '摆脱所有警车', timer: 115, reward: 1000, marker: null };
+    mission = { type: 'evade', name: '甩掉警察', desc: '摆脱所有警车', timer: 115, limit: 115, reward: 1000, marker: null };
   } else {
-    const pts = [randomRoadPoint(70, 200), randomRoadPoint(100, 260), randomRoadPoint(80, 240)];
-    mission = { type: 'race', name: '城市计时赛', desc: '依次通过 3 个检查点', timer: 100, reward: 1400, pts, pi: 0, marker: new THREE.Vector3(pts[0].x, .3, pts[0].z) };
+    const pts = [safeRoadPoint(70, 200), safeRoadPoint(100, 260), safeRoadPoint(80, 240)];
+    mission = { type: 'race', name: '城市计时赛', desc: '依次通过 3 个检查点', timer: 100, limit: 100, reward: 1400, pts, pi: 0, marker: new THREE.Vector3(pts[0].x, .3, pts[0].z) };
   }
-  toast('任务开始 · ' + mission.name);
+  toast('任务开始 · ' + mission.name + ' · $' + mission.reward);
   $('mission').hidden = false;
   if (mission.marker) setBeacon(mission.marker.x, mission.marker.z, 0xffd166);
   else hideBeacon();
 }
 function completeMission() {
   if (!mission) return;
-  player.cash += mission.reward; sfx('cash');
-  toast('任务完成 +$' + mission.reward);
+  const timeLeft = mission.limit ? clamp(mission.timer / mission.limit, 0, 1) : 1;
+  const bonus = Math.round(mission.reward * .3 * timeLeft);
+  const total = mission.reward + bonus;
+  player.cash += total; sfx('cash');
+  toast('任务完成 +$' + total + (bonus > 0 ? ' · 时间奖励 $' + bonus : ''));
   missionsDone++; mission = null; missionCar = null; missionCooldown = 7;
   $('mission').hidden = true; hideBeacon();
 }
@@ -1860,7 +1901,7 @@ function updateMission(dt) {
       if (mission.stage === 0 && missionCar) {
         mission.marker.copy(missionCar.pos);
         if (player.inCar === missionCar) {
-          mission.stage = 1; const g = randomRoadPoint(80, 220); mission.marker.set(g.x, .3, g.z);
+          mission.stage = 1; const g = safeRoadPoint(80, 220); mission.marker.set(g.x, .3, g.z);
           setBeacon(g.x, g.z, 0x43f5a0); toast('把车开到绿色标记');
         } else setBeacon(missionCar.pos.x, missionCar.pos.z, 0xffd166);
       } else if (mission.stage === 1) {
@@ -1989,9 +2030,9 @@ function updateHUD(dt) {
   if (esc) {
     if (wanted > 0 && !player.dead) {
       esc.hidden = false;
-      const left = Math.max(0, 11 - heat);
-      $('escapeBar').style.width = (heat / 11 * 100).toFixed(1) + '%';
-      $('escapeText').textContent = heat > 0 ? '甩警中 ' + Math.ceil(left) + 's' : '警力接近 · 拉开距离';
+      const left = Math.max(0, ESCAPE_TIME - heat);
+      $('escapeBar').style.width = (heat / ESCAPE_TIME * 100).toFixed(1) + '%';
+      $('escapeText').textContent = heatGrace > 0 ? '增援接近 · 准备甩警' : heat > 0 ? '甩警中 ' + Math.ceil(left) + 's' : '警力接近 · 拉开距离';
     } else esc.hidden = true;
   }
   // clock / district
@@ -2435,7 +2476,7 @@ __NH.respawn = () => respawn();
 __NH.spawnCop = () => spawnCopCar();
 __NH.setMissionsDone = (n) => { missionsDone = Math.max(0, n | 0); missionCooldown = 0; };
 __NH.enterMissionCar = () => { if (missionCar) { enterCar(missionCar); camYaw = missionCar.heading + Math.PI; } };
-__NH.setWanted = (n) => { wanted = clamp(n | 0, 0, 5); heat = 0; };
+__NH.setWanted = (n) => { wanted = clamp(n | 0, 0, 5); heat = 0; heatGrace = n ? ESCAPE_GRACE : 0; };
 __NH.teleport = (x, z, inCar = false) => {
   if (inCar) {
     if (!player.inCar) enterCar(nearestCar(50));

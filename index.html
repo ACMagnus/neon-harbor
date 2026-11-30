@@ -23043,7 +23043,7 @@ body.mobile .mspeed{display:flex}
     return car;
   }
   function spawnCopCar() {
-    const p = randomRoadPoint(125, 235);
+    const p = randomRoadPoint(100, 190);
     const car = createVehicle("police", "#e9eef8");
     car.isCop = true;
     car.isParked = false;
@@ -23214,6 +23214,11 @@ body.mobile .mspeed{display:flex}
   var wanted = 0;
   var heat = 0;
   var copTimer = 2;
+  var heatGrace = 0;
+  var ESCAPE_RANGE = 90;
+  var ESCAPE_TIME = 8;
+  var ESCAPE_GRACE = 3;
+  var COP_CAP = 6;
   var playerCar = null;
   var mission = null;
   var missionCooldown = 0;
@@ -23323,36 +23328,59 @@ body.mobile .mspeed{display:flex}
       syncVehicle(car);
     }
   }
+  function copWaypoint(c, tx, tz) {
+    const dx = tx - c.pos.x, dz = tz - c.pos.z;
+    if (Math.hypot(dx, dz) < 34) return { x: tx, z: tz };
+    const ci = clamp2(Math.round((c.pos.x - GRID[0]) / SP), 0, N - 1);
+    const cj = clamp2(Math.round((c.pos.z - GRID[0]) / SP), 0, N - 1);
+    const gx = GRID[ci], gz = GRID[cj];
+    const onX = Math.abs(c.pos.x - gx) < 11;
+    const onZ = Math.abs(c.pos.z - gz) < 11;
+    let ni = ci, nj = cj;
+    if (onX && !onZ) {
+      nj = clamp2(cj + Math.sign(tz - gz), 0, N - 1);
+    } else if (onZ && !onX) {
+      ni = clamp2(ci + Math.sign(tx - gx), 0, N - 1);
+    } else if (onX && onZ) {
+      if (Math.abs(tx - gx) >= Math.abs(tz - gz)) ni = clamp2(ci + Math.sign(tx - gx), 0, N - 1);
+      else nj = clamp2(cj + Math.sign(tz - gz), 0, N - 1);
+    }
+    return { x: GRID[ni], z: GRID[nj] };
+  }
   function updatePolice(dt) {
     if (wanted > 0) {
-      heat += dt;
+      heatGrace = Math.max(0, heatGrace - dt);
       let near = 1e9;
       for (const c of cops) near = Math.min(near, dist2(c.pos.x, c.pos.z, player.pos.x, player.pos.z));
-      if (near > 90) heat += dt;
-      else heat = 0;
-      if (heat > 8) {
-        wanted = Math.max(0, wanted - 1);
-        heat = 0;
-        if (wanted === 0) {
-          toast("\u4F60\u7529\u6389\u4E86\u8B66\u5BDF");
-        } else toast("\u901A\u7F09\u964D\u5230 " + "\u2605".repeat(wanted));
-      }
+      if (heatGrace <= 0) {
+        if (near > ESCAPE_RANGE) heat = Math.min(ESCAPE_TIME, heat + dt);
+        else heat = Math.max(0, heat - dt * 1.6);
+        if (heat >= ESCAPE_TIME) {
+          wanted = Math.max(0, wanted - 1);
+          heat = 0;
+          heatGrace = 1.2;
+          if (wanted === 0) {
+            toast("\u4F60\u7529\u6389\u4E86\u8B66\u5BDF");
+          } else toast("\u901A\u7F09\u964D\u5230 " + "\u2605".repeat(wanted));
+        }
+      } else heat = 0;
     } else if (cops.length) {
       for (const c of cops) removeCar(c);
       cops.length = 0;
     }
     copTimer -= dt;
-    if (wanted > 0 && cops.length < Math.min(6, wanted + 1) && copTimer <= 0) {
+    if (wanted > 0 && cops.length < Math.min(COP_CAP, wanted + 1) && copTimer <= 0) {
       spawnCopCar();
-      copTimer = 3.2;
+      copTimer = Math.max(1.5, 3.6 - wanted * 0.35);
     }
     for (let i = cops.length - 1; i >= 0; i--) {
       const c = cops[i];
       if (c.isPlayer) continue;
       const tx = player.pos.x, tz = player.pos.z;
       const dx = tx - c.pos.x, dz = tz - c.pos.z, d = Math.hypot(dx, dz);
-      const want = Math.atan2(dx, dz);
-      c.heading = angleDamp(c.heading, want, 2.1 + Math.min(3, d / 25), dt);
+      const wp = copWaypoint(c, tx, tz);
+      const want = Math.atan2(wp.x - c.pos.x, wp.z - c.pos.z);
+      c.heading = angleDamp(c.heading, want, 2.6 + Math.min(3.4, d / 22), dt);
       const da = Math.abs(angleWrap(want - c.heading));
       let targetSpeed = d > 28 ? 23 : d > 10 ? 13 : 0;
       if (da > 1.1 && d < 18) targetSpeed = 2;
@@ -23490,6 +23518,15 @@ body.mobile .mspeed{display:flex}
         burst(p.pos.x, p.pos.z, 16763296, 8);
       }
     }
+  }
+  function safeRoadPoint(minD = 0, maxD = 999) {
+    for (let tries = 0; tries < 90; tries++) {
+      const p = randomRoadPoint(minD, maxD);
+      if (Math.abs(p.x) > 232 || Math.abs(p.z) > 232) continue;
+      if (insideBuilding(p.x, p.z, 2.4)) continue;
+      return p;
+    }
+    return { x: GRID[3] + 4.4, z: GRID[3] + 4.4 };
   }
   function randomRoadPoint(minD = 0, maxD = 999) {
     for (let tries = 0; tries < 60; tries++) {
@@ -23999,6 +24036,7 @@ body.mobile .mspeed{display:flex}
     if (player.dead) return;
     wanted = Math.min(5, wanted + n);
     heat = 0;
+    heatGrace = ESCAPE_GRACE;
     if (wanted > 0 && n > 0) toast("\u901A\u7F09\u7B49\u7EA7 " + "\u2605".repeat(wanted));
   }
   function die() {
@@ -24029,6 +24067,7 @@ body.mobile .mspeed{display:flex}
     if (headlightPool) headlightPool.visible = false;
     wanted = 0;
     heat = 0;
+    heatGrace = 0;
     for (const c of cops) removeCar(c);
     cops.length = 0;
     mission = null;
@@ -24078,30 +24117,35 @@ body.mobile .mspeed{display:flex}
     if (mission || player.dead || missionCooldown > 0) return;
     const type = missionsDone % 4;
     if (type === 0) {
-      const p = randomRoadPoint(110, 280);
-      mission = { type: "delivery", name: "\u9650\u65F6\u9001\u8FBE", desc: "\u628A\u5305\u88F9\u9001\u5230\u6807\u8BB0\u70B9", timer: 78, reward: 800, marker: new Vector3(p.x, 0.3, p.z) };
+      const p = safeRoadPoint(110, 280);
+      const d0 = Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
+      const limit = clamp2(Math.round(45 + d0 * 0.16), 62, 95);
+      mission = { type: "delivery", name: "\u9650\u65F6\u9001\u8FBE", desc: "\u628A\u5305\u88F9\u9001\u5230\u6807\u8BB0\u70B9", timer: limit, limit, reward: 800, marker: new Vector3(p.x, 0.3, p.z) };
     } else if (type === 1) {
-      const p = randomRoadPoint(90, 220);
+      const p = safeRoadPoint(90, 220);
       missionCar = spawnParkedCar(p.x, p.z, rand(0, TAU), "sports", "#ffd166");
       missionCar.hp = 9999;
-      mission = { type: "repo", name: "\u627E\u56DE\u88AB\u76D7\u8F66", desc: "\u627E\u5230\u91D1\u8272\u8DD1\u8F66\uFF0C\u5F00\u56DE\u4ED3\u5E93", timer: 125, reward: 1200, stage: 0, marker: missionCar.pos.clone() };
+      mission = { type: "repo", name: "\u627E\u56DE\u88AB\u76D7\u8F66", desc: "\u627E\u5230\u91D1\u8272\u8DD1\u8F66\uFF0C\u5F00\u56DE\u4ED3\u5E93", timer: 125, limit: 125, reward: 1200, stage: 0, marker: missionCar.pos.clone() };
     } else if (type === 2) {
       crime(3);
-      mission = { type: "evade", name: "\u7529\u6389\u8B66\u5BDF", desc: "\u6446\u8131\u6240\u6709\u8B66\u8F66", timer: 115, reward: 1e3, marker: null };
+      mission = { type: "evade", name: "\u7529\u6389\u8B66\u5BDF", desc: "\u6446\u8131\u6240\u6709\u8B66\u8F66", timer: 115, limit: 115, reward: 1e3, marker: null };
     } else {
-      const pts = [randomRoadPoint(70, 200), randomRoadPoint(100, 260), randomRoadPoint(80, 240)];
-      mission = { type: "race", name: "\u57CE\u5E02\u8BA1\u65F6\u8D5B", desc: "\u4F9D\u6B21\u901A\u8FC7 3 \u4E2A\u68C0\u67E5\u70B9", timer: 100, reward: 1400, pts, pi: 0, marker: new Vector3(pts[0].x, 0.3, pts[0].z) };
+      const pts = [safeRoadPoint(70, 200), safeRoadPoint(100, 260), safeRoadPoint(80, 240)];
+      mission = { type: "race", name: "\u57CE\u5E02\u8BA1\u65F6\u8D5B", desc: "\u4F9D\u6B21\u901A\u8FC7 3 \u4E2A\u68C0\u67E5\u70B9", timer: 100, limit: 100, reward: 1400, pts, pi: 0, marker: new Vector3(pts[0].x, 0.3, pts[0].z) };
     }
-    toast("\u4EFB\u52A1\u5F00\u59CB \xB7 " + mission.name);
+    toast("\u4EFB\u52A1\u5F00\u59CB \xB7 " + mission.name + " \xB7 $" + mission.reward);
     $("mission").hidden = false;
     if (mission.marker) setBeacon(mission.marker.x, mission.marker.z, 16765286);
     else hideBeacon();
   }
   function completeMission() {
     if (!mission) return;
-    player.cash += mission.reward;
+    const timeLeft = mission.limit ? clamp2(mission.timer / mission.limit, 0, 1) : 1;
+    const bonus = Math.round(mission.reward * 0.3 * timeLeft);
+    const total = mission.reward + bonus;
+    player.cash += total;
     sfx("cash");
-    toast("\u4EFB\u52A1\u5B8C\u6210 +$" + mission.reward);
+    toast("\u4EFB\u52A1\u5B8C\u6210 +$" + total + (bonus > 0 ? " \xB7 \u65F6\u95F4\u5956\u52B1 $" + bonus : ""));
     missionsDone++;
     mission = null;
     missionCar = null;
@@ -24134,7 +24178,7 @@ body.mobile .mspeed{display:flex}
           mission.marker.copy(missionCar.pos);
           if (player.inCar === missionCar) {
             mission.stage = 1;
-            const g = randomRoadPoint(80, 220);
+            const g = safeRoadPoint(80, 220);
             mission.marker.set(g.x, 0.3, g.z);
             setBeacon(g.x, g.z, 4453792);
             toast("\u628A\u8F66\u5F00\u5230\u7EFF\u8272\u6807\u8BB0");
@@ -24282,9 +24326,9 @@ body.mobile .mspeed{display:flex}
     if (esc) {
       if (wanted > 0 && !player.dead) {
         esc.hidden = false;
-        const left = Math.max(0, 11 - heat);
-        $("escapeBar").style.width = (heat / 11 * 100).toFixed(1) + "%";
-        $("escapeText").textContent = heat > 0 ? "\u7529\u8B66\u4E2D " + Math.ceil(left) + "s" : "\u8B66\u529B\u63A5\u8FD1 \xB7 \u62C9\u5F00\u8DDD\u79BB";
+        const left = Math.max(0, ESCAPE_TIME - heat);
+        $("escapeBar").style.width = (heat / ESCAPE_TIME * 100).toFixed(1) + "%";
+        $("escapeText").textContent = heatGrace > 0 ? "\u589E\u63F4\u63A5\u8FD1 \xB7 \u51C6\u5907\u7529\u8B66" : heat > 0 ? "\u7529\u8B66\u4E2D " + Math.ceil(left) + "s" : "\u8B66\u529B\u63A5\u8FD1 \xB7 \u62C9\u5F00\u8DDD\u79BB";
       } else esc.hidden = true;
     }
     const mins = 22 * 60 + 41 + Math.floor(gameTime / 2.4);
@@ -25033,6 +25077,7 @@ body.mobile .mspeed{display:flex}
   __NH.setWanted = (n) => {
     wanted = clamp2(n | 0, 0, 5);
     heat = 0;
+    heatGrace = n ? ESCAPE_GRACE : 0;
   };
   __NH.teleport = (x, z, inCar = false) => {
     if (inCar) {

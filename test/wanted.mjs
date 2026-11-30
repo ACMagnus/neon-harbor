@@ -1,0 +1,20 @@
+import puppeteer from 'puppeteer-core';
+const browser=await puppeteer.launch({executablePath:'/usr/local/bin/chromium',headless:'new',args:['--no-sandbox','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--window-size=1280,720']});
+const page=await browser.newPage(); await page.setViewport({width:1280,height:720});
+const errs=[]; page.on('pageerror',e=>errs.push(e.message));
+await page.goto('file://'+process.cwd()+'/index.html',{waitUntil:'load'}); await page.waitForFunction(()=>{const b=document.getElementById('startBtn');return b&&!b.hidden;},{timeout:60000}); await page.click('#startBtn'); await new Promise(r=>setTimeout(r,300));
+const state=()=>page.evaluate(()=>{const N=window.__NH; return {wanted:N.wanted,heat:+N.heat.toFixed(1),cops:N.cops.length,text:document.getElementById('escapeText').textContent,bar:document.getElementById('escapeBar').style.width};});
+const tick=async(sec)=>page.evaluate((sec)=>{const N=window.__NH;for(const c of N.cops){c.pos.set(290,0,290);c.group.position.copy(c.pos);}N.step(sec);},sec);
+const tickClear=async(sec)=>{for(let i=0;i<sec;i++){await page.evaluate(()=>{const N=window.__NH;N.cops.length=0;N.step(1);});}};
+await page.evaluate(()=>{const N=window.__NH;N.teleport(-280,-280,false);N.setWanted(2);});
+console.log('t0',await state());
+await tickClear(2); console.log('t2 grace',await state());
+await tickClear(5); console.log('t7 heat',await state());
+await tickClear(5); console.log('t12 drop',await state());
+await tickClear(10); console.log('t22 clear',await state());
+// escalation: 5 stars should reach the 6-cop cap in <=12s of dispatch
+await page.evaluate(()=>{const N=window.__NH;N.player.hp=N.player.armor=9999;N.teleport(0,24,false);N.setWanted(5);});
+for(let i=0;i<12;i++) await page.evaluate(()=>window.__NH.step(1));
+console.log('5star12s',await state());
+console.log('errors',errs);
+await browser.close();

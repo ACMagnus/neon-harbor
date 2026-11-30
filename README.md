@@ -29,6 +29,7 @@ GitHub Pages：https://acmagnus.github.io/neon-harbor/
 - 第三人称角色、跑步、驾驶、抢车、车辆碰撞、车灯、交通车与行人。
 - 通缉 1–5 星、警车追击/撞击/开枪、死亡扣 $300、医院重生。
 - 4 类循环任务：限时送达、找回被盗车、甩掉警察、城市计时赛；全部有端到端自动测试。
+- 任务按剩余时间给时间奖金；警车沿路网追击，通缉越高增援越快（上限 6 辆）。
 - 现金 / 生命 / 护甲拾取，雷达、速度表、任务提示、WASTED 界面。
 - WebAudio 引擎、警笛、枪声、碰撞、拾取音效骨架。
 - 单文件构建，无外部图片/模型/字体依赖。
@@ -51,6 +52,7 @@ node test/police.mjs
 node test/allmissions.mjs
 node test/shootcop.mjs
 node test/escape.mjs
+node test/wanted.mjs
 node test/mobile4.mjs
 ```
 
