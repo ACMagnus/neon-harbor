@@ -28,10 +28,10 @@ GitHub Pages：https://acmagnus.github.io/neon-harbor/
 - 南港码头：集装箱堆场、龙门吊、SOUTH DOCK 发光牌、水面反光、码头灯与防撞栏杆；北/东/西三面防浪墙收边。
 - 第三人称角色、跑步、驾驶、抢车、车辆碰撞、车灯、交通车与行人。
 - 通缉 1–5 星、警车追击/撞击/开枪、死亡扣 $300、医院重生。
-- 4 类循环任务：限时送达、找回被盗车、甩掉警察、城市计时赛；全部有端到端自动测试。
+- 5 类循环任务：限时送达、找回被盗车、甩掉警察、城市计时赛、夜班出租；全部有端到端自动测试。
 - 任务按剩余时间给最高 30% 时间奖金；连续完成按每个连击 +10% 基础奖励、最高 +50%；任务失败扣 $120 并清空连击。
 - 警车沿路网追击，通缉越高增援越快（上限 6 辆）。
-- 现金 / 生命 / 护甲拾取，雷达、速度表、任务提示、WASTED 界面。
+- 现金 / 生命 / 护甲拾取，雷达、速度表、任务提示、WASTED 界面；夜间角色局部补光。
 - WebAudio 引擎、警笛、枪声、碰撞、拾取音效骨架。
 - 单文件构建，无外部图片/模型/字体依赖。
 
@@ -55,6 +55,7 @@ node test/shootcop.mjs
 node test/escape.mjs
 node test/wanted.mjs
 node test/economy.mjs
+node test/taxi.mjs
 node test/mobile4.mjs
 node test/mobile5.mjs
 node test/perf.mjs

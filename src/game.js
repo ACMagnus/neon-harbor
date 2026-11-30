@@ -82,6 +82,10 @@ scene.add(camera);
 const camFill = new THREE.PointLight(0x9fdcff, 7, 11, 2);
 camFill.position.set(0, 0, 0);
 camera.add(camFill);
+// soft local fill so the player silhouette stays readable against the night road
+const playerRim = new THREE.PointLight(0x76eaff, IS_MOBILE ? 4.5 : 6, 6, 2);
+playerRim.visible = false;
+scene.add(playerRim);
 
 /* headlight for the current player car */
 const headlight = new THREE.SpotLight(0xffe0b0, 0, 75, 0.55, 0.6, 1.2);
@@ -1499,6 +1503,7 @@ function enterCar(car) {
   if (!car || player.dead) return;
   player.inCar = car; car.isPlayer = true; car.isTraffic = false; car.isParked = true;
   player.group.visible = false;
+  playerRim.visible = false;
   if (car.isCop) { crime(2); removeFrom(cops, car); parked.push(car); car.isCop = true; }
   else if (!parked.includes(car)) {
     if (traffic.includes(car)) removeFrom(traffic, car);
@@ -1566,6 +1571,8 @@ function updatePlayerOnFoot(dt) {
   }
   player.group.position.copy(player.pos);
   player.group.rotation.y = player.heading;
+  playerRim.visible = true;
+  playerRim.position.set(player.pos.x, player.pos.y + 1.55, player.pos.z);
   const moving = len > .08;
   const sw = moving ? Math.sin(player.walkT) * .62 : 0;
   if (player.legs.length) {
@@ -1818,6 +1825,7 @@ function die() {
 function respawn() {
   player.dead = false; player.hp = 100; player.armor = 0; player.cash = Math.max(0, player.cash - 300);
   missionStreak = 0;
+  playerRim.visible = true;
   player.pos.set(PARK.x, .28, PARK.z + 4); player.heading = Math.PI;
   player.group.visible = true; player.group.position.copy(player.pos);
   player.inCar = null; playerCar = null; headlight.intensity = 0; if (headlightPool) headlightPool.visible = false;
@@ -1852,7 +1860,7 @@ function setBeacon(x, z, color) {
 function hideBeacon() { if (beacon) beacon.visible = false; }
 function startMission() {
   if (mission || player.dead || missionCooldown > 0) return;
-  const type = missionsDone % 4;
+  const type = missionsDone % 5;
   if (type === 0) {
     const p = safeRoadPoint(110, 280);
     const d0 = Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
@@ -1866,9 +1874,12 @@ function startMission() {
   } else if (type === 2) {
     crime(3);
     mission = { type: 'evade', name: '甩掉警察', desc: '摆脱所有警车', timer: 115, limit: 115, reward: 1000, marker: null };
-  } else {
+  } else if (type === 3) {
     const pts = [safeRoadPoint(70, 200), safeRoadPoint(100, 260), safeRoadPoint(80, 240)];
     mission = { type: 'race', name: '城市计时赛', desc: '依次通过 3 个检查点', timer: 100, limit: 100, reward: 1400, pts, pi: 0, marker: new THREE.Vector3(pts[0].x, .3, pts[0].z) };
+  } else {
+    const p = safeRoadPoint(80, 200), d = safeRoadPoint(100, 250);
+    mission = { type: 'taxi', name: '夜班出租', desc: '开车接上乘客，再送到目的地', timer: 120, limit: 120, reward: 900, stage: 0, marker: new THREE.Vector3(p.x, .3, p.z), dest: new THREE.Vector3(d.x, .3, d.z) };
   }
   toast('任务开始 · ' + mission.name + ' · $' + mission.reward);
   $('mission').hidden = false;
@@ -1920,6 +1931,15 @@ function updateMission(dt) {
         mission.pi++;
         if (mission.pi >= mission.pts.length) completeMission();
         else { mission.marker.set(mission.pts[mission.pi].x, .3, mission.pts[mission.pi].z); setBeacon(mission.marker.x, mission.marker.z, 0xffd166); toast('检查点 ' + mission.pi + ' / 3'); }
+      }
+    } else if (mission.type === 'taxi' && player.inCar) {
+      if (mission.stage === 0 && dist2(p.x, p.z, mission.marker.x, mission.marker.z) < 6) {
+        mission.stage = 1; mission.desc = '把乘客送到绿色标记';
+        mission.marker.copy(mission.dest);
+        setBeacon(mission.marker.x, mission.marker.z, 0x43f5a0);
+        toast('乘客上车 · 送到绿色标记');
+      } else if (mission.stage === 1 && dist2(p.x, p.z, mission.marker.x, mission.marker.z) < 6) {
+        completeMission();
       }
     }
     if (beacon) {
@@ -2501,6 +2521,7 @@ __NH.teleport = (x, z, inCar = false) => {
     if (player.inCar) { player.inCar.pos.set(x, groundAt(x, z) + .02, z); player.pos.copy(player.inCar.pos); syncVehicle(player.inCar); }
   } else {
     player.pos.set(x, groundAt(x, z), z); player.group.position.copy(player.pos); player.group.visible = true;
+    playerRim.visible = true; playerRim.position.set(x, player.pos.y + 1.55, z);
   }
   camTarget.copy(player.pos).add(new THREE.Vector3(0, 1.45, 0));
 };

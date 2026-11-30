@@ -14,6 +14,14 @@ await start(2); await page.evaluate(()=>{window.__NH.setWanted(0);window.__NH.st
 // race 3 checkpoints
 await start(3);
 for(let i=0;i<3;i++){m=await state(); await page.evaluate(({x,z})=>{window.__NH.teleport(x,z,true);window.__NH.step(.3);},m.marker); console.log('race',i+1,await state());}
+// taxi: pick up at first marker, then deliver to the updated marker
+await start(4);
+await page.evaluate(()=>{const N=window.__NH; if(!N.player.inCar) N.teleport(4,37,true); N.step(.2);});
+let taxi=await state(); console.log('taxi pickup',taxi);
+await page.evaluate(({x,z})=>{const N=window.__NH; N.teleport(x,z,true); N.step(.3);},taxi.marker);
+taxi=await state(); console.log('taxi stage',taxi);
+await page.evaluate(({x,z})=>{const N=window.__NH; N.teleport(x,z,true); N.step(.3);},taxi.marker);
+console.log('taxi done',await state());
 console.log('logs',logs);
 await page.screenshot({path:'shots/allmissions.png'});
 await browser.close();

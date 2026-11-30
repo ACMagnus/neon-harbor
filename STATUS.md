@@ -1,18 +1,18 @@
 # STATUS
 
-更新时间：2026-11-30 23:56（Asia/Shanghai）
-当前阶段：H5 手机性能 / H6 视觉前置 / 电脑版交付
+更新时间：2026-12-01 00:23（Asia/Shanghai）
+当前阶段：H6 视觉与内容 / 连续开发批次
 
 ## 已完成
 
-- Three.js 0.160 + esbuild 单文件构建：`index.html` 1066.3 KiB（JS 1045.9 KiB）。
+- Three.js 0.160 + esbuild 单文件构建：`index.html` 1067.6 KiB（JS 1047.3 KiB）。
 - 7×7 路网、36 街区、中央公园、店招、路灯、霓虹、远景天际线、星空。
 - 南港新增：南码头、SOUTH DOCK 发光牌、集装箱堆场、龙门吊、水面反光、码头灯、防撞栏杆。
 - 北/东/西边界新增 5m 防浪墙 + 青色霓虹线，城市边界不再露出黑空。
 - 第三人称步行/驾驶/抢车/射击；车辆碰撞、车灯、交通车、行人（带头盔/面罩/背包/腰带）。
 - 通缉 1–5 星、警车追击/开枪/撞击、死亡 WASTED、扣 $300、医院重生。
-- 4 类任务全部端到端通过：送达、找回被盗车、甩掉警察、3 检查点计时赛。
-  - `test/allmissions.mjs`：现金 420 → 1460 → 3139 → 4639 → 6876（含时间/连击奖励），4 个任务连续通过。
+- 5 类任务全部端到端通过：送达、找回被盗车、甩掉警察、3 检查点计时赛、夜班出租。
+  - `test/allmissions.mjs`：现金 420 → 1460 → 3139 → 4639 → 6876 → 8405（含时间/连击奖励），5 个任务连续通过，`logs []`。
 - `test/police.mjs`：3 星、多辆警车、警车近身开火/撞击，玩家 HP 100→28（受随机刷车距离影响，实测范围 28–36）；死亡/重生通过。
 - `test/shootcop.mjs`：10 发命中并击毁 1 辆警车，通缉升到 4 星。
 - `test/escape.mjs`：2 星通缉下连续脱离警车视野，wanted 2→0，甩警进度条工作。
@@ -24,6 +24,8 @@
 - 任务 HUD 显示目标距离（米），雷达保留目标点。
 - 警车不再直线穿楼：远距离沿路网节点追击，近距离直扑；增援距离 100–190m，间隔随星级从 3.6s 收紧到 1.5s，上限 6 辆。`test/police.mjs`：3 星 4 车，16 秒内玩家 HP 100→28，死亡/重生通过。
 - 任务经济：送达时限按距离动态 62–95s；完成按剩余时间给最高 30% 奖金；任务点避开建筑/海堤（`safeRoadPoint`），修复边界点导致无法结算。
+- 新增第 5 类任务「夜班出租」：开车到乘客点 → 送到绿色目的地；`test/taxi.mjs` 验证 `stage 0→1`、HUD `夜班出租`、提示 toast、完成现金 1590（420 + 900 + 270 时间奖金）。
+- 夜间角色补光：新增 `playerRim` 青色局部点光，跟随步行角色、上车隐藏；截图 `shots/player-rim.png`，角色轮廓可读性提升。
 - 已推送 commit `80d35b2`，GitHub Pages 状态 built、HTTP 200；线上已包含 `copWaypoint` / `safeRoadPoint`。
 - 手机右半屏视角拖动已做真实触摸事件验收：`test/mobile5.mjs` 用 Chromium 触摸输入 `touchStart/move/end`，`camYaw 0→-0.4`、`camPitch .32→.443`，相机位置位移 14.63m；`mobile.lookId` 按下/抬起正确置位与清空；左三分之一拖动不转视角。
 - 手机射击按钮按住 .34s 实测 `shotCount 0→3`，松手后 `mobile.shooting=false` 且不再增加；修复双重冷却后射速与 0.15s 冷却一致。
@@ -33,17 +35,18 @@
 - 修复射击冷却被双重扣减：`updatePlayerOnFoot` / `updatePlayerCar` 与 `updateBulletsAndPickups` 每帧都减 `shootCool`，实际冷却 0.15s 被压成约 0.075s。集中到 `updateBulletsAndPickups` 后，`test/mobile5.mjs` 按住 0.34s 从 4 发降到 3 发，测试上界收紧为 2–3 发。
 - 任务经济补齐：任务失败扣 $120 并清空连击；连续完成从第 2 个任务起每个连击 +10% 基础奖励，最高 +50%；`test/economy.mjs` 现金 1000→2040→3720→3600，任务 HUD 显示「连击 x2」，现金 HUD 与内部数值一致。
 - `test/allmissions.mjs` 四类任务仍全通，现金 420→1460→3139→4639→6876，`logs []`；连击奖金已进入真实任务流程。
-- 手机性能基线（390×844，headless SwiftShader）：步行 96 draw calls / 35,792 triangles / 36 行人 / 15 交通车；车内 79 calls / 35,340 triangles。新增 `test/perf.mjs`，预算上限 120 calls、55k/60k triangles，防止后续内容膨胀。
+- 手机性能基线（390×844，headless SwiftShader）：步行 98 draw calls / 36,046 triangles / 36 行人 / 15 交通车；车内 81 calls / 36,820 triangles。新增 `test/perf.mjs`，预算上限 120 calls、55k/60k triangles，防止后续内容膨胀。
 - 新增手机 HUD 截图：`shots/mobile-foot-mission.png`、`mobile-car-hud.png`、`landscape-car-hud.png`、`landscape-foot-mission.png`，已目视检查竖屏/横屏任务条、雷达、摇杆和按钮无重叠。
 - 电脑版交付：`neon-harbor-desktop.html` 单文件离线版 + `neon-harbor-pc.zip`（含 `start-neon-harbor.bat` 和说明）；在线同一页面自动切键鼠布局。`test/desktop.mjs` 在 1440×900 验收：`mobile=false`、触控层隐藏、速度表 `display:block`、按 W 后车速 16.31 m/s / 59 km/h、无 pageerror。
+- 本批 5 类任务、手机 390×844、电脑 1440×900、性能预算和手机触控回归全部通过；构建 1067.6 KiB。
 - 电脑版 commit `1bda096` 已推送；Pages built、HTTP 200；`/neon-harbor-desktop.html` 与 `/neon-harbor-pc.zip` 均可访问。
 - 本轮代码 commit `187d05f` 已推送；GitHub Pages built、HTTP 200，线上已包含 `MISSION_FAIL_FEE` / `missionStreak` / `shotCount` / `mobile.lookId`。
 - GitHub Pages 已创建并首次上线：https://acmagnus.github.io/neon-harbor/
 
 ## 正在做
 
-- H5 手机性能：低帧率自适应回归、窄屏/横屏 HUD 避让。
-- H6 视觉前置：夜景可读性、角色/路面补光。
+- H6 视觉与内容：夜景可读性、任务点/路面补光、出租车乘客表现。
+- H5 手机性能：低帧率自适应回归、窄屏 HUD 避让。
 - 第二备份入口（EdgeOne）评估。
 
 ## 阻塞 / 风险
@@ -54,12 +57,12 @@
 
 ## 下一小时
 
-- H5：低帧率自适应/横屏与窄屏 HUD 避让回归，确认手机性能预算不退化。
-- H6：若 H5 无阻塞，改夜景角色补光、路面反光和任务光圈可读性。
-- 线上回归：GitHub Pages 手机布局与桌面任务各跑一次。
+- H6：给出租车乘客加低多边形模型/上下车反馈，任务点光柱与夜景对比再调。
+- H5：低帧率自适应/窄屏 HUD 避让回归，保持 120 calls 预算。
+- 线上回归：GitHub Pages 手机布局与桌面 5 类任务各跑一次。
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （代码 commit `187d05f`，Pages built，HTTP 200）
+- https://acmagnus.github.io/neon-harbor/ （最新 build 待提交，Pages 构建后更新）
 - 电脑直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html
 - 电脑离线包：`neon-harbor-pc.zip`（下载解压后双击 `start-neon-harbor.bat`）

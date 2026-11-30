@@ -21836,6 +21836,9 @@ body.mobile .mspeed{display:flex}
   var camFill = new PointLight(10476799, 7, 11, 2);
   camFill.position.set(0, 0, 0);
   camera.add(camFill);
+  var playerRim = new PointLight(7793407, IS_MOBILE ? 4.5 : 6, 6, 2);
+  playerRim.visible = false;
+  scene.add(playerRim);
   var headlight = new SpotLight(16769200, 0, 75, 0.55, 0.6, 1.2);
   headlight.position.set(0, 2, 0);
   scene.add(headlight);
@@ -23651,6 +23654,7 @@ body.mobile .mspeed{display:flex}
     car.isTraffic = false;
     car.isParked = true;
     player.group.visible = false;
+    playerRim.visible = false;
     if (car.isCop) {
       crime(2);
       removeFrom(cops, car);
@@ -23751,6 +23755,8 @@ body.mobile .mspeed{display:flex}
     }
     player.group.position.copy(player.pos);
     player.group.rotation.y = player.heading;
+    playerRim.visible = true;
+    playerRim.position.set(player.pos.x, player.pos.y + 1.55, player.pos.z);
     const moving = len > 0.08;
     const sw = moving ? Math.sin(player.walkT) * 0.62 : 0;
     if (player.legs.length) {
@@ -24062,6 +24068,7 @@ body.mobile .mspeed{display:flex}
     player.armor = 0;
     player.cash = Math.max(0, player.cash - 300);
     missionStreak = 0;
+    playerRim.visible = true;
     player.pos.set(PARK.x, 0.28, PARK.z + 4);
     player.heading = Math.PI;
     player.group.visible = true;
@@ -24120,7 +24127,7 @@ body.mobile .mspeed{display:flex}
   }
   function startMission() {
     if (mission || player.dead || missionCooldown > 0) return;
-    const type = missionsDone % 4;
+    const type = missionsDone % 5;
     if (type === 0) {
       const p = safeRoadPoint(110, 280);
       const d0 = Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
@@ -24134,9 +24141,12 @@ body.mobile .mspeed{display:flex}
     } else if (type === 2) {
       crime(3);
       mission = { type: "evade", name: "\u7529\u6389\u8B66\u5BDF", desc: "\u6446\u8131\u6240\u6709\u8B66\u8F66", timer: 115, limit: 115, reward: 1e3, marker: null };
-    } else {
+    } else if (type === 3) {
       const pts = [safeRoadPoint(70, 200), safeRoadPoint(100, 260), safeRoadPoint(80, 240)];
       mission = { type: "race", name: "\u57CE\u5E02\u8BA1\u65F6\u8D5B", desc: "\u4F9D\u6B21\u901A\u8FC7 3 \u4E2A\u68C0\u67E5\u70B9", timer: 100, limit: 100, reward: 1400, pts, pi: 0, marker: new Vector3(pts[0].x, 0.3, pts[0].z) };
+    } else {
+      const p = safeRoadPoint(80, 200), d = safeRoadPoint(100, 250);
+      mission = { type: "taxi", name: "\u591C\u73ED\u51FA\u79DF", desc: "\u5F00\u8F66\u63A5\u4E0A\u4E58\u5BA2\uFF0C\u518D\u9001\u5230\u76EE\u7684\u5730", timer: 120, limit: 120, reward: 900, stage: 0, marker: new Vector3(p.x, 0.3, p.z), dest: new Vector3(d.x, 0.3, d.z) };
     }
     toast("\u4EFB\u52A1\u5F00\u59CB \xB7 " + mission.name + " \xB7 $" + mission.reward);
     $("mission").hidden = false;
@@ -24207,6 +24217,16 @@ body.mobile .mspeed{display:flex}
             setBeacon(mission.marker.x, mission.marker.z, 16765286);
             toast("\u68C0\u67E5\u70B9 " + mission.pi + " / 3");
           }
+        }
+      } else if (mission.type === "taxi" && player.inCar) {
+        if (mission.stage === 0 && dist2(p.x, p.z, mission.marker.x, mission.marker.z) < 6) {
+          mission.stage = 1;
+          mission.desc = "\u628A\u4E58\u5BA2\u9001\u5230\u7EFF\u8272\u6807\u8BB0";
+          mission.marker.copy(mission.dest);
+          setBeacon(mission.marker.x, mission.marker.z, 4453792);
+          toast("\u4E58\u5BA2\u4E0A\u8F66 \xB7 \u9001\u5230\u7EFF\u8272\u6807\u8BB0");
+        } else if (mission.stage === 1 && dist2(p.x, p.z, mission.marker.x, mission.marker.z) < 6) {
+          completeMission();
         }
       }
       if (beacon) {
@@ -25127,6 +25147,8 @@ body.mobile .mspeed{display:flex}
       player.pos.set(x, groundAt(x, z), z);
       player.group.position.copy(player.pos);
       player.group.visible = true;
+      playerRim.visible = true;
+      playerRim.position.set(x, player.pos.y + 1.55, z);
     }
     camTarget.copy(player.pos).add(new Vector3(0, 1.45, 0));
   };
