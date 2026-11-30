@@ -26,6 +26,7 @@
 - 任务经济：送达时限按距离动态 62–95s；完成按剩余时间给最高 30% 奖金；任务点避开建筑/海堤（`safeRoadPoint`），修复边界点导致无法结算。
 - 新增第 5 类任务「夜班出租」：开车到乘客点 → 送到绿色目的地；`test/taxi.mjs` 验证 `stage 0→1`、HUD `夜班出租`、提示 toast、完成现金 1590（420 + 900 + 270 时间奖金）。
 - 出租车乘客模型：`taxiPed` 用低多边形行人 + 黄色行李在乘客点等待，接客时消失，完成/失败/重生均清理，不泄漏场景对象；`test/taxi.mjs` 验证 `started.ped=true → picked.ped=false → done.ped=false`。截图 `shots/taxi-ped.png`。
+- 本批代码 commit `a647081` 已推送；Pages built、HTTP 200；线上已包含 `taxiPed` / `clearTaxiPed` / `playerRim`；PC 离线包同步到 1068.4 KiB。
 - 夜间角色补光：新增 `playerRim` 青色局部点光，跟随步行角色、上车隐藏；截图 `shots/player-rim.png`，角色轮廓可读性提升。
 - 已推送 commit `80d35b2`，GitHub Pages 状态 built、HTTP 200；线上已包含 `copWaypoint` / `safeRoadPoint`。
 - 手机右半屏视角拖动已做真实触摸事件验收：`test/mobile5.mjs` 用 Chromium 触摸输入 `touchStart/move/end`，`camYaw 0→-0.4`、`camPitch .32→.443`，相机位置位移 14.63m；`mobile.lookId` 按下/抬起正确置位与清空；左三分之一拖动不转视角。
@@ -65,6 +66,6 @@
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （最新 build 待提交，Pages 构建后更新）
+- https://acmagnus.github.io/neon-harbor/ （代码 commit `a647081`，Pages built，HTTP 200）
 - 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html
 - 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip
