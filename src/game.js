@@ -1260,7 +1260,9 @@ let gameStarted = false, paused = false, manualMode = false;
 const MISSION_PO = new THREE.Vector3(0, .28, 60);
 const GARAGE = { x: -11.6, z: 23.4, spawnX: -6.2, spawnZ: 23.4, r: 5.2 };
 let garageOpen = false, garageLoaner = null;
-let mapOpen = false, mapTimer = 0;
+let mapOpen = false, mapTimer = 0, settingsOpen = false;
+const AUDIO_KEY = 'neonHarborAudioV1';
+const audioSettings = { volume: 78, muted: false, engine: 100, sfx: 100 };
 let hornT = 0, hornCount = 0;
 let beacon = null, beaconRing = null, beaconBeam = null;
 let headlightOn = false;
@@ -1590,11 +1592,11 @@ function updatePickups(dt) {
       pd.active = false; pd.timer = 22;
       if (pd.type === 'cash') { player.cash += 120; sfx('cash'); toast('+ $120'); }
       else if (pd.type === 'health') {
-        player.hp = Math.min(100, player.hp + 35); sfx('cash');
+        player.hp = Math.min(100, player.hp + 35); sfx('health');
         if (player.inCar) { player.inCar.hp = Math.min(player.inCar.maxHp, player.inCar.hp + 45); toast('生命 +35 · 车辆维修 +45'); }
         else toast('生命 +35');
       }
-      else { player.armor = Math.min(100, player.armor + 35); sfx('cash'); toast('护甲 +35'); }
+      else { player.armor = Math.min(100, player.armor + 35); sfx('armor'); toast('护甲 +35'); }
       burst(pd.x, pd.z, pickupColors[pd.type], 8);
     }
   }
@@ -1610,7 +1612,7 @@ function clearDriveInput() {
   mobile.gas = false; mobile.brake = false; mobile.shooting = false;
 }
 function openGarage(force = false) {
-  if (garageOpen || player.dead) return false;
+  if (garageOpen || settingsOpen || player.dead) return false;
   if (!force && !nearGarage()) return false;
   if (player.inCar) {
     if (!force) return false;
@@ -1836,13 +1838,6 @@ function updatePlayerCar(dt) {
     if (car.speed < -.5) { brakeGlowMat.color.setHex(0xfff3cf); brakeGlowMat.opacity = .95; }
     else if (braking) { brakeGlowMat.color.setHex(0xff243f); brakeGlowMat.opacity = .95; }
     else { brakeGlowMat.color.setHex(0xff243f); brakeGlowMat.opacity = .26; }
-  }
-  // engine audio
-  if (audio) {
-    const sp = Math.abs(car.speed);
-    audio.engineGain.gain.value = .035 + Math.min(.05, sp * .0013);
-    audio.engine.frequency.value = 42 + sp * 4.2;
-    audio.skidGain.gain.value = handbrake && sp > 7 ? .03 : 0;
   }
 }
 
@@ -2544,7 +2539,7 @@ function drawMap() {
 }
 function openMap() {
   if (mapOpen) return true;
-  if (!gameStarted || garageOpen || paused || player.dead) return false;
+  if (!gameStarted || garageOpen || settingsOpen || paused || player.dead) return false;
   mapOpen = true; $('mapPanel').hidden = false;
   document.body.classList.add('map-open');
   clearDriveInput();
@@ -2572,6 +2567,77 @@ function toast(msg) {
 }
 
 /* ---------------- audio ---------------- */
+function clampVolume(v) { return clamp(Math.round(Number(v) || 0), 0, 100); }
+function loadAudioSettings() {
+  try {
+    const raw = localStorage.getItem(AUDIO_KEY);
+    if (raw) {
+      const o = JSON.parse(raw);
+      if (o && typeof o === 'object') {
+        audioSettings.volume = clampVolume(o.volume ?? 78);
+        audioSettings.engine = clampVolume(o.engine ?? 100);
+        audioSettings.sfx = clampVolume(o.sfx ?? 100);
+        audioSettings.muted = !!o.muted;
+      }
+    }
+  } catch (e) { }
+  syncAudioUI();
+}
+function saveAudioSettings() {
+  try { localStorage.setItem(AUDIO_KEY, JSON.stringify(audioSettings)); } catch (e) { }
+}
+function syncAudioUI() {
+  const pairs = [['volMaster', 'volume'], ['volEngine', 'engine'], ['volSfx', 'sfx']];
+  for (const [id, key] of pairs) {
+    const input = $(id), out = $(id + 'Val');
+    if (input) input.value = String(audioSettings[key]);
+    if (out) out.textContent = String(audioSettings[key]);
+  }
+  const label = $('soundLabel');
+  if (label) label.textContent = audioSettings.muted ? 'OFF' : String(audioSettings.volume);
+  const chip = $('soundChip');
+  if (chip) { chip.classList.toggle('muted', audioSettings.muted); chip.title = audioSettings.muted ? '已静音，点击打开声音设置' : '声音设置（O）'; }
+  const mt = $('muteToggle');
+  if (mt) mt.textContent = audioSettings.muted ? '取消静音' : '静音';
+}
+function applyAudioSettings() {
+  if (audio) {
+    audio.master.gain.value = audioSettings.muted ? 0 : audioSettings.volume / 100 * .36;
+    if (audio.engineBus) audio.engineBus.gain.value = audioSettings.engine / 100;
+    if (audio.sfxBus) audio.sfxBus.gain.value = audioSettings.sfx / 100;
+  }
+  syncAudioUI();
+}
+function setAudioSetting(key, value) {
+  if (key !== 'volume' && key !== 'engine' && key !== 'sfx') return false;
+  audioSettings[key] = clampVolume(value);
+  applyAudioSettings(); saveAudioSettings();
+  return true;
+}
+function toggleMute(force) {
+  audioSettings.muted = typeof force === 'boolean' ? force : !audioSettings.muted;
+  applyAudioSettings(); saveAudioSettings();
+  toast(audioSettings.muted ? '已静音 · M 恢复' : '声音开启 · M 静音');
+  return audioSettings.muted;
+}
+function openSettings() {
+  if (settingsOpen) return true;
+  if (!gameStarted || garageOpen || mapOpen || paused || player.dead) return false;
+  settingsOpen = true; $('settings').hidden = false;
+  const hp = $('helpPanel'); if (hp) hp.hidden = true;
+  document.body.classList.add('settings-open');
+  clearDriveInput(); syncAudioUI();
+  if (document.pointerLockElement) document.exitPointerLock && document.exitPointerLock();
+  return true;
+}
+function closeSettings() {
+  if (!settingsOpen) return false;
+  settingsOpen = false; $('settings').hidden = true;
+  document.body.classList.remove('settings-open'); clearDriveInput();
+  return true;
+}
+function toggleSettings() { return settingsOpen ? closeSettings() : openSettings(); }
+
 function initAudio() {
   if (audio) return;
   try {
@@ -2579,80 +2645,121 @@ function initAudio() {
     if (!AC) return;
     const ctx = new AC();
     const master = ctx.createGain(); master.gain.value = .28; master.connect(ctx.destination);
+    const engineBus = ctx.createGain(); engineBus.gain.value = 1; engineBus.connect(master);
+    const sfxBus = ctx.createGain(); sfxBus.gain.value = 1; sfxBus.connect(master);
     const engine = ctx.createOscillator(); engine.type = 'sawtooth'; engine.frequency.value = 48;
     const engineGain = ctx.createGain(); engineGain.gain.value = 0;
-    engine.connect(engineGain); engineGain.connect(master); engine.start();
+    engine.connect(engineGain); engineGain.connect(engineBus); engine.start();
     const skidGain = ctx.createGain(); skidGain.gain.value = 0;
     const noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .6), ctx.sampleRate);
     const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const skidSrc = ctx.createBufferSource(); skidSrc.buffer = noiseBuf; skidSrc.loop = true;
     const skidFilter = ctx.createBiquadFilter(); skidFilter.type = 'bandpass'; skidFilter.frequency.value = 1800;
-    skidSrc.connect(skidFilter); skidFilter.connect(skidGain); skidGain.connect(master); skidSrc.start();
+    skidSrc.connect(skidFilter); skidFilter.connect(skidGain); skidGain.connect(engineBus); skidSrc.start();
     const siren = ctx.createOscillator(); siren.type = 'square'; siren.frequency.value = 740;
-    const sirenGain = ctx.createGain(); sirenGain.gain.value = 0; siren.connect(sirenGain); sirenGain.connect(master); siren.start();
-    audio = { ctx, master, engine, engineGain, skidGain, siren, sirenGain, noiseBuf, muted: false };
+    const sirenGain = ctx.createGain(); sirenGain.gain.value = 0; siren.connect(sirenGain); sirenGain.connect(sfxBus); siren.start();
+    audio = { ctx, master, engineBus, sfxBus, engine, engineGain, skidGain, siren, sirenGain, noiseBuf, muted: false };
+    applyAudioSettings();
     if (ctx.state === 'suspended') ctx.resume();
   } catch (e) { audio = null; }
 }
 function sfx(name) {
   if (!audio) return;
   const { ctx, master, noiseBuf } = audio;
+  const out = audio.sfxBus || master;
+  const t0 = ctx.currentTime;
   try {
     if (name === 'gun') {
       const s = ctx.createBufferSource(); s.buffer = noiseBuf;
-      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500;
-      const g = ctx.createGain(); g.gain.setValueAtTime(.55, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .13);
-      s.connect(f); f.connect(g); g.connect(master); s.start(); s.stop(ctx.currentTime + .14);
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = .7;
+      const g = ctx.createGain(); g.gain.setValueAtTime(.55, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + .13);
+      s.connect(f); f.connect(g); g.connect(out); s.start(t0); s.stop(t0 + .14);
+      const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'triangle';
+      o.frequency.setValueAtTime(110, t0); o.frequency.exponentialRampToValueAtTime(46, t0 + .12);
+      og.gain.setValueAtTime(.22, t0); og.gain.exponentialRampToValueAtTime(.001, t0 + .16);
+      o.connect(og); og.connect(out); o.start(t0); o.stop(t0 + .17);
     } else if (name === 'crash') {
       const s = ctx.createBufferSource(); s.buffer = noiseBuf;
       const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 320;
-      const g = ctx.createGain(); g.gain.setValueAtTime(.5, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .35);
-      s.connect(f); f.connect(g); g.connect(master); s.start(); s.stop(ctx.currentTime + .36);
+      const g = ctx.createGain(); g.gain.setValueAtTime(.5, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + .35);
+      s.connect(f); f.connect(g); g.connect(out); s.start(t0); s.stop(t0 + .36);
+      const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'triangle';
+      o.frequency.setValueAtTime(260, t0); o.frequency.exponentialRampToValueAtTime(70, t0 + .22);
+      og.gain.setValueAtTime(.12, t0); og.gain.exponentialRampToValueAtTime(.001, t0 + .24);
+      o.connect(og); og.connect(out); o.start(t0); o.stop(t0 + .25);
     } else if (name === 'cash') {
       const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine';
-      o.frequency.setValueAtTime(880, ctx.currentTime); o.frequency.linearRampToValueAtTime(1320, ctx.currentTime + .12);
-      g.gain.setValueAtTime(.14, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .2);
-      o.connect(g); g.connect(master); o.start(); o.stop(ctx.currentTime + .21);
+      o.frequency.setValueAtTime(880, t0); o.frequency.linearRampToValueAtTime(1320, t0 + .12);
+      g.gain.setValueAtTime(.14, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + .2);
+      o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + .21);
+      const o2 = ctx.createOscillator(), g2 = ctx.createGain(); o2.type = 'sine'; o2.frequency.value = 1760;
+      g2.gain.setValueAtTime(.0001, t0 + .04); g2.gain.linearRampToValueAtTime(.05, t0 + .07); g2.gain.exponentialRampToValueAtTime(.001, t0 + .2);
+      o2.connect(g2); g2.connect(out); o2.start(t0 + .04); o2.stop(t0 + .21);
+    } else if (name === 'health') {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine';
+      o.frequency.setValueAtTime(520, t0); o.frequency.linearRampToValueAtTime(780, t0 + .16);
+      g.gain.setValueAtTime(.12, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + .24);
+      o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + .25);
+    } else if (name === 'armor') {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle';
+      o.frequency.setValueAtTime(330, t0); o.frequency.linearRampToValueAtTime(495, t0 + .1);
+      g.gain.setValueAtTime(.11, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + .2);
+      o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + .21);
     } else if (name === 'horn') {
-      const t0 = ctx.currentTime;
       for (const [freq, vol] of [[392, .07], [494, .055]]) {
         const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = freq;
         g.gain.setValueAtTime(0.0001, t0);
         g.gain.linearRampToValueAtTime(vol, t0 + .012);
         g.gain.setValueAtTime(vol, t0 + .20);
         g.gain.exponentialRampToValueAtTime(.0001, t0 + .30);
-        o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + .31);
+        o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + .31);
       }
     } else if (name === 'door') {
       const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle';
-      o.frequency.setValueAtTime(180, ctx.currentTime); o.frequency.linearRampToValueAtTime(90, ctx.currentTime + .09);
-      g.gain.setValueAtTime(.12, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .12);
-      o.connect(g); g.connect(master); o.start(); o.stop(ctx.currentTime + .13);
+      o.frequency.setValueAtTime(180, t0); o.frequency.linearRampToValueAtTime(90, t0 + .09);
+      g.gain.setValueAtTime(.12, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + .12);
+      o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + .13);
     } else if (name === 'step') {
       const s = ctx.createBufferSource(); s.buffer = noiseBuf;
       const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700;
-      const g = ctx.createGain(); g.gain.setValueAtTime(.05, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .06);
-      s.connect(f); f.connect(g); g.connect(master); s.start(); s.stop(ctx.currentTime + .07);
+      const g = ctx.createGain(); g.gain.setValueAtTime(.05, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + .06);
+      s.connect(f); f.connect(g); g.connect(out); s.start(t0); s.stop(t0 + .07);
     }
   } catch (e) { }
 }
+function nearestCopDistance() {
+  let d = Infinity;
+  for (const c of cops) {
+    if (c.destroyed) continue;
+    d = Math.min(d, Math.hypot(c.pos.x - player.pos.x, c.pos.z - player.pos.z));
+  }
+  return d;
+}
 function updateAudio(dt) {
   if (!audio) return;
-  if (!player.inCar) { audio.engineGain.gain.value = damp(audio.engineGain.gain.value, 0, 4, dt); audio.skidGain.gain.value = damp(audio.skidGain.gain.value, 0, 5, dt); }
-  audio.sirenGain.gain.value = wanted > 0 ? .022 : 0;
+  const car = player.inCar, sp = car ? Math.abs(car.speed) : 0;
+  const engineTarget = car ? .03 + Math.min(.06, sp * .00145) : 0;
+  audio.engineGain.gain.value = damp(audio.engineGain.gain.value, engineTarget, 4.5, dt);
+  if (car) audio.engine.frequency.value = damp(audio.engine.frequency.value, 40 + sp * 4.6, 6, dt);
+  const handbrake = car && (keys.ShiftLeft || keys.ShiftRight || keys.Space) && sp > 7;
+  audio.skidGain.gain.value = damp(audio.skidGain.gain.value, handbrake ? .032 : 0, 7, dt);
+  const d = nearestCopDistance();
+  const prox = wanted > 0 ? clamp(1 - (d - 18) / 120, .06, 1) : 0;
+  const sirenTarget = wanted > 0 ? .052 * prox : 0;
+  audio.sirenGain.gain.value = damp(audio.sirenGain.gain.value, sirenTarget, 5.5, dt);
   if (wanted > 0) audio.siren.frequency.value = Math.sin(performance.now() / 210) > 0 ? 880 : 620;
 }
 
 /* ---------------- input ---------------- */
 function togglePause() {
-  if (garageOpen || mapOpen || !gameStarted || player.dead) return;
+  if (garageOpen || mapOpen || settingsOpen || !gameStarted || player.dead) return;
   paused = !paused;
   $('pause').hidden = !paused;
   if (paused) document.exitPointerLock && document.exitPointerLock();
   if (audio) { if (paused) audio.ctx.suspend(); else audio.ctx.resume(); }
 }
 function toggleHelp() {
-  if (mapOpen) return;
+  if (mapOpen || settingsOpen) return;
   const h = $('helpPanel'); h.hidden = !h.hidden;
   if (!h.hidden) document.exitPointerLock && document.exitPointerLock();
 }
@@ -2672,6 +2779,11 @@ document.addEventListener('keydown', (e) => {
     if (e.code === 'Escape' || e.code === 'Tab') closeMap();
     return;
   }
+  if (settingsOpen) {
+    if (e.code === 'Escape' || e.code === 'KeyO') closeSettings();
+    else if (e.code === 'KeyM') toggleMute();
+    return;
+  }
   if (e.code === 'Tab') { toggleMap(); return; }
   if (e.code === 'KeyF') { if (player.inCar) exitCar(); else enterCar(nearestCar(4.8)); }
   if (e.code === 'KeyE') {
@@ -2681,7 +2793,8 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'KeyG' && player.inCar) honk();
   if (e.code === 'Escape') { if (!$('helpPanel').hidden) $('helpPanel').hidden = true; else togglePause(); }
   if (e.code === 'KeyH') toggleHelp();
-  if (e.code === 'KeyM') { if (audio) { audio.muted = !audio.muted; audio.master.gain.value = audio.muted ? 0 : .28; toast(audio.muted ? '已静音' : '声音开启'); } }
+  if (e.code === 'KeyO') { toggleSettings(); return; }
+  if (e.code === 'KeyM') { toggleMute(); return; }
   if (e.code === 'KeyR' && player.inCar) {
     player.inCar.speed = 0; player.inCar.pos.y = groundAt(player.inCar.pos.x, player.inCar.pos.z) + .02;
     toast('车辆已复位');
@@ -2705,7 +2818,7 @@ document.addEventListener('mousemove', (e) => {
   }
 });
 canvas.addEventListener('mousedown', (e) => {
-  if (!gameStarted || paused || mapOpen) return;
+  if (!gameStarted || paused || mapOpen || settingsOpen) return;
   if (IS_MOBILE) return;
   if (e.button === 0) {
     if (!pointerLocked) { canvas.requestPointerLock && canvas.requestPointerLock(); }
@@ -2895,6 +3008,15 @@ $('touchHorn').addEventListener('click', () => honk());
 $('mapClose').addEventListener('click', closeMap);
 $('radarWrap').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleMap(); });
 $('mapPanel').addEventListener('click', (e) => { if (e.target === $('mapPanel')) closeMap(); });
+$('soundChip').addEventListener('click', () => toggleSettings());
+$('settingsClose').addEventListener('click', closeSettings);
+$('muteToggle').addEventListener('click', () => toggleMute());
+$('settings').addEventListener('click', (e) => { if (e.target === $('settings')) closeSettings(); });
+for (const [id, key] of [['volMaster', 'volume'], ['volEngine', 'engine'], ['volSfx', 'sfx']]) {
+  $(id).addEventListener('input', () => setAudioSetting(key, $(id).value));
+  $(id).addEventListener('change', () => saveAudioSettings());
+}
+loadAudioSettings();
 
 /* main loop */
 let last = 0;
@@ -2905,7 +3027,7 @@ function setPixelRatio(pr) {
   if (composer) composer.setPixelRatio(pixelRatio);
 }
 function updatePerformance(rawDt) {
-  if (!gameStarted || paused || garageOpen || mapOpen || player.dead || manualMode) return;
+  if (!gameStarted || paused || garageOpen || mapOpen || settingsOpen || player.dead || manualMode) return;
   perfAccum += Math.min(.5, Math.max(.001, rawDt)); perfFrames++;
   if (perfAccum < 2) return;
   fps = perfFrames / perfAccum; fpsAvg = fpsAvg * .65 + fps * .35;
@@ -2920,7 +3042,7 @@ function loop(ts) {
   if (gameStarted) {
     if (!manualMode) {
       gameTime += dt;
-      if (!paused && !garageOpen && !mapOpen && !player.dead) {
+      if (!paused && !garageOpen && !mapOpen && !settingsOpen && !player.dead) {
       if (player.inCar) { playerCar = player.inCar; updatePlayerCar(dt); }
       else { playerCar = null; updatePlayerOnFoot(dt); }
       if (mobile.shooting) shoot();
@@ -2984,6 +3106,26 @@ window.__NH = {
   get garage() { return { ...GARAGE, open: garageOpen, loaner: garageLoaner }; },
   get garageOpen() { return garageOpen; },
   get mapOpen() { return mapOpen; },
+  get settingsOpen() { return settingsOpen; },
+  get audioSettings() { return { ...audioSettings }; },
+  get audioState() {
+    const d = nearestCopDistance();
+    return {
+      ready: !!audio,
+      state: audio ? audio.ctx.state : 'none',
+      volume: audioSettings.volume,
+      muted: audioSettings.muted,
+      engineMix: audioSettings.engine,
+      sfxMix: audioSettings.sfx,
+      masterGain: audio ? +audio.master.gain.value.toFixed(4) : 0,
+      engineBusGain: audio && audio.engineBus ? +audio.engineBus.gain.value.toFixed(3) : 0,
+      sfxBusGain: audio && audio.sfxBus ? +audio.sfxBus.gain.value.toFixed(3) : 0,
+      engineGain: audio ? +audio.engineGain.gain.value.toFixed(4) : 0,
+      engineFreq: audio ? +audio.engine.frequency.value.toFixed(1) : 0,
+      sirenGain: audio ? +audio.sirenGain.gain.value.toFixed(5) : 0,
+      nearestCop: Number.isFinite(d) ? +d.toFixed(1) : null
+    };
+  },
   get hornCount() { return hornCount; },
   get brakeLightColor() { return '#' + brakeGlowMat.color.getHexString(); },
   get brakeLightOpacity() { return brakeGlowMat.opacity; },
@@ -2997,7 +3139,7 @@ __NH.step = (seconds) => {
   while (t > 0.0001) {
     const dt = Math.min(.033, t); t -= dt;
     gameTime += dt;
-    if (!paused && !garageOpen && !mapOpen && !player.dead) {
+    if (!paused && !garageOpen && !mapOpen && !settingsOpen && !player.dead) {
       if (player.inCar) { playerCar = player.inCar; updatePlayerCar(dt); } else { playerCar = null; updatePlayerOnFoot(dt); }
       if (mobile.shooting) shoot();
       updateTraffic(dt); updatePolice(dt); updatePeds(dt); updateBulletsAndPickups(dt); updateMission(dt); updateAudio(dt);
@@ -3028,6 +3170,11 @@ __NH.openMap = () => openMap();
 __NH.closeMap = () => closeMap();
 __NH.toggleMap = () => toggleMap();
 __NH.drawMap = () => drawMap();
+__NH.openSettings = () => openSettings();
+__NH.closeSettings = () => closeSettings();
+__NH.toggleSettings = () => toggleSettings();
+__NH.setAudioSetting = (k, v) => setAudioSetting(k, v);
+__NH.toggleMute = (force) => toggleMute(force);
 __NH.setWanted = (n) => { wanted = clamp(n | 0, 0, 5); heat = 0; heatGrace = n ? ESCAPE_GRACE : 0; };
 __NH.teleport = (x, z, inCar = false) => {
   if (inCar) {

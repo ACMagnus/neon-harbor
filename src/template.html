@@ -25,7 +25,10 @@
     </div>
 
     <div class="hud-right">
-      <div class="cash"><span class="sigil">$</span><b id="cashText">0</b></div>
+      <div class="cash-row">
+        <button class="sound-chip" id="soundChip" type="button" title="声音设置（O）" aria-label="打开声音设置"><b>♪</b><span id="soundLabel">78</span></button>
+        <div class="cash"><span class="sigil">$</span><b id="cashText">0</b></div>
+      </div>
       <div class="stars" id="stars"></div>
       <div class="mspeed" id="mspeed" hidden><b id="mspeedNum">0</b><span>KM/H</span></div>
       <div class="vhp" id="vhp" hidden><span id="vname">SEDAN</span><i><b id="vhpFill"></b></i></div>
@@ -79,12 +82,29 @@
           <div><b>R</b><span>翻正车辆</span></div>
           <div><b>G</b><span>按喇叭</span></div>
           <div><b>M</b><span>静音</span></div>
+          <div><b>O</b><span>声音设置</span></div>
           <div><b>H</b><span>打开 / 关闭帮助</span></div>
           <div><b>Tab</b><span>打开 / 关闭全屏地图</span></div>
           <div><b>Esc</b><span>暂停</span></div>
         </div>
-        <p class="help-tip">提示：街上任何一辆车都能抢，跑车快而脆、面包车慢但耐撞，车损会冒烟、撞毁会把你甩出车外；生命拾取也能修车。撞人、开枪都会提升通缉星级；甩掉警车后星级会慢慢消退。连续完成任务有连击奖金，任务失败损失 $120。按 G 按喇叭，南侧人行道的 GARAGE 光圈可以领取车库车辆。按 Tab 或点击左下雷达打开全屏地图，地图会标出任务点、车库、NOVA 和南港。</p>
+        <p class="help-tip">提示：街上任何一辆车都能抢，跑车快而脆、面包车慢但耐撞，车损会冒烟、撞毁会把你甩出车外；生命拾取也能修车。撞人、开枪都会提升通缉星级；甩掉警车后星级会慢慢消退。连续完成任务有连击奖金，任务失败损失 $120。按 G 按喇叭，南侧人行道的 GARAGE 光圈可以领取车库车辆。按 Tab 或点击左下雷达打开全屏地图。按 O 或点右上角 ♪ 打开声音设置，可分别调主音量、引擎和音效，设置会自动保存。</p>
         <button class="btn" id="helpClose" type="button">知道了</button>
+      </div>
+    </div>
+
+    <div class="settings" id="settings" hidden>
+      <div class="settings-card">
+        <div class="settings-kicker">NEON HARBOR / AUDIO MIXER</div>
+        <h2>声音设置</h2>
+        <p class="settings-sub">引擎、警笛和枪声分轨混音；拖动即时生效，自动保存在本机。</p>
+        <div class="setting-row"><label for="volMaster">主音量</label><input id="volMaster" type="range" min="0" max="100" step="1" value="78"><b id="volMasterVal">78</b></div>
+        <div class="setting-row"><label for="volEngine">引擎</label><input id="volEngine" type="range" min="0" max="100" step="1" value="100"><b id="volEngineVal">100</b></div>
+        <div class="setting-row"><label for="volSfx">音效</label><input id="volSfx" type="range" min="0" max="100" step="1" value="100"><b id="volSfxVal">100</b></div>
+        <div class="settings-actions">
+          <button class="btn ghost" id="muteToggle" type="button">静音</button>
+          <button class="btn" id="settingsClose" type="button">完成</button>
+        </div>
+        <p class="settings-tip">M 静音 · O 打开声音设置 · Esc 关闭</p>
       </div>
     </div>
 

@@ -22,7 +22,8 @@ GitHub Pages：https://acmagnus.github.io/neon-harbor/
 | 油门 / 刹车 | W / S | 油门 / 刹车按钮 |
 | 全屏地图 | Tab / 点击左下雷达 | 点击左下雷达 |
 | 暂停 / 帮助 | Esc / H | 右上角暂停 |
-| 静音 | M | 设置内 |
+| 声音设置 | O / 点右上角 ♪ | 点右上角 ♪ |
+| 静音 | M | 声音设置内 |
 
 ## 已实现
 
@@ -39,7 +40,7 @@ GitHub Pages：https://acmagnus.github.io/neon-harbor/
 - 警车沿路网追击，通缉越高增援越快（上限 6 辆）。
 - 现金 / 生命 / 护甲拾取，雷达、速度表、任务提示、WASTED 界面；夜间角色局部补光。
 - 全屏城市地图：Tab 或点击左下雷达打开，标出 7×7 路网、实际楼体、公园、南港、GARAGE、NOVA、GATE、任务点、警察/交通/拾取物和玩家朝向；打开时世界暂停，Esc 或关闭按钮返回。
-- WebAudio 引擎、警笛、枪声、碰撞、拾取音效骨架。
+- WebAudio 分轨音频：引擎音高/音量随车速变化，警笛按最近警车距离衰减，枪声/碰撞/现金/生命/护甲各有独立分层；主音量、引擎、音效三轨可调，M 静音，设置自动保存。
 - 单文件构建，无外部图片/模型/字体依赖。
 
 ## 开发
@@ -67,6 +68,7 @@ node test/vehicles.mjs
 node test/garage.mjs
 node test/garage-mobile.mjs
 node test/map.mjs
+node test/audio.mjs
 node test/mobile4.mjs
 node test/mobile5.mjs
 node test/perf.mjs
@@ -85,7 +87,7 @@ node test/desktop.mjs
 - 在线直接打开：https://acmagnus.github.io/neon-harbor/ ，电脑浏览器会自动使用键鼠布局，不显示触控层。
 - 离线单文件：`neon-harbor-desktop.html`，Chrome / Edge 直接打开。
 - Windows 免安装包：`neon-harbor-pc.zip`，解压后双击 `start-neon-harbor.bat`。
-- 电脑操作：WASD 移动/驾驶、鼠标视角、左键开枪、F 上下车、G 喇叭、Shift 冲刺/手刹、空格跳/手刹、E 互动/车库、Tab 地图、R 翻正、Esc 暂停、M 静音、H 帮助。
+- 电脑操作：WASD 移动/驾驶、鼠标视角、左键开枪、F 上下车、G 喇叭、Shift 冲刺/手刹、空格跳/手刹、E 互动/车库、Tab 地图、R 翻正、Esc 暂停、M 静音、O 声音设置、H 帮助。
 
 ## 说明
 
