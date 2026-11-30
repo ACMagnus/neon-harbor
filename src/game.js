@@ -1161,7 +1161,8 @@ const traffic = [], parked = [], cops = [], peds = [], pickups = [], effects = [
 let wanted = 0, heat = 0, copTimer = 2, heatGrace = 0;
 const ESCAPE_RANGE = 90, ESCAPE_TIME = 8, ESCAPE_GRACE = 3, COP_CAP = 6;
 let playerCar = null;
-let mission = null, missionCooldown = 0, missionsDone = 0;
+let mission = null, missionCooldown = 0, missionsDone = 0, missionStreak = 0;
+const MISSION_FAIL_FEE = 120, CHAIN_STEP = .1, CHAIN_CAP = .5;
 let gameStarted = false, paused = false, manualMode = false;
 const MISSION_PO = new THREE.Vector3(0, .28, 60);
 let beacon = null, beaconRing = null, beaconBeam = null;
@@ -1574,7 +1575,6 @@ function updatePlayerOnFoot(dt) {
     player.arms[1].rotation.x = damp(player.arms[1].rotation.x, sw * .75, 12, dt);
   }
   player.aimDir.set(Math.sin(player.heading), 0, Math.cos(player.heading));
-  player.shootCool = Math.max(0, player.shootCool - dt);
 }
 function updatePlayerCar(dt) {
   const car = playerCar;
@@ -1627,7 +1627,6 @@ function updatePlayerCar(dt) {
     if (Math.abs(car.speed) > 4 && dist2(car.pos.x, car.pos.z, p.pos.x, p.pos.z) < 2.1) { p.down = true; crime(1); burst(p.pos.x, p.pos.z, 0xffc9a0, 8); }
   }
   player.pos.copy(car.pos); player.heading = car.heading;
-  player.shootCool = Math.max(0, player.shootCool - dt);
   syncVehicle(car);
   headlight.intensity = 520;
   headlight.position.set(car.pos.x + Math.sin(car.heading) * 2.1, car.pos.y + 1.1, car.pos.z + Math.cos(car.heading) * 2.1);
@@ -1818,6 +1817,7 @@ function die() {
 }
 function respawn() {
   player.dead = false; player.hp = 100; player.armor = 0; player.cash = Math.max(0, player.cash - 300);
+  missionStreak = 0;
   player.pos.set(PARK.x, .28, PARK.z + 4); player.heading = Math.PI;
   player.group.visible = true; player.group.position.copy(player.pos);
   player.inCar = null; playerCar = null; headlight.intensity = 0; if (headlightPool) headlightPool.visible = false;
@@ -1877,17 +1877,22 @@ function startMission() {
 }
 function completeMission() {
   if (!mission) return;
+  missionStreak++;
   const timeLeft = mission.limit ? clamp(mission.timer / mission.limit, 0, 1) : 1;
   const bonus = Math.round(mission.reward * .3 * timeLeft);
-  const total = mission.reward + bonus;
+  const chain = Math.round(mission.reward * Math.min(CHAIN_CAP, Math.max(0, missionStreak - 1) * CHAIN_STEP));
+  const total = mission.reward + bonus + chain;
   player.cash += total; sfx('cash');
-  toast('任务完成 +$' + total + (bonus > 0 ? ' · 时间奖励 $' + bonus : ''));
+  toast('任务完成 +$' + total + (bonus > 0 ? ' · 时间奖励 $' + bonus : '') + (chain > 0 ? ' · 连击 x' + missionStreak + ' +$' + chain : ''));
   missionsDone++; mission = null; missionCar = null; missionCooldown = 7;
   $('mission').hidden = true; hideBeacon();
 }
 function failMission() {
   if (!mission) return;
-  toast('任务失败'); mission = null; missionCar = null; missionCooldown = 4;
+  const fee = Math.min(player.cash, MISSION_FAIL_FEE);
+  player.cash -= fee;
+  missionStreak = 0;
+  toast('任务失败' + (fee > 0 ? ' · 损失 $' + fee : '')); mission = null; missionCar = null; missionCooldown = 4;
   $('mission').hidden = true; hideBeacon();
 }
 function updateMission(dt) {
@@ -1935,7 +1940,7 @@ function updateMission(dt) {
   const el = $('mission');
   if (mission) {
     el.hidden = false;
-    $('missionKicker').textContent = 'MISSION ' + String(missionsDone + 1).padStart(2, '0');
+    $('missionKicker').textContent = 'MISSION ' + String(missionsDone + 1).padStart(2, '0') + (missionStreak > 1 ? ' · 连击 x' + missionStreak : '');
     $('missionTitle').textContent = mission.name;
     const dm = mission.marker ? Math.round(Math.hypot(player.pos.x - mission.marker.x, player.pos.z - mission.marker.z)) : 0;
     $('missionSub').textContent = mission.desc + (mission.marker ? ' · ' + dm + 'm' : '');
@@ -2459,8 +2464,11 @@ window.__NH = {
   get mobile() { return mobile; },
   get camYaw() { return camYaw; },
   get camPitch() { return camPitch; },
-  get shotCount() { return shotCount; }
+  get shotCount() { return shotCount; },
+  get missionStreak() { return missionStreak; }
 };
+__NH.completeMission = () => completeMission();
+__NH.failMission = () => failMission();
 __NH.step = (seconds) => {
   manualMode = true; gameStarted = true;
   let t = Math.min(30, Math.max(0, seconds));

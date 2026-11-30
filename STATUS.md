@@ -1,18 +1,18 @@
 # STATUS
 
-更新时间：2026-11-30 23:15（Asia/Shanghai）
-当前阶段：H4 手机触控验收 / H5 手机 HUD 与性能
+更新时间：2026-11-30 23:56（Asia/Shanghai）
+当前阶段：H5 手机性能与 H3 任务经济
 
 ## 已完成
 
-- Three.js 0.160 + esbuild 单文件构建：`index.html` 1065.7 KiB（JS 1045.3 KiB）。
+- Three.js 0.160 + esbuild 单文件构建：`index.html` 1066.3 KiB（JS 1045.9 KiB）。
 - 7×7 路网、36 街区、中央公园、店招、路灯、霓虹、远景天际线、星空。
 - 南港新增：南码头、SOUTH DOCK 发光牌、集装箱堆场、龙门吊、水面反光、码头灯、防撞栏杆。
 - 北/东/西边界新增 5m 防浪墙 + 青色霓虹线，城市边界不再露出黑空。
 - 第三人称步行/驾驶/抢车/射击；车辆碰撞、车灯、交通车、行人（带头盔/面罩/背包/腰带）。
 - 通缉 1–5 星、警车追击/开枪/撞击、死亡 WASTED、扣 $300、医院重生。
 - 4 类任务全部端到端通过：送达、找回被盗车、甩掉警察、3 检查点计时赛。
-  - `test/allmissions.mjs`：现金 420 → 1460 → 3019 → 4319 → 6136（含时间奖励），4 个任务连续 3 次通过。
+  - `test/allmissions.mjs`：现金 420 → 1460 → 3139 → 4639 → 6876（含时间/连击奖励），4 个任务连续通过。
 - `test/police.mjs`：3 星、多辆警车、警车近身开火/撞击，玩家 HP 100→28（受随机刷车距离影响，实测范围 28–36）；死亡/重生通过。
 - `test/shootcop.mjs`：10 发命中并击毁 1 辆警车，通缉升到 4 星。
 - `test/escape.mjs`：2 星通缉下连续脱离警车视野，wanted 2→0，甩警进度条工作。
@@ -26,16 +26,21 @@
 - 任务经济：送达时限按距离动态 62–95s；完成按剩余时间给最高 30% 奖金；任务点避开建筑/海堤（`safeRoadPoint`），修复边界点导致无法结算。
 - 已推送 commit `80d35b2`，GitHub Pages 状态 built、HTTP 200；线上已包含 `copWaypoint` / `safeRoadPoint`。
 - 手机右半屏视角拖动已做真实触摸事件验收：`test/mobile5.mjs` 用 Chromium 触摸输入 `touchStart/move/end`，`camYaw 0→-0.4`、`camPitch .32→.443`，相机位置位移 14.63m；`mobile.lookId` 按下/抬起正确置位与清空；左三分之一拖动不转视角。
-- 手机射击按钮按住 .34s 实测 `shotCount 0→4`，松手后 `mobile.shooting=false` 且不再增加；说明按住连发、松手停止链路可用。
+- 手机射击按钮按住 .34s 实测 `shotCount 0→3`，松手后 `mobile.shooting=false` 且不再增加；修复双重冷却后射速与 0.15s 冷却一致。
 - 手机上下车用 `page.tap` 验收：`inCar false→true→false`，`driving` 类同步，油门按钮 `display none→flex→none`，按钮文字 `上车→下车→上车`。
 - 横屏 844×390 布局：摇杆 104px @(22,262)，上车/射击 54px @(708/772,312)，全部在视口内；摇杆与按钮不重叠。
 - H4 代码 commit `1863304` 已推送；GitHub Pages built、HTTP 200，线上已包含 `camYaw` / `mobile.lookId` / `shotCount`。
+- 修复射击冷却被双重扣减：`updatePlayerOnFoot` / `updatePlayerCar` 与 `updateBulletsAndPickups` 每帧都减 `shootCool`，实际冷却 0.15s 被压成约 0.075s。集中到 `updateBulletsAndPickups` 后，`test/mobile5.mjs` 按住 0.34s 从 4 发降到 3 发，测试上界收紧为 2–3 发。
+- 任务经济补齐：任务失败扣 $120 并清空连击；连续完成从第 2 个任务起每个连击 +10% 基础奖励，最高 +50%；`test/economy.mjs` 现金 1000→2040→3720→3600，任务 HUD 显示「连击 x2」，现金 HUD 与内部数值一致。
+- `test/allmissions.mjs` 四类任务仍全通，现金 420→1460→3139→4639→6876，`logs []`；连击奖金已进入真实任务流程。
+- 手机性能基线（390×844，headless SwiftShader）：步行 96 draw calls / 35,792 triangles / 36 行人 / 15 交通车；车内 79 calls / 35,340 triangles。新增 `test/perf.mjs`，预算上限 120 calls、55k/60k triangles，防止后续内容膨胀。
+- 新增手机 HUD 截图：`shots/mobile-foot-mission.png`、`mobile-car-hud.png`、`landscape-car-hud.png`、`landscape-foot-mission.png`，已目视检查竖屏/横屏任务条、雷达、摇杆和按钮无重叠。
 - GitHub Pages 已创建并首次上线：https://acmagnus.github.io/neon-harbor/
 
 ## 正在做
 
-- H5 手机 HUD 与性能：横屏任务条/雷达避让、低帧率降档回归。
-- H3 经济细节：失败惩罚、连续任务奖励、拾取物价值。
+- H5 手机性能：低帧率自适应回归、窄屏/横屏 HUD 避让。
+- H6 视觉前置：夜景可读性、角色/路面补光。
 - 第二备份入口（EdgeOne）评估。
 
 ## 阻塞 / 风险
@@ -46,10 +51,10 @@
 
 ## 下一小时
 
-- H5：手机横屏 HUD 避让与低帧率降档回归，补触控视角灵敏度/边界测试。
-- H3：若 H5 无阻塞，补失败惩罚、连续任务奖励与拾取物经济。
+- H5：低帧率自适应/横屏与窄屏 HUD 避让回归，确认手机性能预算不退化。
+- H6：若 H5 无阻塞，改夜景角色补光、路面反光和任务光圈可读性。
 - 线上回归：GitHub Pages 手机布局与桌面任务各跑一次。
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （H4 代码 commit `1863304`，Pages built，HTTP 200）
+- https://acmagnus.github.io/neon-harbor/ （本轮代码 commit 待推送，Pages 构建后更新）

@@ -66,7 +66,7 @@ await new Promise(r => setTimeout(r, 60));
 await page.evaluate(() => __NH.step(.30));
 const shots2 = await page.evaluate(() => ({ shots: __NH.shotCount, shooting: __NH.mobile.shooting }));
 assert.equal(held.shooting, true, 'fire button did not set shooting');
-assert.ok(shots1 >= shots0 + 2, 'fire button did not fire while held');
+assert.ok(shots1 >= shots0 + 2 && shots1 <= shots0 + 3, 'fire cadence wrong (expected 2-3 shots in .34s, got ' + (shots1 - shots0) + ')');
 assert.equal(shots2.shooting, false, 'fire button did not release shooting');
 assert.equal(shots2.shots, shots1, 'shots continued after release');
 console.log('shoot', { button: fireRect, before: shots0, held, during: shots1, after: shots2 });

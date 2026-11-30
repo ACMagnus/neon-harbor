@@ -238,7 +238,7 @@ body.mobile .mspeed{display:flex}
           <div><b>H</b><span>打开 / 关闭帮助</span></div>
           <div><b>Esc</b><span>暂停</span></div>
         </div>
-        <p class="help-tip">提示：街上任何一辆车都能抢。撞人、开枪都会提升通缉星级；甩掉警车后星级会慢慢消退。</p>
+        <p class="help-tip">提示：街上任何一辆车都能抢。撞人、开枪都会提升通缉星级；甩掉警车后星级会慢慢消退。连续完成任务有连击奖金，任务失败损失 $120。</p>
         <button class="btn" id="helpClose" type="button">知道了</button>
       </div>
     </div>
@@ -23223,6 +23223,10 @@ body.mobile .mspeed{display:flex}
   var mission = null;
   var missionCooldown = 0;
   var missionsDone = 0;
+  var missionStreak = 0;
+  var MISSION_FAIL_FEE = 120;
+  var CHAIN_STEP = 0.1;
+  var CHAIN_CAP = 0.5;
   var gameStarted = false;
   var paused = false;
   var manualMode = false;
@@ -23756,7 +23760,6 @@ body.mobile .mspeed{display:flex}
       player.arms[1].rotation.x = damp(player.arms[1].rotation.x, sw * 0.75, 12, dt);
     }
     player.aimDir.set(Math.sin(player.heading), 0, Math.cos(player.heading));
-    player.shootCool = Math.max(0, player.shootCool - dt);
   }
   function updatePlayerCar(dt) {
     const car = playerCar;
@@ -23826,7 +23829,6 @@ body.mobile .mspeed{display:flex}
     }
     player.pos.copy(car.pos);
     player.heading = car.heading;
-    player.shootCool = Math.max(0, player.shootCool - dt);
     syncVehicle(car);
     headlight.intensity = 520;
     headlight.position.set(car.pos.x + Math.sin(car.heading) * 2.1, car.pos.y + 1.1, car.pos.z + Math.cos(car.heading) * 2.1);
@@ -24059,6 +24061,7 @@ body.mobile .mspeed{display:flex}
     player.hp = 100;
     player.armor = 0;
     player.cash = Math.max(0, player.cash - 300);
+    missionStreak = 0;
     player.pos.set(PARK.x, 0.28, PARK.z + 4);
     player.heading = Math.PI;
     player.group.visible = true;
@@ -24142,12 +24145,14 @@ body.mobile .mspeed{display:flex}
   }
   function completeMission() {
     if (!mission) return;
+    missionStreak++;
     const timeLeft = mission.limit ? clamp2(mission.timer / mission.limit, 0, 1) : 1;
     const bonus = Math.round(mission.reward * 0.3 * timeLeft);
-    const total = mission.reward + bonus;
+    const chain = Math.round(mission.reward * Math.min(CHAIN_CAP, Math.max(0, missionStreak - 1) * CHAIN_STEP));
+    const total = mission.reward + bonus + chain;
     player.cash += total;
     sfx("cash");
-    toast("\u4EFB\u52A1\u5B8C\u6210 +$" + total + (bonus > 0 ? " \xB7 \u65F6\u95F4\u5956\u52B1 $" + bonus : ""));
+    toast("\u4EFB\u52A1\u5B8C\u6210 +$" + total + (bonus > 0 ? " \xB7 \u65F6\u95F4\u5956\u52B1 $" + bonus : "") + (chain > 0 ? " \xB7 \u8FDE\u51FB x" + missionStreak + " +$" + chain : ""));
     missionsDone++;
     mission = null;
     missionCar = null;
@@ -24157,7 +24162,10 @@ body.mobile .mspeed{display:flex}
   }
   function failMission() {
     if (!mission) return;
-    toast("\u4EFB\u52A1\u5931\u8D25");
+    const fee = Math.min(player.cash, MISSION_FAIL_FEE);
+    player.cash -= fee;
+    missionStreak = 0;
+    toast("\u4EFB\u52A1\u5931\u8D25" + (fee > 0 ? " \xB7 \u635F\u5931 $" + fee : ""));
     mission = null;
     missionCar = null;
     missionCooldown = 4;
@@ -24220,7 +24228,7 @@ body.mobile .mspeed{display:flex}
     const el = $("mission");
     if (mission) {
       el.hidden = false;
-      $("missionKicker").textContent = "MISSION " + String(missionsDone + 1).padStart(2, "0");
+      $("missionKicker").textContent = "MISSION " + String(missionsDone + 1).padStart(2, "0") + (missionStreak > 1 ? " \xB7 \u8FDE\u51FB x" + missionStreak : "");
       $("missionTitle").textContent = mission.name;
       const dm = mission.marker ? Math.round(Math.hypot(player.pos.x - mission.marker.x, player.pos.z - mission.marker.z)) : 0;
       $("missionSub").textContent = mission.desc + (mission.marker ? " \xB7 " + dm + "m" : "");
@@ -25038,8 +25046,13 @@ body.mobile .mspeed{display:flex}
     },
     get shotCount() {
       return shotCount;
+    },
+    get missionStreak() {
+      return missionStreak;
     }
   };
+  __NH.completeMission = () => completeMission();
+  __NH.failMission = () => failMission();
   __NH.step = (seconds) => {
     manualMode = true;
     gameStarted = true;
