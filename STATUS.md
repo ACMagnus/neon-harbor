@@ -17,6 +17,8 @@
 - 回归全通过：`check`、`step`、`mission`、`police`、`wanted`、`escape`、`shootcop`、`mobile4`、`map`、`garage`、`garage-mobile`、`vehicles`、`taxi`、`allmissions`、`economy`、`landmarks`、`perf`、`desktop`、`mobile5`。
 - 构建 **1,145,575 bytes（1118.7 KiB，JS 1084.1 KiB）**；PC zip **216,133 bytes**，README-PC 已补 O 声音设置和音频说明。
 - 新增截图 `shots/audio-settings.png`（桌面 1280×800）、`shots/audio-settings-mobile.png`（手机 390×844），已目视检查滑杆、按钮和留白。
+- 线上实测：桌面 1440×900 按 O 打开面板，`audioState running`、masterGain 0.2808、label 78；手机 390×844 点 ♪ 打开，卡片 354×246、音量 78；`pageerror []`；截图 `shots/online-audio-settings.png`、`shots/online-audio-settings-mobile.png`。
+- 代码/构建 commit `7e72b98`；Pages built，主站/PC 直开/zip 均 HTTP 200。
 
 
 ### H10 最新批次（05:00–05:30）
@@ -113,7 +115,7 @@
 
 ## 正在做
 
-- H11 音频分轨与声音设置已完成；代码等待提交/部署。
+- H11 音频分轨与声音设置已完成并部署。
 - H12 转向视觉近景：处理用户提到的手机“猎奇”观感，优先检查第三人称近景遮挡、角色材质/补光、镜头距离与 NOVA 塔顶可读性。
 
 ## 阻塞 / 风险
