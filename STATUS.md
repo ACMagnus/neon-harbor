@@ -39,6 +39,7 @@
 - 新增手机 HUD 截图：`shots/mobile-foot-mission.png`、`mobile-car-hud.png`、`landscape-car-hud.png`、`landscape-foot-mission.png`，已目视检查竖屏/横屏任务条、雷达、摇杆和按钮无重叠。
 - 电脑版交付：`neon-harbor-desktop.html` 单文件离线版 + `neon-harbor-pc.zip`（含 `start-neon-harbor.bat` 和说明）；在线同一页面自动切键鼠布局。`test/desktop.mjs` 在 1440×900 验收：`mobile=false`、触控层隐藏、速度表 `display:block`、按 W 后车速 16.31 m/s / 59 km/h、无 pageerror。
 - 本批 5 类任务、手机 390×844、电脑 1440×900、性能预算和手机触控回归全部通过；构建 1067.6 KiB。
+- 本批代码 commit `0da3a0d` 已推送；GitHub Pages built、HTTP 200；线上已包含 `taxi` / `playerRim` / `MISSION_FAIL_FEE`；PC 离线包已同步到 1067.6 KiB。
 - 电脑版 commit `1bda096` 已推送；Pages built、HTTP 200；`/neon-harbor-desktop.html` 与 `/neon-harbor-pc.zip` 均可访问。
 - 本轮代码 commit `187d05f` 已推送；GitHub Pages built、HTTP 200，线上已包含 `MISSION_FAIL_FEE` / `missionStreak` / `shotCount` / `mobile.lookId`。
 - GitHub Pages 已创建并首次上线：https://acmagnus.github.io/neon-harbor/
@@ -63,6 +64,8 @@
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （最新 build 待提交，Pages 构建后更新）
+- https://acmagnus.github.io/neon-harbor/ （代码 commit `0da3a0d`，Pages built，HTTP 200）
+- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html
+- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip
 - 电脑直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html
 - 电脑离线包：`neon-harbor-pc.zip`（下载解压后双击 `start-neon-harbor.bat`）
