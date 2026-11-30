@@ -1037,7 +1037,7 @@ function spawnParkedCar(x, z, heading, type, color) {
   parked.push(car); syncVehicle(car); return car;
 }
 function spawnCopCar() {
-  const p = randomRoadPoint(55, 120);
+  const p = randomRoadPoint(125, 235);
   const car = createVehicle('police', '#e9eef8');
   car.isCop = true; car.isParked = false; car.hp = car.maxHp = 150;
   car.pos.set(p.x, .02, p.z); car.heading = Math.atan2(player.pos.x - p.x, player.pos.z - p.z);
@@ -1258,10 +1258,10 @@ function updatePolice(dt) {
     heat += dt;
     let near = 1e9;
     for (const c of cops) near = Math.min(near, dist2(c.pos.x, c.pos.z, player.pos.x, player.pos.z));
-    if (near > 95) { /* keep heat */ } else heat = 0;
-    if (heat > 11) {
+    if (near > 90) heat += dt; else heat = 0;
+    if (heat > 8) {
       wanted = Math.max(0, wanted - 1); heat = 0;
-      if (wanted === 0) { toast('你甩掉了警察'); }
+      if (wanted === 0) { toast('你甩掉了警察'); } else toast('通缉降到 ' + '★'.repeat(wanted));
     }
   } else if (cops.length) {
     for (const c of cops) removeCar(c);
@@ -1305,9 +1305,11 @@ function updatePolice(dt) {
       }
     }
     if (c.speed < .5) c.stuck += dt; else c.stuck = 0;
-    if (c.stuck > 5 || d > 260) {
+    if (c.stuck > 5) {
       const p = randomRoadPoint(50, 85);
       c.pos.set(p.x, .02, p.z); c.speed = 0; c.stuck = 0;
+    } else if (d > 300) {
+      removeCar(c); removeFrom(cops, c); continue;
     }
     if (c.barMat) {
       const ph = Math.floor(performance.now() / 140) % 2;
@@ -1891,7 +1893,8 @@ function updateMission(dt) {
     el.hidden = false;
     $('missionKicker').textContent = 'MISSION ' + String(missionsDone + 1).padStart(2, '0');
     $('missionTitle').textContent = mission.name;
-    $('missionSub').textContent = mission.desc;
+    const dm = mission.marker ? Math.round(Math.hypot(player.pos.x - mission.marker.x, player.pos.z - mission.marker.z)) : 0;
+    $('missionSub').textContent = mission.desc + (mission.marker ? ' · ' + dm + 'm' : '');
     $('missionTimer').textContent = Math.ceil(mission.timer) + 's';
     $('missionTimer').style.color = mission.timer < 12 ? '#ff4d6d' : '';
   } else el.hidden = true;
@@ -1976,6 +1979,16 @@ function updateHUD(dt) {
     if (c) { prompt.hidden = false; prompt.innerHTML = hasTouch ? '点右下「上下车」' : '<b>F</b> 上车'; }
     else if (!mission && missionCooldown <= 0 && d < 12) { prompt.hidden = false; prompt.innerHTML = hasTouch ? '走进蓝色光圈接任务' : '<b>E</b> 接任务'; }
     else prompt.hidden = true;
+  }
+  // escape meter
+  const esc = $('escape');
+  if (esc) {
+    if (wanted > 0 && !player.dead) {
+      esc.hidden = false;
+      const left = Math.max(0, 11 - heat);
+      $('escapeBar').style.width = (heat / 11 * 100).toFixed(1) + '%';
+      $('escapeText').textContent = heat > 0 ? '甩警中 ' + Math.ceil(left) + 's' : '警力接近 · 拉开距离';
+    } else esc.hidden = true;
   }
   // clock / district
   const mins = 22 * 60 + 41 + Math.floor(gameTime / 2.4);
@@ -2347,6 +2360,7 @@ window.__NH = {
   player, camera, scene, renderer,
   get playerCar() { return playerCar; },
   get wanted() { return wanted; },
+  get heat() { return heat; },
   get mission() { return mission; },
   get missionCar() { return missionCar; },
   get cops() { return cops; },

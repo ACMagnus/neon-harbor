@@ -41,6 +41,9 @@ button{font-family:inherit}
 .stars{display:flex;gap:4px;justify-content:flex-end;margin-top:8px;height:18px}
 .stars i{width:15px;height:15px;display:block;background:#1a2230;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 94%,50% 72%,21% 94%,32% 57%,2% 35%,39% 35%);transition:.2s;filter:drop-shadow(0 0 2px #000)}
 .stars i.on{background:var(--amber);filter:drop-shadow(0 0 8px rgba(255,209,102,.8))}
+.escape{position:relative;width:220px;height:18px;border:1px solid rgba(255,77,109,.35);background:rgba(28,4,10,.5);overflow:hidden;border-radius:2px}
+.escape i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(255,77,109,.25),rgba(255,77,109,.8));transition:width .18s linear}
+.escape span{position:relative;display:block;padding:4px 7px;font:700 9px/10px ui-monospace,monospace;letter-spacing:.16em;color:#ffd6df}
 .mission{position:absolute;left:50%;top:18px;transform:translateX(-50%);min-width:330px;max-width:420px;padding:10px 18px 11px;background:linear-gradient(180deg,rgba(8,14,24,.88),rgba(6,10,18,.66));border:1px solid rgba(255,209,102,.28);border-top:2px solid var(--amber);border-radius:2px;text-align:center;box-shadow:0 0 34px rgba(0,0,0,.55)}
 .mission-kicker{font:700 9px/1 ui-monospace,monospace;letter-spacing:.34em;color:var(--amber);opacity:.85}
 .mission-title{font-weight:800;font-size:16px;letter-spacing:.08em;margin-top:5px;color:#fff}
@@ -175,6 +178,7 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
         <div class="bar ar"><i id="arFill"></i><span id="arText">0</span></div>
       </div>
       <div class="clock" id="clock">20:41</div>
+      <div class="escape" id="escape" hidden><i id="escapeBar"></i><span id="escapeText">甩警中</span></div>
     </div>
 
     <div class="hud-right">
@@ -23033,7 +23037,7 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
     return car;
   }
   function spawnCopCar() {
-    const p = randomRoadPoint(55, 120);
+    const p = randomRoadPoint(125, 235);
     const car = createVehicle("police", "#e9eef8");
     car.isCop = true;
     car.isParked = false;
@@ -23318,14 +23322,14 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
       heat += dt;
       let near = 1e9;
       for (const c of cops) near = Math.min(near, dist2(c.pos.x, c.pos.z, player.pos.x, player.pos.z));
-      if (near > 95) {
-      } else heat = 0;
-      if (heat > 11) {
+      if (near > 90) heat += dt;
+      else heat = 0;
+      if (heat > 8) {
         wanted = Math.max(0, wanted - 1);
         heat = 0;
         if (wanted === 0) {
           toast("\u4F60\u7529\u6389\u4E86\u8B66\u5BDF");
-        }
+        } else toast("\u901A\u7F09\u964D\u5230 " + "\u2605".repeat(wanted));
       }
     } else if (cops.length) {
       for (const c of cops) removeCar(c);
@@ -23379,11 +23383,15 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
       }
       if (c.speed < 0.5) c.stuck += dt;
       else c.stuck = 0;
-      if (c.stuck > 5 || d > 260) {
+      if (c.stuck > 5) {
         const p = randomRoadPoint(50, 85);
         c.pos.set(p.x, 0.02, p.z);
         c.speed = 0;
         c.stuck = 0;
+      } else if (d > 300) {
+        removeCar(c);
+        removeFrom(cops, c);
+        continue;
       }
       if (c.barMat) {
         const ph = Math.floor(performance.now() / 140) % 2;
@@ -24162,7 +24170,8 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
       el.hidden = false;
       $("missionKicker").textContent = "MISSION " + String(missionsDone + 1).padStart(2, "0");
       $("missionTitle").textContent = mission.name;
-      $("missionSub").textContent = mission.desc;
+      const dm = mission.marker ? Math.round(Math.hypot(player.pos.x - mission.marker.x, player.pos.z - mission.marker.z)) : 0;
+      $("missionSub").textContent = mission.desc + (mission.marker ? " \xB7 " + dm + "m" : "");
       $("missionTimer").textContent = Math.ceil(mission.timer) + "s";
       $("missionTimer").style.color = mission.timer < 12 ? "#ff4d6d" : "";
     } else el.hidden = true;
@@ -24257,6 +24266,15 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
         prompt.hidden = false;
         prompt.innerHTML = hasTouch ? "\u8D70\u8FDB\u84DD\u8272\u5149\u5708\u63A5\u4EFB\u52A1" : "<b>E</b> \u63A5\u4EFB\u52A1";
       } else prompt.hidden = true;
+    }
+    const esc = $("escape");
+    if (esc) {
+      if (wanted > 0 && !player.dead) {
+        esc.hidden = false;
+        const left = Math.max(0, 11 - heat);
+        $("escapeBar").style.width = (heat / 11 * 100).toFixed(1) + "%";
+        $("escapeText").textContent = heat > 0 ? "\u7529\u8B66\u4E2D " + Math.ceil(left) + "s" : "\u8B66\u529B\u63A5\u8FD1 \xB7 \u62C9\u5F00\u8DDD\u79BB";
+      } else esc.hidden = true;
     }
     const mins = 22 * 60 + 41 + Math.floor(gameTime / 2.4);
     setText("clock", String(Math.floor(mins / 60) % 24).padStart(2, "0") + ":" + String(mins % 60).padStart(2, "0"));
@@ -24871,6 +24889,9 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
     },
     get wanted() {
       return wanted;
+    },
+    get heat() {
+      return heat;
     },
     get mission() {
       return mission;
