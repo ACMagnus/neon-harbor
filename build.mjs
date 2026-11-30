@@ -27,4 +27,5 @@ let html = template.replace('/*__CSS__*/', () => css).replace('/*__JS__*/', () =
 writeFileSync(join(root, 'index.html'), html);
 mkdirSync(join(root, 'dist'), { recursive: true });
 writeFileSync(join(root, 'dist/index.html'), html);
+writeFileSync(join(root, 'neon-harbor-desktop.html'), html);
 console.log(`built index.html  ${(Buffer.byteLength(html) / 1024).toFixed(1)} KiB  (js ${(Buffer.byteLength(js) / 1024).toFixed(1)} KiB)`);

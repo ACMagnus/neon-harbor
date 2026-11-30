@@ -58,6 +58,7 @@ node test/economy.mjs
 node test/mobile4.mjs
 node test/mobile5.mjs
 node test/perf.mjs
+node test/desktop.mjs
 ```
 
 ## 技术
@@ -66,6 +67,13 @@ node test/perf.mjs
 - esbuild 打包为单个 HTML
 - 所有几何、材质、贴图、音效运行时生成
 - 桌面开启 Bloom，移动端关闭 Bloom 并降低交通/行人/点光数量
+
+## 电脑版 / 离线
+
+- 在线直接打开：https://acmagnus.github.io/neon-harbor/ ，电脑浏览器会自动使用键鼠布局，不显示触控层。
+- 离线单文件：`neon-harbor-desktop.html`，Chrome / Edge 直接打开。
+- Windows 免安装包：`neon-harbor-pc.zip`，解压后双击 `start-neon-harbor.bat`。
+- 电脑操作：WASD 移动/驾驶、鼠标视角、左键开枪、F 上下车、Shift 冲刺/手刹、空格跳/手刹、E 互动、R 翻正、Esc 暂停、M 静音、H 帮助。
 
 ## 说明
 
