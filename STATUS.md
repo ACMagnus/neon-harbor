@@ -1,11 +1,11 @@
 # STATUS
 
-更新时间：2026-12-01 01:09（Asia/Shanghai）
-当前阶段：H6 视觉与内容 / 连续开发批次
+更新时间：2026-12-01 02:17（Asia/Shanghai）
+当前阶段：H7 城市视觉 / 连续开发批次
 
 ## 已完成
 
-- Three.js 0.160 + esbuild 单文件构建：`index.html` 1068.4 KiB（JS 1048.0 KiB）。
+- Three.js 0.160 + esbuild 单文件构建：`index.html` 1073.0 KiB（JS 1052.7 KiB）。
 - 7×7 路网、36 街区、中央公园、店招、路灯、霓虹、远景天际线、星空。
 - 南港新增：南码头、SOUTH DOCK 发光牌、集装箱堆场、龙门吊、水面反光、码头灯、防撞栏杆。
 - 北/东/西边界新增 5m 防浪墙 + 青色霓虹线，城市边界不再露出黑空。
@@ -26,6 +26,12 @@
 - 任务经济：送达时限按距离动态 62–95s；完成按剩余时间给最高 30% 奖金；任务点避开建筑/海堤（`safeRoadPoint`），修复边界点导致无法结算。
 - 新增第 5 类任务「夜班出租」：开车到乘客点 → 送到绿色目的地；`test/taxi.mjs` 验证 `stage 0→1`、HUD `夜班出租`、提示 toast、完成现金 1590（420 + 900 + 270 时间奖金）。
 - 出租车乘客模型：`taxiPed` 用低多边形行人 + 黄色行李在乘客点等待，接客时消失，完成/失败/重生均清理，不泄漏场景对象；`test/taxi.mjs` 验证 `started.ped=true → picked.ped=false → done.ped=false`。截图 `shots/taxi-ped.png`。
+- 新增南侧「NEON HARBOR」门楼地标：z=231，门高 18.2m、跨 27m，带青色/洋红霓虹条、发光字和门洞补光；立柱有碰撞，不阻塞中央车道。截图 `shots/landmarks-arch.png`。
+- 新增「NOVA」塔顶信标：建在最高楼（x=-109.5, z=-25.5, 高度约 75.5m），15m 桅杆 + 3 圈霓虹环 + 洋红招牌；截图 `shots/landmarks-nova.png`。
+- 出租车送达反馈：目的地生成绿色/白色粒子爆发，完成提示改为「乘客已送达 · 任务完成 +$…」；`test/taxi.mjs` 新增断言通过。
+- 新增 `test/landmarks.mjs`：`landmarks.arch=true`、`landmarks.nova=true`，场景中 4 个地标对象均存在，无 pageerror。
+- 最新性能回归（390×844，mobile）：步行 **99 calls / 36,530 triangles**，车内 **82 calls / 36,518 triangles**，仍在 120 calls 预算内。
+- `test/mobile5.mjs` 与 `test/desktop.mjs` 新构建回归通过：触控视角/射击/上下车、1440×900 键鼠布局均正常。
 - 本批代码 commit `a647081` 已推送；Pages built、HTTP 200；线上已包含 `taxiPed` / `clearTaxiPed` / `playerRim`；PC 离线包同步到 1068.4 KiB。
 - 夜间角色补光：新增 `playerRim` 青色局部点光，跟随步行角色、上车隐藏；截图 `shots/player-rim.png`，角色轮廓可读性提升。
 - 已推送 commit `80d35b2`，GitHub Pages 状态 built、HTTP 200；线上已包含 `copWaypoint` / `safeRoadPoint`。
@@ -48,9 +54,9 @@
 
 ## 正在做
 
-- H6 视觉与内容：夜景可读性、任务点/路面补光、出租车乘客表现。
-- H5 手机性能：低帧率自适应回归、窄屏 HUD 避让。
-- 第二备份入口（EdgeOne）评估。
+- H7 城市视觉：南侧门楼、NOVA 塔顶信标已落地，继续补公园/海滨小地标。
+- H8 车辆系统：车型差异、车损、车灯/喇叭、抢车提示。
+- H5 手机性能：低帧率自适应与窄屏 HUD 回归。
 
 ## 阻塞 / 风险
 
@@ -60,12 +66,12 @@
 
 ## 下一小时
 
-- H7：出租车到达后的下车反馈、任务点光柱与夜景对比再调。
-- H6：补 1–2 个可识别地标/霓虹密度，保持 120 calls 预算。
+- H8：实现轿车/跑车/面包/出租的加速、极速、耐久差异，并补车辆受损表现和抢车提示。
+- H7 回归：门楼/NOVA 从出生点和南港两个视角检查遮挡与霓虹曝光。
 - 线上回归：GitHub Pages 手机布局与桌面 5 类任务各跑一次。
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （代码 commit `a647081`，Pages built，HTTP 200）
+- https://acmagnus.github.io/neon-harbor/ （最新构建待提交，Pages 构建后更新）
 - 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html
 - 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip

@@ -23,7 +23,7 @@ const out = await page.evaluate(() => {
   const picked = { stage: N.mission?.stage, marker: N.mission?.marker && { x: N.mission.marker.x, z: N.mission.marker.z }, desc: N.mission?.desc, toast: document.getElementById('toast').textContent, ped: !!N.taxiPed };
   N.mission.timer = N.mission.limit; // make the time bonus deterministic
   N.teleport(picked.marker.x, picked.marker.z, true); N.step(.2);
-  return { started, picked, done: { mission: N.mission, cash: N.player.cash, streak: N.missionStreak, ped: !!N.taxiPed, hud: document.getElementById('mission').hidden, cashText: document.getElementById('cashText').textContent } };
+  return { started, picked, done: { mission: N.mission, cash: N.player.cash, streak: N.missionStreak, ped: !!N.taxiPed, hud: document.getElementById('mission').hidden, cashText: document.getElementById('cashText').textContent, toast: document.getElementById('toast').textContent } };
 });
 
 assert.equal(out.started.type, 'taxi', 'taxi mission did not start');
@@ -39,6 +39,7 @@ assert.equal(out.done.ped, false, 'taxi passenger leaked after completion');
 assert.equal(out.done.hud, true, 'mission HUD still visible after taxi');
 assert.ok(out.done.cash >= 420 + 900 + 250 && out.done.cash <= 420 + 900 + 270, 'taxi cash/bonus out of range: ' + out.done.cash);
 assert.equal(out.done.cashText, out.done.cash.toLocaleString('en-US'), 'cash HUD mismatch');
+assert.ok(out.done.toast.startsWith('乘客已送达 · 任务完成'), 'taxi dropoff toast missing: ' + out.done.toast);
 assert.equal(errs.length, 0, 'page errors: ' + errs.join(' | '));
 console.log(JSON.stringify(out, null, 2));
 console.log('ok');

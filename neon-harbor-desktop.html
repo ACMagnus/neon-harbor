@@ -22059,6 +22059,7 @@ body.mobile .mspeed{display:flex}
   }
   var cityGroup = new Group();
   scene.add(cityGroup);
+  var landmarks = { arch: null, nova: null };
   function buildGround() {
     const g = new Mesh(new PlaneGeometry(1500, 1500), new MeshStandardMaterial({ color: 263691, roughness: 0.96, metalness: 0.04 }));
     g.rotation.x = -Math.PI / 2;
@@ -22813,6 +22814,87 @@ body.mobile .mspeed{display:flex}
     solids.push({ x0: 255, x1: 259, z0: -260, z1: 260, y0: 0, y1: 5, building: true });
     solids.push({ x0: -259, x1: -255, z0: -260, z1: 260, y0: 0, y1: 5, building: true });
     solids.push({ x0: -255, x1: 255, z0: 256.4, z1: 258.2, y0: 0, y1: 1.4, building: true });
+  }
+  function buildLandmarks() {
+    const archZ = 231;
+    const parts = [], neon = [];
+    for (const sx of [-1, 1]) {
+      parts.push(box(2.2, 16, 2.2, sx * 12, 8, archZ, "#182536"));
+      parts.push(box(3.2, 0.55, 3.2, sx * 12, 0.28, archZ, "#0b111a"));
+      neon.push(box(2.42, 0.16, 2.42, sx * 12, 1.1, archZ, "#57f4ff"));
+      neon.push(box(2.42, 0.1, 2.42, sx * 12, 15.25, archZ, "#ff3f9a"));
+    }
+    parts.push(box(27, 1.25, 1.9, 0, 16.25, archZ, "#1a2636"));
+    parts.push(box(23, 0.35, 2.5, 0, 15.35, archZ, "#0d1522"));
+    for (const x of [-8.5, -4.25, 0, 4.25, 8.5]) {
+      parts.push(box(0.28, 2.1, 0.28, x, 17.5, archZ, "#263449"));
+      neon.push(box(0.1, 1.5, 0.1, x, 18.2, archZ - 1.02, "#ffd166"));
+    }
+    neon.push(box(26, 0.12, 0.12, 0, 15.58, archZ - 1.18, "#57f4ff"));
+    neon.push(box(26, 0.12, 0.12, 0, 15.58, archZ + 1.18, "#57f4ff"));
+    neon.push(box(23, 0.08, 0.08, 0, 2, archZ - 1.18, "#ff3f9a"));
+    const archStruct = new Mesh(mergeGeometries(parts, false), new MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.46 }));
+    archStruct.name = "landmark-arch";
+    cityGroup.add(archStruct);
+    const archNeon = new Mesh(mergeGeometries(neon, false), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+    archNeon.name = "landmark-arch-neon";
+    cityGroup.add(archNeon);
+    const tex = signTexture("NEON HARBOR", "#57f4ff", false);
+    const mat = new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, side: DoubleSide });
+    const sign = new Mesh(new PlaneGeometry(22, 3.6), mat);
+    sign.position.set(0, 13.3, archZ - 0.98);
+    sign.rotation.y = Math.PI;
+    sign.name = "landmark-arch-sign";
+    cityGroup.add(sign);
+    const glow = new Sprite(new SpriteMaterial({ map: GLOW, color: 5764351, transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false }));
+    glow.position.set(0, 13.3, archZ - 1.05);
+    glow.scale.set(30, 10, 1);
+    cityGroup.add(glow);
+    const gateLight = new PointLight(5764351, IS_MOBILE ? 18 : 40, 46, 2);
+    gateLight.position.set(0, 9.5, archZ - 4);
+    scene.add(gateLight);
+    solids.push({ x0: -13.15, x1: -10.85, z0: archZ - 1.15, z1: archZ + 1.15, y0: 0, y1: 16.5, building: true });
+    solids.push({ x0: 10.85, x1: 13.15, z0: archZ - 1.15, z1: archZ + 1.15, y0: 0, y1: 16.5, building: true });
+    landmarks.arch = { x: 0, z: archZ, h: 18.2, sign: "NEON HARBOR" };
+    let tower = null;
+    for (const b of buildings) {
+      if (b.h < 28) continue;
+      if (!tower || b.h > tower.h) tower = b;
+    }
+    if (!tower) return;
+    const y = tower.y1;
+    const tparts = [], tneon = [];
+    tparts.push(box(1.7, 15, 1.7, tower.x, y + 7.5, tower.z, "#141f2e"));
+    tparts.push(box(4.8, 0.4, 4.8, tower.x, y + 0.2, tower.z, "#263449"));
+    for (const yy of [5.2, 9.4, 13]) {
+      const ring = new TorusGeometry(4.2, 0.13, 6, 28);
+      ring.rotateX(Math.PI / 2);
+      ring.translate(tower.x, y + yy, tower.z);
+      tneon.push(colorize(ring, "#57f4ff"));
+    }
+    for (const a of [0, Math.PI / 2]) {
+      const arm = new BoxGeometry(0.18, 0.18, 7.8);
+      arm.rotateY(a);
+      arm.translate(tower.x, y + 7.5, tower.z);
+      tneon.push(colorize(arm, "#ff3f9a"));
+    }
+    const novaStruct = new Mesh(mergeGeometries(tparts, false), new MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.5 }));
+    novaStruct.name = "landmark-nova";
+    cityGroup.add(novaStruct);
+    const novaNeon = new Mesh(mergeGeometries(tneon, false), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+    novaNeon.name = "landmark-nova-neon";
+    cityGroup.add(novaNeon);
+    const ntex = signTexture("NOVA", "#ff3f9a", false);
+    const nm = new Mesh(new PlaneGeometry(8.5, 3.2), new MeshBasicMaterial({ map: ntex, transparent: true, depthWrite: false, toneMapped: false, side: DoubleSide }));
+    nm.position.set(tower.x, y + 10.4, tower.z);
+    nm.rotation.y = Math.atan2(-tower.x, -tower.z);
+    nm.name = "landmark-nova-sign";
+    cityGroup.add(nm);
+    const ng = new Sprite(new SpriteMaterial({ map: GLOW, color: 16727962, transparent: true, opacity: 0.28, blending: AdditiveBlending, depthWrite: false }));
+    ng.position.set(tower.x, y + 10.4, tower.z);
+    ng.scale.set(16, 7, 1);
+    cityGroup.add(ng);
+    landmarks.nova = { x: tower.x, z: tower.z, h: y + 15, sign: "NOVA" };
   }
   function buildStreetlights() {
     const positions = [];
@@ -24180,7 +24262,8 @@ body.mobile .mspeed{display:flex}
     const total = mission.reward + bonus + chain;
     player.cash += total;
     sfx("cash");
-    toast("\u4EFB\u52A1\u5B8C\u6210 +$" + total + (bonus > 0 ? " \xB7 \u65F6\u95F4\u5956\u52B1 $" + bonus : "") + (chain > 0 ? " \xB7 \u8FDE\u51FB x" + missionStreak + " +$" + chain : ""));
+    const taxiDone = mission.type === "taxi" && mission.stage === 1;
+    toast((taxiDone ? "\u4E58\u5BA2\u5DF2\u9001\u8FBE \xB7 " : "") + "\u4EFB\u52A1\u5B8C\u6210 +$" + total + (bonus > 0 ? " \xB7 \u65F6\u95F4\u5956\u52B1 $" + bonus : "") + (chain > 0 ? " \xB7 \u8FDE\u51FB x" + missionStreak + " +$" + chain : ""));
     missionsDone++;
     mission = null;
     missionCar = null;
@@ -24247,6 +24330,8 @@ body.mobile .mspeed{display:flex}
           setBeacon(mission.marker.x, mission.marker.z, 4453792);
           toast("\u4E58\u5BA2\u4E0A\u8F66 \xB7 \u9001\u5230\u7EFF\u8272\u6807\u8BB0");
         } else if (mission.stage === 1 && dist2(p.x, p.z, mission.marker.x, mission.marker.z) < 6) {
+          burst(mission.marker.x, mission.marker.z, 4453792, 18);
+          burst(mission.marker.x, mission.marker.z, 16777215, 8);
           completeMission();
         }
       }
@@ -24879,6 +24964,7 @@ body.mobile .mspeed{display:flex}
     buildCityLights();
     buildStreetProps();
     buildHarborEdge();
+    buildLandmarks();
     setLoad(62, "\u6B63\u5728\u51C6\u5907\u8F66\u8F86\u2026");
     await nextFrame();
     buildPlayerModel();
@@ -25093,6 +25179,9 @@ body.mobile .mspeed{display:flex}
     },
     get taxiPed() {
       return taxiPed;
+    },
+    get landmarks() {
+      return landmarks;
     }
   };
   __NH.completeMission = () => completeMission();

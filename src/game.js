@@ -263,6 +263,7 @@ function makeGeo(b) {
 /* ---------------- ground / roads / sidewalks ---------------- */
 const cityGroup = new THREE.Group();
 scene.add(cityGroup);
+const landmarks = { arch: null, nova: null };
 
 function buildGround() {
   const g = new THREE.Mesh(new THREE.PlaneGeometry(1500, 1500), new THREE.MeshStandardMaterial({ color: 0x04060b, roughness: 0.96, metalness: 0.04 }));
@@ -845,6 +846,78 @@ function buildHarborEdge() {
   solids.push({ x0: 255, x1: 259, z0: -260, z1: 260, y0: 0, y1: 5, building: true });
   solids.push({ x0: -259, x1: -255, z0: -260, z1: 260, y0: 0, y1: 5, building: true });
   solids.push({ x0: -255, x1: 255, z0: 256.4, z1: 258.2, y0: 0, y1: 1.4, building: true });
+}
+
+/* ---------------- landmarks ---------------- */
+// Two hand-placed landmarks make the skyline readable without adding many draw calls.
+function buildLandmarks() {
+  const archZ = 231;
+  const parts = [], neon = [];
+  for (const sx of [-1, 1]) {
+    parts.push(box(2.2, 16, 2.2, sx * 12, 8, archZ, '#182536'));
+    parts.push(box(3.2, .55, 3.2, sx * 12, .28, archZ, '#0b111a'));
+    neon.push(box(2.42, .16, 2.42, sx * 12, 1.1, archZ, '#57f4ff'));
+    neon.push(box(2.42, .10, 2.42, sx * 12, 15.25, archZ, '#ff3f9a'));
+  }
+  parts.push(box(27, 1.25, 1.9, 0, 16.25, archZ, '#1a2636'));
+  parts.push(box(23, .35, 2.5, 0, 15.35, archZ, '#0d1522'));
+  // truss diagonals approximated with short vertical/horizontal strips
+  for (const x of [-8.5, -4.25, 0, 4.25, 8.5]) {
+    parts.push(box(.28, 2.1, .28, x, 17.5, archZ, '#263449'));
+    neon.push(box(.10, 1.5, .10, x, 18.2, archZ - 1.02, '#ffd166'));
+  }
+  neon.push(box(26, .12, .12, 0, 15.58, archZ - 1.18, '#57f4ff'));
+  neon.push(box(26, .12, .12, 0, 15.58, archZ + 1.18, '#57f4ff'));
+  neon.push(box(23, .08, .08, 0, 2.0, archZ - 1.18, '#ff3f9a'));
+  const archStruct = new THREE.Mesh(mergeGeometries(parts, false), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .46 }));
+  archStruct.name = 'landmark-arch'; cityGroup.add(archStruct);
+  const archNeon = new THREE.Mesh(mergeGeometries(neon, false), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+  archNeon.name = 'landmark-arch-neon'; cityGroup.add(archNeon);
+
+  const tex = signTexture('NEON HARBOR', '#57f4ff', false);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(22, 3.6), mat);
+  sign.position.set(0, 13.3, archZ - .98); sign.rotation.y = Math.PI; sign.name = 'landmark-arch-sign'; cityGroup.add(sign);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0x57f4ff, transparent: true, opacity: .30, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glow.position.set(0, 13.3, archZ - 1.05); glow.scale.set(30, 10, 1); cityGroup.add(glow);
+  // warm/cool halo under the gate; one light is enough for mobile
+  const gateLight = new THREE.PointLight(0x57f4ff, IS_MOBILE ? 18 : 40, 46, 2);
+  gateLight.position.set(0, 9.5, archZ - 4); scene.add(gateLight);
+  // pillar collision only; the beam is above the player and cars
+  solids.push({ x0: -13.15, x1: -10.85, z0: archZ - 1.15, z1: archZ + 1.15, y0: 0, y1: 16.5, building: true });
+  solids.push({ x0: 10.85, x1: 13.15, z0: archZ - 1.15, z1: archZ + 1.15, y0: 0, y1: 16.5, building: true });
+  landmarks.arch = { x: 0, z: archZ, h: 18.2, sign: 'NEON HARBOR' };
+
+  // NOVA beacon on the tallest central tower
+  let tower = null;
+  for (const b of buildings) {
+    if (b.h < 28) continue;
+    if (!tower || b.h > tower.h) tower = b;
+  }
+  if (!tower) return;
+  const y = tower.y1;
+  const tparts = [], tneon = [];
+  tparts.push(box(1.7, 15, 1.7, tower.x, y + 7.5, tower.z, '#141f2e'));
+  tparts.push(box(4.8, .4, 4.8, tower.x, y + .2, tower.z, '#263449'));
+  for (const yy of [5.2, 9.4, 13.0]) {
+    const ring = new THREE.TorusGeometry(4.2, .13, 6, 28);
+    ring.rotateX(Math.PI / 2); ring.translate(tower.x, y + yy, tower.z); tneon.push(colorize(ring, '#57f4ff'));
+  }
+  // four cross arms
+  for (const a of [0, Math.PI / 2]) {
+    const arm = new THREE.BoxGeometry(.18, .18, 7.8); arm.rotateY(a); arm.translate(tower.x, y + 7.5, tower.z);
+    tneon.push(colorize(arm, '#ff3f9a'));
+  }
+  const novaStruct = new THREE.Mesh(mergeGeometries(tparts, false), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .5 }));
+  novaStruct.name = 'landmark-nova'; cityGroup.add(novaStruct);
+  const novaNeon = new THREE.Mesh(mergeGeometries(tneon, false), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+  novaNeon.name = 'landmark-nova-neon'; cityGroup.add(novaNeon);
+  const ntex = signTexture('NOVA', '#ff3f9a', false);
+  const nm = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 3.2), new THREE.MeshBasicMaterial({ map: ntex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+  nm.position.set(tower.x, y + 10.4, tower.z); nm.rotation.y = Math.atan2(-tower.x, -tower.z); nm.name = 'landmark-nova-sign'; cityGroup.add(nm);
+  const ng = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0xff3f9a, transparent: true, opacity: .28, blending: THREE.AdditiveBlending, depthWrite: false }));
+  ng.position.set(tower.x, y + 10.4, tower.z); ng.scale.set(16, 7, 1); cityGroup.add(ng);
+  landmarks.nova = { x: tower.x, z: tower.z, h: y + 15, sign: 'NOVA' };
 }
 
 function buildStreetlights() {
@@ -1910,7 +1983,8 @@ function completeMission() {
   const chain = Math.round(mission.reward * Math.min(CHAIN_CAP, Math.max(0, missionStreak - 1) * CHAIN_STEP));
   const total = mission.reward + bonus + chain;
   player.cash += total; sfx('cash');
-  toast('任务完成 +$' + total + (bonus > 0 ? ' · 时间奖励 $' + bonus : '') + (chain > 0 ? ' · 连击 x' + missionStreak + ' +$' + chain : ''));
+  const taxiDone = mission.type === 'taxi' && mission.stage === 1;
+  toast((taxiDone ? '乘客已送达 · ' : '') + '任务完成 +$' + total + (bonus > 0 ? ' · 时间奖励 $' + bonus : '') + (chain > 0 ? ' · 连击 x' + missionStreak + ' +$' + chain : ''));
   missionsDone++; mission = null; missionCar = null; missionCooldown = 7;
   clearTaxiPed();
   $('mission').hidden = true; hideBeacon();
@@ -1958,6 +2032,8 @@ function updateMission(dt) {
         setBeacon(mission.marker.x, mission.marker.z, 0x43f5a0);
         toast('乘客上车 · 送到绿色标记');
       } else if (mission.stage === 1 && dist2(p.x, p.z, mission.marker.x, mission.marker.z) < 6) {
+        burst(mission.marker.x, mission.marker.z, 0x43f5a0, 18);
+        burst(mission.marker.x, mission.marker.z, 0xffffff, 8);
         completeMission();
       }
     }
@@ -2391,7 +2467,7 @@ async function boot() {
   setLoad(24, '正在生成街区…'); await nextFrame();
   buildBuildings();
   setLoad(48, '正在点亮霓虹…'); await nextFrame();
-  buildStreetlights(); buildPark(); buildCityLights(); buildStreetProps(); buildHarborEdge();
+  buildStreetlights(); buildPark(); buildCityLights(); buildStreetProps(); buildHarborEdge(); buildLandmarks();
   setLoad(62, '正在准备车辆…'); await nextFrame();
   buildPlayerModel(); buildCars(); buildPeds(); initPickups(); createBeacon();
   setLoad(82, '正在校准镜头…'); await nextFrame();
@@ -2505,7 +2581,8 @@ window.__NH = {
   get camPitch() { return camPitch; },
   get shotCount() { return shotCount; },
   get missionStreak() { return missionStreak; },
-  get taxiPed() { return taxiPed; }
+  get taxiPed() { return taxiPed; },
+  get landmarks() { return landmarks; }
 };
 __NH.completeMission = () => completeMission();
 __NH.failMission = () => failMission();
