@@ -36,6 +36,7 @@
 - 手机性能基线（390×844，headless SwiftShader）：步行 96 draw calls / 35,792 triangles / 36 行人 / 15 交通车；车内 79 calls / 35,340 triangles。新增 `test/perf.mjs`，预算上限 120 calls、55k/60k triangles，防止后续内容膨胀。
 - 新增手机 HUD 截图：`shots/mobile-foot-mission.png`、`mobile-car-hud.png`、`landscape-car-hud.png`、`landscape-foot-mission.png`，已目视检查竖屏/横屏任务条、雷达、摇杆和按钮无重叠。
 - 电脑版交付：`neon-harbor-desktop.html` 单文件离线版 + `neon-harbor-pc.zip`（含 `start-neon-harbor.bat` 和说明）；在线同一页面自动切键鼠布局。`test/desktop.mjs` 在 1440×900 验收：`mobile=false`、触控层隐藏、速度表 `display:block`、按 W 后车速 16.31 m/s / 59 km/h、无 pageerror。
+- 电脑版 commit `1bda096` 已推送；Pages built、HTTP 200；`/neon-harbor-desktop.html` 与 `/neon-harbor-pc.zip` 均可访问。
 - 本轮代码 commit `187d05f` 已推送；GitHub Pages built、HTTP 200，线上已包含 `MISSION_FAIL_FEE` / `missionStreak` / `shotCount` / `mobile.lookId`。
 - GitHub Pages 已创建并首次上线：https://acmagnus.github.io/neon-harbor/
 
