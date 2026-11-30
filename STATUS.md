@@ -1,6 +1,6 @@
 # STATUS
 
-更新时间：2026-12-01 02:17（Asia/Shanghai）
+更新时间：2026-12-01 02:20（Asia/Shanghai）
 当前阶段：H7 城市视觉 / 连续开发批次
 
 ## 已完成
@@ -32,7 +32,7 @@
 - 新增 `test/landmarks.mjs`：`landmarks.arch=true`、`landmarks.nova=true`，场景中 4 个地标对象均存在，无 pageerror。
 - 最新性能回归（390×844，mobile）：步行 **99 calls / 36,530 triangles**，车内 **82 calls / 36,518 triangles**，仍在 120 calls 预算内。
 - `test/mobile5.mjs` 与 `test/desktop.mjs` 新构建回归通过：触控视角/射击/上下车、1440×900 键鼠布局均正常。
-- 本批代码 commit `a647081` 已推送；Pages built、HTTP 200；线上已包含 `taxiPed` / `clearTaxiPed` / `playerRim`；PC 离线包同步到 1068.4 KiB。
+- 本批代码 commit `5457234` 已推送；Pages built、HTTP 200；线上已包含 `landmark-arch` / `landmark-nova`；PC 单文件和离线包同步到 1073.0 KiB（zip 约 203K）。
 - 夜间角色补光：新增 `playerRim` 青色局部点光，跟随步行角色、上车隐藏；截图 `shots/player-rim.png`，角色轮廓可读性提升。
 - 已推送 commit `80d35b2`，GitHub Pages 状态 built、HTTP 200；线上已包含 `copWaypoint` / `safeRoadPoint`。
 - 手机右半屏视角拖动已做真实触摸事件验收：`test/mobile5.mjs` 用 Chromium 触摸输入 `touchStart/move/end`，`camYaw 0→-0.4`、`camPitch .32→.443`，相机位置位移 14.63m；`mobile.lookId` 按下/抬起正确置位与清空；左三分之一拖动不转视角。
@@ -72,6 +72,6 @@
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （最新构建待提交，Pages 构建后更新）
+- https://acmagnus.github.io/neon-harbor/ （代码 commit `5457234`，Pages built，HTTP 200）
 - 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html
 - 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip
