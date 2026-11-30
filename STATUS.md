@@ -11,11 +11,11 @@
 - 引擎实时变化：怠速频率 48Hz；跑车 1 秒加速到 **19.00 m/s** 后 `engineGain 0.0516`、`engineFreq 114.2Hz`；滑胎只在手刹且车速 >7m/s 时出声。
 - 警笛按最近警车距离衰减：9.1m 时 `sirenGain 0.0478`，151.7m 时 **0.00344（下降约 93%）**；警笛仍在 880/620Hz 间交替。
 - 音效分层：枪声=噪声爆音+低频冲击；碰撞=低频噪声+金属下坠；现金=双音；生命/护甲拾取改为不同音高，不再和现金共用同一条音。
-- 新增声音设置面板：右上角 ♪ / O 打开，主音量、引擎、音效三轨滑杆；M 静音；设置写入 `localStorage`（键 `neonHarborAudioV1`），新页面能读回。
+- 新增声音设置面板：O 或右上角 ♪ 打开，主音量、引擎、音效三轨滑杆；M 静音；设置写入 `localStorage`（键 `neonHarborAudioV1`），新页面能读回。桌面鼠标锁定时用 O，解锁后可直接点 ♪；手机直接点。
 - 设置面板打开时冻结世界（与地图/车库一致），关闭后恢复；桌面 1280×900 卡片 **440×271**，手机 390×844 卡片 **354×246**，均在视口内。主/引擎/音效三轨实测 40/60 时对应 bus gain **0.4 / 0.6**。
 - 新增 `test/audio.mjs`：WebAudio `running`、默认 masterGain 0.2808、19m/s 引擎增益/音高、M 静音与恢复、设置打开世界冻结（速度 19→19）、滑杆 30→masterGain 0.108、引擎/音效轨 40/60→0.4/0.6、面板静音、持久化、警笛近远衰减、手机入口与面板布局全部通过，`errors []`。
 - 回归全通过：`check`、`step`、`mission`、`police`、`wanted`、`escape`、`shootcop`、`mobile4`、`map`、`garage`、`garage-mobile`、`vehicles`、`taxi`、`allmissions`、`economy`、`landmarks`、`perf`、`desktop`、`mobile5`。
-- 构建 **1,145,557 bytes（1118.7 KiB，JS 1084.1 KiB）**；PC zip **216,127 bytes**，README-PC 已补 O 声音设置和音频说明。
+- 构建 **1,145,575 bytes（1118.7 KiB，JS 1084.1 KiB）**；PC zip **216,133 bytes**，README-PC 已补 O 声音设置和音频说明。
 - 新增截图 `shots/audio-settings.png`（桌面 1280×800）、`shots/audio-settings-mobile.png`（手机 390×844），已目视检查滑杆、按钮和留白。
 
 
