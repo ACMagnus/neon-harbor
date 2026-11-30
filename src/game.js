@@ -1179,7 +1179,7 @@ const pickupColors = { cash: 0x43f5a0, health: 0xff4d6d, armor: 0x4da6ff };
 let pickupMesh = null, pickupGlow = null, pickupData = [];
 
 /* mission car reference */
-let missionCar = null;
+let missionCar = null, taxiPed = null;
 
 /* input */
 const keys = {};
@@ -1825,6 +1825,7 @@ function die() {
 function respawn() {
   player.dead = false; player.hp = 100; player.armor = 0; player.cash = Math.max(0, player.cash - 300);
   missionStreak = 0;
+  clearTaxiPed();
   playerRim.visible = true;
   player.pos.set(PARK.x, .28, PARK.z + 4); player.heading = Math.PI;
   player.group.visible = true; player.group.position.copy(player.pos);
@@ -1858,8 +1859,22 @@ function setBeacon(x, z, color) {
   beaconGem.material.color.setHex(color); beaconDot.material.color.setHex(color);
 }
 function hideBeacon() { if (beacon) beacon.visible = false; }
+function clearTaxiPed() {
+  if (!taxiPed) return;
+  if (taxiPed.parent) taxiPed.parent.remove(taxiPed);
+  taxiPed = null;
+}
+function spawnTaxiPed(x, z) {
+  clearTaxiPed();
+  taxiPed = buildPedestrian();
+  taxiPed.position.set(x, groundAt(x, z), z);
+  taxiPed.rotation.y = Math.atan2(player.pos.x - x, player.pos.z - z);
+  const bag = new THREE.Mesh(new THREE.BoxGeometry(.28, .34, .14), new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: .5, metalness: .1 }));
+  bag.position.set(.32, .92, .08); taxiPed.add(bag);
+}
 function startMission() {
   if (mission || player.dead || missionCooldown > 0) return;
+  clearTaxiPed();
   const type = missionsDone % 5;
   if (type === 0) {
     const p = safeRoadPoint(110, 280);
@@ -1880,6 +1895,7 @@ function startMission() {
   } else {
     const p = safeRoadPoint(80, 200), d = safeRoadPoint(100, 250);
     mission = { type: 'taxi', name: '夜班出租', desc: '开车接上乘客，再送到目的地', timer: 120, limit: 120, reward: 900, stage: 0, marker: new THREE.Vector3(p.x, .3, p.z), dest: new THREE.Vector3(d.x, .3, d.z) };
+    spawnTaxiPed(p.x, p.z);
   }
   toast('任务开始 · ' + mission.name + ' · $' + mission.reward);
   $('mission').hidden = false;
@@ -1896,6 +1912,7 @@ function completeMission() {
   player.cash += total; sfx('cash');
   toast('任务完成 +$' + total + (bonus > 0 ? ' · 时间奖励 $' + bonus : '') + (chain > 0 ? ' · 连击 x' + missionStreak + ' +$' + chain : ''));
   missionsDone++; mission = null; missionCar = null; missionCooldown = 7;
+  clearTaxiPed();
   $('mission').hidden = true; hideBeacon();
 }
 function failMission() {
@@ -1904,6 +1921,7 @@ function failMission() {
   player.cash -= fee;
   missionStreak = 0;
   toast('任务失败' + (fee > 0 ? ' · 损失 $' + fee : '')); mission = null; missionCar = null; missionCooldown = 4;
+  clearTaxiPed();
   $('mission').hidden = true; hideBeacon();
 }
 function updateMission(dt) {
@@ -1935,6 +1953,7 @@ function updateMission(dt) {
     } else if (mission.type === 'taxi' && player.inCar) {
       if (mission.stage === 0 && dist2(p.x, p.z, mission.marker.x, mission.marker.z) < 6) {
         mission.stage = 1; mission.desc = '把乘客送到绿色标记';
+        clearTaxiPed();
         mission.marker.copy(mission.dest);
         setBeacon(mission.marker.x, mission.marker.z, 0x43f5a0);
         toast('乘客上车 · 送到绿色标记');
@@ -2485,7 +2504,8 @@ window.__NH = {
   get camYaw() { return camYaw; },
   get camPitch() { return camPitch; },
   get shotCount() { return shotCount; },
-  get missionStreak() { return missionStreak; }
+  get missionStreak() { return missionStreak; },
+  get taxiPed() { return taxiPed; }
 };
 __NH.completeMission = () => completeMission();
 __NH.failMission = () => failMission();

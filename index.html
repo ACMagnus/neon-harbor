@@ -23244,6 +23244,7 @@ body.mobile .mspeed{display:flex}
   var pickupGlow = null;
   var pickupData = [];
   var missionCar = null;
+  var taxiPed = null;
   var keys = {};
   var mobile = { x: 0, y: 0, active: false, gas: false, brake: false, shooting: false, lookId: null, lastX: 0, lastY: 0 };
   var camYaw = 0;
@@ -24068,6 +24069,7 @@ body.mobile .mspeed{display:flex}
     player.armor = 0;
     player.cash = Math.max(0, player.cash - 300);
     missionStreak = 0;
+    clearTaxiPed();
     playerRim.visible = true;
     player.pos.set(PARK.x, 0.28, PARK.z + 4);
     player.heading = Math.PI;
@@ -24125,8 +24127,23 @@ body.mobile .mspeed{display:flex}
   function hideBeacon() {
     if (beacon) beacon.visible = false;
   }
+  function clearTaxiPed() {
+    if (!taxiPed) return;
+    if (taxiPed.parent) taxiPed.parent.remove(taxiPed);
+    taxiPed = null;
+  }
+  function spawnTaxiPed(x, z) {
+    clearTaxiPed();
+    taxiPed = buildPedestrian();
+    taxiPed.position.set(x, groundAt(x, z), z);
+    taxiPed.rotation.y = Math.atan2(player.pos.x - x, player.pos.z - z);
+    const bag = new Mesh(new BoxGeometry(0.28, 0.34, 0.14), new MeshStandardMaterial({ color: 16765286, roughness: 0.5, metalness: 0.1 }));
+    bag.position.set(0.32, 0.92, 0.08);
+    taxiPed.add(bag);
+  }
   function startMission() {
     if (mission || player.dead || missionCooldown > 0) return;
+    clearTaxiPed();
     const type = missionsDone % 5;
     if (type === 0) {
       const p = safeRoadPoint(110, 280);
@@ -24147,6 +24164,7 @@ body.mobile .mspeed{display:flex}
     } else {
       const p = safeRoadPoint(80, 200), d = safeRoadPoint(100, 250);
       mission = { type: "taxi", name: "\u591C\u73ED\u51FA\u79DF", desc: "\u5F00\u8F66\u63A5\u4E0A\u4E58\u5BA2\uFF0C\u518D\u9001\u5230\u76EE\u7684\u5730", timer: 120, limit: 120, reward: 900, stage: 0, marker: new Vector3(p.x, 0.3, p.z), dest: new Vector3(d.x, 0.3, d.z) };
+      spawnTaxiPed(p.x, p.z);
     }
     toast("\u4EFB\u52A1\u5F00\u59CB \xB7 " + mission.name + " \xB7 $" + mission.reward);
     $("mission").hidden = false;
@@ -24167,6 +24185,7 @@ body.mobile .mspeed{display:flex}
     mission = null;
     missionCar = null;
     missionCooldown = 7;
+    clearTaxiPed();
     $("mission").hidden = true;
     hideBeacon();
   }
@@ -24179,6 +24198,7 @@ body.mobile .mspeed{display:flex}
     mission = null;
     missionCar = null;
     missionCooldown = 4;
+    clearTaxiPed();
     $("mission").hidden = true;
     hideBeacon();
   }
@@ -24222,6 +24242,7 @@ body.mobile .mspeed{display:flex}
         if (mission.stage === 0 && dist2(p.x, p.z, mission.marker.x, mission.marker.z) < 6) {
           mission.stage = 1;
           mission.desc = "\u628A\u4E58\u5BA2\u9001\u5230\u7EFF\u8272\u6807\u8BB0";
+          clearTaxiPed();
           mission.marker.copy(mission.dest);
           setBeacon(mission.marker.x, mission.marker.z, 4453792);
           toast("\u4E58\u5BA2\u4E0A\u8F66 \xB7 \u9001\u5230\u7EFF\u8272\u6807\u8BB0");
@@ -25069,6 +25090,9 @@ body.mobile .mspeed{display:flex}
     },
     get missionStreak() {
       return missionStreak;
+    },
+    get taxiPed() {
+      return taxiPed;
     }
   };
   __NH.completeMission = () => completeMission();
