@@ -15,7 +15,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:#eaf6
 [hidden]{display:none!important}
 button{font-family:inherit}
 #app{position:fixed;inset:0;overflow:hidden}
-#scene{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none;-webkit-touch-callout:none}
 #grade{position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(180deg,rgba(10,22,48,.18),rgba(3,5,10,.02) 40%,rgba(20,0,24,.18))}
 #vignette{position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(circle at 50% 46%,transparent 42%,rgba(0,0,0,.55) 100%)}
 #hud{position:absolute;inset:0;z-index:10;pointer-events:none}
@@ -33,6 +33,8 @@ button{font-family:inherit}
 .stars{display:flex;gap:4px;justify-content:flex-end;margin-top:8px;height:18px}
 .stars i{width:15px;height:15px;display:block;background:#1a2230;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 94%,50% 72%,21% 94%,32% 57%,2% 35%,39% 35%);transition:.2s;filter:drop-shadow(0 0 2px #000)}
 .stars i.on{background:var(--amber);filter:drop-shadow(0 0 8px rgba(255,209,102,.8))}
+.mspeed{display:none;align-items:baseline;justify-content:flex-end;gap:4px;margin-top:6px;color:#eafcff;font:900 22px/1 ui-monospace,monospace;text-shadow:0 0 12px rgba(87,244,255,.5)}
+.mspeed span{font:700 7px/1 ui-monospace,monospace;letter-spacing:.14em;color:var(--cyan)}
 .escape{position:relative;width:220px;height:18px;border:1px solid rgba(255,77,109,.35);background:rgba(28,4,10,.5);overflow:hidden;border-radius:2px}
 .escape i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(255,77,109,.25),rgba(255,77,109,.8));transition:width .18s linear}
 .escape span{position:relative;display:block;padding:4px 7px;font:700 9px/10px ui-monospace,monospace;letter-spacing:.16em;color:#ffd6df}
@@ -90,6 +92,7 @@ button{font-family:inherit}
 body:not(.driving) .tbtn.big{display:none}
 body:not(.mobile) #touch{display:none!important}
 body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!important}
+body.mobile .mspeed{display:flex}
 
 #loading{position:absolute;inset:0;z-index:50;background:#04060b;overflow:hidden}
 .load-bg{position:absolute;inset:-20%;background:

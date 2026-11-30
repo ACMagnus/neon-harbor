@@ -44,7 +44,9 @@ try {
   $('loadStatus').textContent = 'WebGL 不可用，请换浏览器';
   throw e;
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, IS_MOBILE ? 1.35 : 1.75));
+const MAX_PR = IS_MOBILE ? 1.35 : 1.75;
+let pixelRatio = Math.min(devicePixelRatio || 1, MAX_PR);
+renderer.setPixelRatio(pixelRatio);
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1964,11 +1966,13 @@ function updateHUD(dt) {
   const inCar = !!player.inCar;
   speedEl.hidden = !inCar;
   weaponEl.hidden = inCar;
+  const kmh = inCar ? Math.round(Math.abs(player.inCar.speed) * 3.6) : 0;
   if (inCar) {
-    const kmh = Math.round(Math.abs(player.inCar.speed) * 3.6);
     setText('speedNum', String(kmh));
     setText('gear', player.inCar.speed < -.5 ? 'R' : 'D');
   }
+  const ms = $('mspeed');
+  if (ms) { ms.hidden = !(IS_MOBILE && inCar); if (inCar) setText('mspeedNum', String(kmh)); }
   // prompt
   const prompt = $('prompt');
   if (player.dead) { prompt.hidden = true; }
@@ -2204,24 +2208,36 @@ if (hasTouch) {
     mobile.x = dx; mobile.y = dy; mobile.active = true;
     knob.style.transform = `translate(${dx * 34}px,${dy * 34}px)`;
   }
-  stick.addEventListener('pointerdown', (e) => { e.preventDefault(); stickId = e.pointerId; stick.setPointerCapture(e.pointerId); stickMove(e); });
+  stick.addEventListener('pointerdown', (e) => { e.preventDefault(); stickId = e.pointerId; try { stick.setPointerCapture(e.pointerId); } catch (err) { } stickMove(e); });
   stick.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) stickMove(e); });
   const endStick = (e) => { if (e.pointerId !== stickId) return; stickId = null; mobile.x = mobile.y = 0; mobile.active = false; knob.style.transform = 'translate(0,0)'; };
   stick.addEventListener('pointerup', endStick); stick.addEventListener('pointercancel', endStick);
   document.querySelectorAll('[data-touch]').forEach(btn => {
     const kind = btn.dataset.touch;
     if (kind === 'enter') btn.addEventListener('click', () => { if (player.inCar) exitCar(); else enterCar(nearestCar(5.2)); });
+    const press = (key) => (e) => {
+      e.preventDefault(); mobile[key] = true;
+      try { btn.setPointerCapture(e.pointerId); } catch (err) { }
+    };
+    const release = (key) => () => { mobile[key] = false; };
     if (kind === 'shoot') {
-      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); mobile.shooting = true; });
-      btn.addEventListener('pointerup', () => { mobile.shooting = false; });
-      btn.addEventListener('pointercancel', () => { mobile.shooting = false; });
+      btn.addEventListener('pointerdown', press('shooting'));
+      btn.addEventListener('pointerup', release('shooting'));
+      btn.addEventListener('pointercancel', release('shooting'));
+      btn.addEventListener('lostpointercapture', release('shooting'));
     }
-    if (kind === 'gas') btn.addEventListener('pointerdown', (e) => { e.preventDefault(); mobile.gas = true; });
-    if (kind === 'gas') btn.addEventListener('pointerup', () => { mobile.gas = false; });
-    if (kind === 'gas') btn.addEventListener('pointercancel', () => { mobile.gas = false; });
-    if (kind === 'brake') btn.addEventListener('pointerdown', (e) => { e.preventDefault(); mobile.brake = true; });
-    if (kind === 'brake') btn.addEventListener('pointerup', () => { mobile.brake = false; });
-    if (kind === 'brake') btn.addEventListener('pointercancel', () => { mobile.brake = false; });
+    if (kind === 'gas') {
+      btn.addEventListener('pointerdown', press('gas'));
+      btn.addEventListener('pointerup', release('gas'));
+      btn.addEventListener('pointercancel', release('gas'));
+      btn.addEventListener('lostpointercapture', release('gas'));
+    }
+    if (kind === 'brake') {
+      btn.addEventListener('pointerdown', press('brake'));
+      btn.addEventListener('pointerup', release('brake'));
+      btn.addEventListener('pointercancel', release('brake'));
+      btn.addEventListener('lostpointercapture', release('brake'));
+    }
   });
   // look drag anywhere on the canvas (right side preferred)
   let lookId = null, lx = 0, ly = 0;
@@ -2243,9 +2259,9 @@ document.querySelectorAll('[data-touch="enter"] span').forEach(el => el.textCont
 /* ---------------- resize ---------------- */
 function onResize() {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, IS_MOBILE ? 1.35 : 1.75));
+  renderer.setPixelRatio(pixelRatio);
   renderer.setSize(innerWidth, innerHeight);
-  if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); }
+  if (composer) { composer.setPixelRatio(pixelRatio); composer.setSize(innerWidth, innerHeight); }
 }
 window.addEventListener('resize', onResize);
 
@@ -2316,9 +2332,25 @@ $('respawnBtn').addEventListener('click', respawn);
 
 /* main loop */
 let last = 0;
+let fps = 60, fpsAvg = 60, perfAccum = 0, perfFrames = 0;
+function setPixelRatio(pr) {
+  pixelRatio = clamp(pr, .9, MAX_PR);
+  renderer.setPixelRatio(pixelRatio);
+  if (composer) composer.setPixelRatio(pixelRatio);
+}
+function updatePerformance(rawDt) {
+  if (!gameStarted || paused || player.dead || manualMode) return;
+  perfAccum += Math.min(.5, Math.max(.001, rawDt)); perfFrames++;
+  if (perfAccum < 2) return;
+  fps = perfFrames / perfAccum; fpsAvg = fpsAvg * .65 + fps * .35;
+  perfAccum = 0; perfFrames = 0;
+  if (fpsAvg < 26 && pixelRatio > .9) setPixelRatio(pixelRatio - .15);
+  else if (fpsAvg > 52 && pixelRatio < Math.min(devicePixelRatio || 1, MAX_PR)) setPixelRatio(pixelRatio + .1);
+}
 function loop(ts) {
   if (!last) last = ts;
-  let dt = Math.min(.05, (ts - last) / 1000); last = ts;
+  const rawDt = (ts - last) / 1000; last = ts;
+  let dt = Math.min(.05, rawDt);
   if (gameStarted) {
     if (!manualMode) {
       gameTime += dt;
@@ -2338,6 +2370,7 @@ function loop(ts) {
   } else {
     updateCamera(dt);
   }
+  updatePerformance(rawDt);
   if (composer) composer.render(); else renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
@@ -2361,6 +2394,8 @@ window.__NH = {
   get playerCar() { return playerCar; },
   get wanted() { return wanted; },
   get heat() { return heat; },
+  get fps() { return +fpsAvg.toFixed(1); },
+  get pixelRatio() { return pixelRatio; },
   get mission() { return mission; },
   get missionCar() { return missionCar; },
   get cops() { return cops; },

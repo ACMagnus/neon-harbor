@@ -23,7 +23,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:#eaf6
 [hidden]{display:none!important}
 button{font-family:inherit}
 #app{position:fixed;inset:0;overflow:hidden}
-#scene{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none;-webkit-touch-callout:none}
 #grade{position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(180deg,rgba(10,22,48,.18),rgba(3,5,10,.02) 40%,rgba(20,0,24,.18))}
 #vignette{position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(circle at 50% 46%,transparent 42%,rgba(0,0,0,.55) 100%)}
 #hud{position:absolute;inset:0;z-index:10;pointer-events:none}
@@ -41,6 +41,8 @@ button{font-family:inherit}
 .stars{display:flex;gap:4px;justify-content:flex-end;margin-top:8px;height:18px}
 .stars i{width:15px;height:15px;display:block;background:#1a2230;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 94%,50% 72%,21% 94%,32% 57%,2% 35%,39% 35%);transition:.2s;filter:drop-shadow(0 0 2px #000)}
 .stars i.on{background:var(--amber);filter:drop-shadow(0 0 8px rgba(255,209,102,.8))}
+.mspeed{display:none;align-items:baseline;justify-content:flex-end;gap:4px;margin-top:6px;color:#eafcff;font:900 22px/1 ui-monospace,monospace;text-shadow:0 0 12px rgba(87,244,255,.5)}
+.mspeed span{font:700 7px/1 ui-monospace,monospace;letter-spacing:.14em;color:var(--cyan)}
 .escape{position:relative;width:220px;height:18px;border:1px solid rgba(255,77,109,.35);background:rgba(28,4,10,.5);overflow:hidden;border-radius:2px}
 .escape i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(255,77,109,.25),rgba(255,77,109,.8));transition:width .18s linear}
 .escape span{position:relative;display:block;padding:4px 7px;font:700 9px/10px ui-monospace,monospace;letter-spacing:.16em;color:#ffd6df}
@@ -98,6 +100,7 @@ button{font-family:inherit}
 body:not(.driving) .tbtn.big{display:none}
 body:not(.mobile) #touch{display:none!important}
 body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!important}
+body.mobile .mspeed{display:flex}
 
 #loading{position:absolute;inset:0;z-index:50;background:#04060b;overflow:hidden}
 .load-bg{position:absolute;inset:-20%;background:
@@ -184,6 +187,7 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
     <div class="hud-right">
       <div class="cash"><span class="sigil">$</span><b id="cashText">0</b></div>
       <div class="stars" id="stars"></div>
+      <div class="mspeed" id="mspeed" hidden><b id="mspeedNum">0</b><span>KM/H</span></div>
     </div>
 
     <div class="mission" id="mission" hidden>
@@ -16153,7 +16157,7 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
         uniforms.fogDensity.value = fog.density;
       }
     }
-    function refreshMaterialUniforms(uniforms, material, pixelRatio, height, transmissionRenderTarget) {
+    function refreshMaterialUniforms(uniforms, material, pixelRatio2, height, transmissionRenderTarget) {
       if (material.isMeshBasicMaterial) {
         refreshUniformsCommon(uniforms, material);
       } else if (material.isMeshLambertMaterial) {
@@ -16186,7 +16190,7 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
           refreshUniformsDash(uniforms, material);
         }
       } else if (material.isPointsMaterial) {
-        refreshUniformsPoints(uniforms, material, pixelRatio, height);
+        refreshUniformsPoints(uniforms, material, pixelRatio2, height);
       } else if (material.isSpriteMaterial) {
         refreshUniformsSprites(uniforms, material);
       } else if (material.isShadowMaterial) {
@@ -16278,10 +16282,10 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
       uniforms.totalSize.value = material.dashSize + material.gapSize;
       uniforms.scale.value = material.scale;
     }
-    function refreshUniformsPoints(uniforms, material, pixelRatio, height) {
+    function refreshUniformsPoints(uniforms, material, pixelRatio2, height) {
       uniforms.diffuse.value.copy(material.color);
       uniforms.opacity.value = material.opacity;
-      uniforms.size.value = material.size * pixelRatio;
+      uniforms.size.value = material.size * pixelRatio2;
       uniforms.scale.value = height * 0.5;
       if (material.map) {
         uniforms.map.value = material.map;
@@ -16851,12 +16855,12 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
       this.getDrawingBufferSize = function(target) {
         return target.set(_width * _pixelRatio, _height * _pixelRatio).floor();
       };
-      this.setDrawingBufferSize = function(width, height, pixelRatio) {
+      this.setDrawingBufferSize = function(width, height, pixelRatio2) {
         _width = width;
         _height = height;
-        _pixelRatio = pixelRatio;
-        canvas2.width = Math.floor(width * pixelRatio);
-        canvas2.height = Math.floor(height * pixelRatio);
+        _pixelRatio = pixelRatio2;
+        canvas2.width = Math.floor(width * pixelRatio2);
+        canvas2.height = Math.floor(height * pixelRatio2);
         this.setViewport(0, 0, width, height);
       };
       this.getCurrentViewport = function(target) {
@@ -21259,8 +21263,8 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
         this.passes[i].setSize(effectiveWidth, effectiveHeight);
       }
     }
-    setPixelRatio(pixelRatio) {
-      this._pixelRatio = pixelRatio;
+    setPixelRatio(pixelRatio2) {
+      this._pixelRatio = pixelRatio2;
       this.setSize(this._width, this._height);
     }
     dispose() {
@@ -21799,7 +21803,9 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
     $("loadStatus").textContent = "WebGL \u4E0D\u53EF\u7528\uFF0C\u8BF7\u6362\u6D4F\u89C8\u5668";
     throw e;
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, IS_MOBILE ? 1.35 : 1.75));
+  var MAX_PR = IS_MOBILE ? 1.35 : 1.75;
+  var pixelRatio = Math.min(devicePixelRatio || 1, MAX_PR);
+  renderer.setPixelRatio(pixelRatio);
   renderer.setSize(innerWidth, innerHeight);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
@@ -24246,10 +24252,15 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
     const inCar = !!player.inCar;
     speedEl.hidden = !inCar;
     weaponEl.hidden = inCar;
+    const kmh = inCar ? Math.round(Math.abs(player.inCar.speed) * 3.6) : 0;
     if (inCar) {
-      const kmh = Math.round(Math.abs(player.inCar.speed) * 3.6);
       setText("speedNum", String(kmh));
       setText("gear", player.inCar.speed < -0.5 ? "R" : "D");
+    }
+    const ms = $("mspeed");
+    if (ms) {
+      ms.hidden = !(IS_MOBILE && inCar);
+      if (inCar) setText("mspeedNum", String(kmh));
     }
     const prompt = $("prompt");
     if (player.dead) {
@@ -24632,7 +24643,10 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
     stick.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       stickId = e.pointerId;
-      stick.setPointerCapture(e.pointerId);
+      try {
+        stick.setPointerCapture(e.pointerId);
+      } catch (err) {
+      }
       stickMove(e);
     });
     stick.addEventListener("pointermove", (e) => {
@@ -24653,38 +24667,35 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
         if (player.inCar) exitCar();
         else enterCar(nearestCar(5.2));
       });
+      const press = (key) => (e) => {
+        e.preventDefault();
+        mobile[key] = true;
+        try {
+          btn.setPointerCapture(e.pointerId);
+        } catch (err) {
+        }
+      };
+      const release = (key) => () => {
+        mobile[key] = false;
+      };
       if (kind === "shoot") {
-        btn.addEventListener("pointerdown", (e) => {
-          e.preventDefault();
-          mobile.shooting = true;
-        });
-        btn.addEventListener("pointerup", () => {
-          mobile.shooting = false;
-        });
-        btn.addEventListener("pointercancel", () => {
-          mobile.shooting = false;
-        });
+        btn.addEventListener("pointerdown", press("shooting"));
+        btn.addEventListener("pointerup", release("shooting"));
+        btn.addEventListener("pointercancel", release("shooting"));
+        btn.addEventListener("lostpointercapture", release("shooting"));
       }
-      if (kind === "gas") btn.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        mobile.gas = true;
-      });
-      if (kind === "gas") btn.addEventListener("pointerup", () => {
-        mobile.gas = false;
-      });
-      if (kind === "gas") btn.addEventListener("pointercancel", () => {
-        mobile.gas = false;
-      });
-      if (kind === "brake") btn.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        mobile.brake = true;
-      });
-      if (kind === "brake") btn.addEventListener("pointerup", () => {
-        mobile.brake = false;
-      });
-      if (kind === "brake") btn.addEventListener("pointercancel", () => {
-        mobile.brake = false;
-      });
+      if (kind === "gas") {
+        btn.addEventListener("pointerdown", press("gas"));
+        btn.addEventListener("pointerup", release("gas"));
+        btn.addEventListener("pointercancel", release("gas"));
+        btn.addEventListener("lostpointercapture", release("gas"));
+      }
+      if (kind === "brake") {
+        btn.addEventListener("pointerdown", press("brake"));
+        btn.addEventListener("pointerup", release("brake"));
+        btn.addEventListener("pointercancel", release("brake"));
+        btn.addEventListener("lostpointercapture", release("brake"));
+      }
     });
     let lookId = null, lx = 0, ly = 0;
     canvas.addEventListener("pointerdown", (e) => {
@@ -24713,10 +24724,10 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
   function onResize() {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, IS_MOBILE ? 1.35 : 1.75));
+    renderer.setPixelRatio(pixelRatio);
     renderer.setSize(innerWidth, innerHeight);
     if (composer) {
-      composer.setPixelRatio(renderer.getPixelRatio());
+      composer.setPixelRatio(pixelRatio);
       composer.setSize(innerWidth, innerHeight);
     }
   }
@@ -24823,10 +24834,32 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
   });
   $("respawnBtn").addEventListener("click", respawn);
   var last = 0;
+  var fps = 60;
+  var fpsAvg = 60;
+  var perfAccum = 0;
+  var perfFrames = 0;
+  function setPixelRatio(pr) {
+    pixelRatio = clamp2(pr, 0.9, MAX_PR);
+    renderer.setPixelRatio(pixelRatio);
+    if (composer) composer.setPixelRatio(pixelRatio);
+  }
+  function updatePerformance(rawDt) {
+    if (!gameStarted || paused || player.dead || manualMode) return;
+    perfAccum += Math.min(0.5, Math.max(1e-3, rawDt));
+    perfFrames++;
+    if (perfAccum < 2) return;
+    fps = perfFrames / perfAccum;
+    fpsAvg = fpsAvg * 0.65 + fps * 0.35;
+    perfAccum = 0;
+    perfFrames = 0;
+    if (fpsAvg < 26 && pixelRatio > 0.9) setPixelRatio(pixelRatio - 0.15);
+    else if (fpsAvg > 52 && pixelRatio < Math.min(devicePixelRatio || 1, MAX_PR)) setPixelRatio(pixelRatio + 0.1);
+  }
   function loop(ts) {
     if (!last) last = ts;
-    let dt = Math.min(0.05, (ts - last) / 1e3);
+    const rawDt = (ts - last) / 1e3;
     last = ts;
+    let dt = Math.min(0.05, rawDt);
     if (gameStarted) {
       if (!manualMode) {
         gameTime += dt;
@@ -24855,6 +24888,7 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
     } else {
       updateCamera(dt);
     }
+    updatePerformance(rawDt);
     if (composer) composer.render();
     else renderer.render(scene, camera);
     requestAnimationFrame(loop);
@@ -24892,6 +24926,12 @@ body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!impo
     },
     get heat() {
       return heat;
+    },
+    get fps() {
+      return +fpsAvg.toFixed(1);
+    },
+    get pixelRatio() {
+      return pixelRatio;
     },
     get mission() {
       return mission;

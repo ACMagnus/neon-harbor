@@ -50,6 +50,8 @@ node test/mission.mjs
 node test/police.mjs
 node test/allmissions.mjs
 node test/shootcop.mjs
+node test/escape.mjs
+node test/mobile4.mjs
 ```
 
 ## 技术
