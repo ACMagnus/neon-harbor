@@ -13,8 +13,9 @@
 - 新增 `test/vehicles.mjs`：轿车/跑车/面包车极速对比通过（跑车 > 轿车 > 面包车），HUD 名称/耐久条显示正确；真实撞墙后车耐久 85→41.45、玩家 HP 38.06→10.84；`smashCar(999)` 后 `inCar=false`、玩家 HP 100→38.035、toast「车辆损毁 · 你被甩出车外」、车辆 HUD 隐藏；无 pageerror。
 - 回归：`test/taxi.mjs` 现金 1590、送达 toast 通过（并修掉随机拾取物污染现金断言的 flaky）；`test/allmissions.mjs` 5 类任务现金 420→8405；`landmarks`、`economy`、`wanted`、`police`、`mobile5`、`desktop`、`perf` 全部通过。
 - 性能：390×844 步行 97 calls / 35,622 triangles，车内 87 calls / 37,260 triangles；仍低于 120 calls 预算。
-- 构建 1076.6 KiB（JS 1055.5 KiB），PC 离线包约 204K；新增截图 `shots/vehicles-hud-mobile.png`（手机车内车型/耐久 HUD）。
-- 代码 commit `dfcb438` 已推送；Pages 构建后确认。
+- 构建 1076.6 KiB（JS 1055.5 KiB），PC 离线包约 204K；新增截图 `shots/vehicles-hud-mobile.png`（手机车内车型/耐久 HUD）与 `shots/online-vehicle-hud.png`（线上桌面实测）。
+- 代码 commit `dfcb438` 已推送；Pages built、HTTP 200，线上主文件 1,102,486 bytes。
+- 线上实测：远程打开 1440×900，进入游戏后抢到跑车，HUD 显示「跑车 · 85」、耐久条可见、按 W 后车速 18.22 m/s，`pageerror []`。
 
 - Three.js 0.160 + esbuild 单文件构建：`index.html` 1073.0 KiB（JS 1052.7 KiB）。
 - 7×7 路网、36 街区、中央公园、店招、路灯、霓虹、远景天际线、星空。
@@ -83,6 +84,6 @@
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （代码 commit `dfcb438`，Pages 构建后确认）
+- https://acmagnus.github.io/neon-harbor/ （代码 commit `dfcb438`，Pages built，HTTP 200；线上主文件 1,102,486 bytes）
 - 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html
 - 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip
