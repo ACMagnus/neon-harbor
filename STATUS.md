@@ -35,6 +35,7 @@
 - `test/allmissions.mjs` 四类任务仍全通，现金 420→1460→3139→4639→6876，`logs []`；连击奖金已进入真实任务流程。
 - 手机性能基线（390×844，headless SwiftShader）：步行 96 draw calls / 35,792 triangles / 36 行人 / 15 交通车；车内 79 calls / 35,340 triangles。新增 `test/perf.mjs`，预算上限 120 calls、55k/60k triangles，防止后续内容膨胀。
 - 新增手机 HUD 截图：`shots/mobile-foot-mission.png`、`mobile-car-hud.png`、`landscape-car-hud.png`、`landscape-foot-mission.png`，已目视检查竖屏/横屏任务条、雷达、摇杆和按钮无重叠。
+- 本轮代码 commit `187d05f` 已推送；GitHub Pages built、HTTP 200，线上已包含 `MISSION_FAIL_FEE` / `missionStreak` / `shotCount` / `mobile.lookId`。
 - GitHub Pages 已创建并首次上线：https://acmagnus.github.io/neon-harbor/
 
 ## 正在做
@@ -57,4 +58,4 @@
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （本轮代码 commit 待推送，Pages 构建后更新）
+- https://acmagnus.github.io/neon-harbor/ （代码 commit `187d05f`，Pages built，HTTP 200）
