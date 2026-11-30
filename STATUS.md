@@ -1,6 +1,6 @@
 # STATUS
 
-更新时间：2026-11-30 22:35（Asia/Shanghai）
+更新时间：2026-11-30 22:42（Asia/Shanghai）
 当前阶段：H2 核心循环收口 / H3 经济与 H4 手机
 
 ## 已完成
@@ -24,6 +24,7 @@
 - 任务 HUD 显示目标距离（米），雷达保留目标点。
 - 警车不再直线穿楼：远距离沿路网节点追击，近距离直扑；增援距离 100–190m，间隔随星级从 3.6s 收紧到 1.5s，上限 6 辆。`test/police.mjs`：3 星 4 车，16 秒内玩家 HP 100→28，死亡/重生通过。
 - 任务经济：送达时限按距离动态 62–95s；完成按剩余时间给最高 30% 奖金；任务点避开建筑/海堤（`safeRoadPoint`），修复边界点导致无法结算。
+- 已推送 commit `80d35b2`，GitHub Pages 状态 built、HTTP 200；线上已包含 `copWaypoint` / `safeRoadPoint`。
 - GitHub Pages 已创建并首次上线：https://acmagnus.github.io/neon-harbor/
 
 ## 正在做
@@ -43,4 +44,8 @@
 
 - H3：失败惩罚/连续任务奖励、拾取物经济、任务节奏。
 - H4：手机右半屏视角拖动、射击、上下车的事件级验收；再测 390×844 布局。
-- 推送本轮构建并确认 GitHub Pages 返回 200。
+- 线上回归：手机布局/触控与桌面任务各跑一次，确认无回归。
+
+## 可玩地址
+
+- https://acmagnus.github.io/neon-harbor/ （commit `80d35b2`，Pages built，HTTP 200）
