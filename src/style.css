@@ -122,6 +122,8 @@ body.settings-open #touch{opacity:0;pointer-events:none}
 #touchGarage.near{display:flex}
 body.garage-open #touch{opacity:0;pointer-events:none}
 #touchHorn{display:none;position:absolute;right:24px;bottom:calc(184px + env(safe-area-inset-bottom));width:54px;height:54px;z-index:22;border-color:rgba(255,209,102,.55);color:#fff1c8}
+#touchMarket{display:none;position:absolute;right:24px;bottom:calc(246px + env(safe-area-inset-bottom));width:54px;height:54px;z-index:22;border-color:rgba(255,179,92,.65);color:#ffe6c0}
+#touchMarket.near{display:flex}
 body.driving #touchHorn{display:flex}
 body.driving #touchGarage{display:none!important}
 
@@ -227,6 +229,7 @@ body.mobile .mspeed{display:flex}
   .vhp i{width:58px}
   #touchGarage{right:18px;bottom:calc(178px + env(safe-area-inset-bottom));width:48px;height:48px}
   #touchHorn{right:18px;bottom:calc(178px + env(safe-area-inset-bottom));width:48px;height:48px}
+  #touchMarket{right:18px;bottom:calc(234px + env(safe-area-inset-bottom));width:48px;height:48px}
   .garage-card{padding:20px 16px 16px}
   .garage-card h2{font-size:20px}
   .garage-sub{font-size:10px;margin-bottom:13px}

@@ -130,6 +130,8 @@ body.settings-open #touch{opacity:0;pointer-events:none}
 #touchGarage.near{display:flex}
 body.garage-open #touch{opacity:0;pointer-events:none}
 #touchHorn{display:none;position:absolute;right:24px;bottom:calc(184px + env(safe-area-inset-bottom));width:54px;height:54px;z-index:22;border-color:rgba(255,209,102,.55);color:#fff1c8}
+#touchMarket{display:none;position:absolute;right:24px;bottom:calc(246px + env(safe-area-inset-bottom));width:54px;height:54px;z-index:22;border-color:rgba(255,179,92,.65);color:#ffe6c0}
+#touchMarket.near{display:flex}
 body.driving #touchHorn{display:flex}
 body.driving #touchGarage{display:none!important}
 
@@ -235,6 +237,7 @@ body.mobile .mspeed{display:flex}
   .vhp i{width:58px}
   #touchGarage{right:18px;bottom:calc(178px + env(safe-area-inset-bottom));width:48px;height:48px}
   #touchHorn{right:18px;bottom:calc(178px + env(safe-area-inset-bottom));width:48px;height:48px}
+  #touchMarket{right:18px;bottom:calc(234px + env(safe-area-inset-bottom));width:48px;height:48px}
   .garage-card{padding:20px 16px 16px}
   .garage-card h2{font-size:20px}
   .garage-sub{font-size:10px;margin-bottom:13px}
@@ -418,6 +421,7 @@ body.mobile .mspeed{display:flex}
   <div id="touch" hidden>
     <div class="stick" id="stick"><i id="stickKnob"></i></div>
     <button class="tbtn" id="touchGarage" type="button"><b>G</b><span>车库</span></button>
+    <button class="tbtn" id="touchMarket" type="button"><b>E</b><span>进入</span></button>
     <button class="tbtn" id="touchHorn" type="button"><b>♪</b><span>喇叭</span></button>
     <div class="tbtns">
       <button class="tbtn" data-touch="enter" type="button"><b>F</b><span>上下车</span></button>
@@ -19721,6 +19725,139 @@ body.mobile .mspeed{display:flex}
       return this;
     }
   };
+  var MeshPhysicalMaterial = class extends MeshStandardMaterial {
+    constructor(parameters) {
+      super();
+      this.isMeshPhysicalMaterial = true;
+      this.defines = {
+        "STANDARD": "",
+        "PHYSICAL": ""
+      };
+      this.type = "MeshPhysicalMaterial";
+      this.anisotropyRotation = 0;
+      this.anisotropyMap = null;
+      this.clearcoatMap = null;
+      this.clearcoatRoughness = 0;
+      this.clearcoatRoughnessMap = null;
+      this.clearcoatNormalScale = new Vector2(1, 1);
+      this.clearcoatNormalMap = null;
+      this.ior = 1.5;
+      Object.defineProperty(this, "reflectivity", {
+        get: function() {
+          return clamp(2.5 * (this.ior - 1) / (this.ior + 1), 0, 1);
+        },
+        set: function(reflectivity) {
+          this.ior = (1 + 0.4 * reflectivity) / (1 - 0.4 * reflectivity);
+        }
+      });
+      this.iridescenceMap = null;
+      this.iridescenceIOR = 1.3;
+      this.iridescenceThicknessRange = [100, 400];
+      this.iridescenceThicknessMap = null;
+      this.sheenColor = new Color(0);
+      this.sheenColorMap = null;
+      this.sheenRoughness = 1;
+      this.sheenRoughnessMap = null;
+      this.transmissionMap = null;
+      this.thickness = 0;
+      this.thicknessMap = null;
+      this.attenuationDistance = Infinity;
+      this.attenuationColor = new Color(1, 1, 1);
+      this.specularIntensity = 1;
+      this.specularIntensityMap = null;
+      this.specularColor = new Color(1, 1, 1);
+      this.specularColorMap = null;
+      this._anisotropy = 0;
+      this._clearcoat = 0;
+      this._iridescence = 0;
+      this._sheen = 0;
+      this._transmission = 0;
+      this.setValues(parameters);
+    }
+    get anisotropy() {
+      return this._anisotropy;
+    }
+    set anisotropy(value) {
+      if (this._anisotropy > 0 !== value > 0) {
+        this.version++;
+      }
+      this._anisotropy = value;
+    }
+    get clearcoat() {
+      return this._clearcoat;
+    }
+    set clearcoat(value) {
+      if (this._clearcoat > 0 !== value > 0) {
+        this.version++;
+      }
+      this._clearcoat = value;
+    }
+    get iridescence() {
+      return this._iridescence;
+    }
+    set iridescence(value) {
+      if (this._iridescence > 0 !== value > 0) {
+        this.version++;
+      }
+      this._iridescence = value;
+    }
+    get sheen() {
+      return this._sheen;
+    }
+    set sheen(value) {
+      if (this._sheen > 0 !== value > 0) {
+        this.version++;
+      }
+      this._sheen = value;
+    }
+    get transmission() {
+      return this._transmission;
+    }
+    set transmission(value) {
+      if (this._transmission > 0 !== value > 0) {
+        this.version++;
+      }
+      this._transmission = value;
+    }
+    copy(source) {
+      super.copy(source);
+      this.defines = {
+        "STANDARD": "",
+        "PHYSICAL": ""
+      };
+      this.anisotropy = source.anisotropy;
+      this.anisotropyRotation = source.anisotropyRotation;
+      this.anisotropyMap = source.anisotropyMap;
+      this.clearcoat = source.clearcoat;
+      this.clearcoatMap = source.clearcoatMap;
+      this.clearcoatRoughness = source.clearcoatRoughness;
+      this.clearcoatRoughnessMap = source.clearcoatRoughnessMap;
+      this.clearcoatNormalMap = source.clearcoatNormalMap;
+      this.clearcoatNormalScale.copy(source.clearcoatNormalScale);
+      this.ior = source.ior;
+      this.iridescence = source.iridescence;
+      this.iridescenceMap = source.iridescenceMap;
+      this.iridescenceIOR = source.iridescenceIOR;
+      this.iridescenceThicknessRange = [...source.iridescenceThicknessRange];
+      this.iridescenceThicknessMap = source.iridescenceThicknessMap;
+      this.sheen = source.sheen;
+      this.sheenColor.copy(source.sheenColor);
+      this.sheenColorMap = source.sheenColorMap;
+      this.sheenRoughness = source.sheenRoughness;
+      this.sheenRoughnessMap = source.sheenRoughnessMap;
+      this.transmission = source.transmission;
+      this.transmissionMap = source.transmissionMap;
+      this.thickness = source.thickness;
+      this.thicknessMap = source.thicknessMap;
+      this.attenuationDistance = source.attenuationDistance;
+      this.attenuationColor.copy(source.attenuationColor);
+      this.specularIntensity = source.specularIntensity;
+      this.specularIntensityMap = source.specularIntensityMap;
+      this.specularColor.copy(source.specularColor);
+      this.specularColorMap = source.specularColorMap;
+      return this;
+    }
+  };
   function convertArray(array, type, forceClone) {
     if (!array || // let 'undefined' and 'null' pass
     !forceClone && array.constructor === type) return array;
@@ -22043,10 +22180,12 @@ body.mobile .mspeed{display:flex}
   renderer.setSize(innerWidth, innerHeight);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.28;
+  renderer.toneMappingExposure = 1.18;
+  renderer.shadowMap.enabled = !IS_MOBILE;
+  renderer.shadowMap.type = PCFSoftShadowMap;
   var scene = new Scene();
   scene.background = new Color(263693);
-  scene.fog = new Fog(329745, 55, 300);
+  scene.fog = new Fog(329745, 78, 380);
   var camera = new PerspectiveCamera(58, innerWidth / innerHeight, 0.08, 800);
   camera.position.set(118, 92, 142);
   var composer = null;
@@ -22058,40 +22197,33 @@ body.mobile .mspeed{display:flex}
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
   }
-  scene.add(new HemisphereLight(7313151, 856608, 0.95));
-  scene.add(new AmbientLight(2373210, 0.78));
-  var moonLight = new DirectionalLight(11848959, 1.35);
+  scene.add(new HemisphereLight(7444735, 1054501, 1.1));
+  scene.add(new AmbientLight(2834275, 1.12));
+  var moonLight = new DirectionalLight(11848959, 1.3);
   moonLight.position.set(-120, 180, 80);
+  moonLight.castShadow = !IS_MOBILE;
+  if (moonLight.castShadow) {
+    moonLight.shadow.mapSize.set(1024, 1024);
+    moonLight.shadow.camera.left = -175;
+    moonLight.shadow.camera.right = 175;
+    moonLight.shadow.camera.top = 175;
+    moonLight.shadow.camera.bottom = -175;
+    moonLight.shadow.camera.near = 20;
+    moonLight.shadow.camera.far = 460;
+    moonLight.shadow.bias = -6e-4;
+    moonLight.shadow.normalBias = 0.035;
+  }
   scene.add(moonLight);
   var fillLight = new DirectionalLight(16732058, 0.35);
   fillLight.position.set(140, 60, -150);
   scene.add(fillLight);
   scene.add(camera);
-  var camFill = new PointLight(10476799, 7, 11, 2);
+  var camFill = new PointLight(10476799, 2.1, 9, 2);
   camFill.position.set(0, 0, 0);
   camera.add(camFill);
-  var playerRim = new PointLight(7793407, IS_MOBILE ? 4.5 : 6, 6, 2);
+  var playerRim = new PointLight(9426687, IS_MOBILE ? 0.25 : 0.35, 5, 2);
   playerRim.visible = false;
   scene.add(playerRim);
-  var headlight = new SpotLight(16769200, 0, 75, 0.55, 0.6, 1.2);
-  headlight.position.set(0, 2, 0);
-  scene.add(headlight);
-  scene.add(headlight.target);
-  {
-    const pg = new PlaneGeometry(9, 20);
-    pg.rotateX(-Math.PI / 2);
-    headlightPool = new Mesh(pg, new MeshBasicMaterial({ map: GLOW, color: 16764826, transparent: true, opacity: 0.05, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
-    headlightPool.visible = false;
-    scene.add(headlightPool);
-  }
-  var brakeGlowMat = new MeshBasicMaterial({ map: GLOW, color: 16720959, transparent: true, opacity: 0.28, blending: AdditiveBlending, depthWrite: false, toneMapped: false, side: DoubleSide });
-  var brakeGlow = new Mesh(mergeGeometries([
-    new PlaneGeometry(0.46, 0.2).translate(-0.35, 0.66, 0),
-    new PlaneGeometry(0.46, 0.2).translate(0.35, 0.66, 0)
-  ], false), brakeGlowMat);
-  brakeGlow.visible = false;
-  brakeGlow.renderOrder = 4;
-  scene.add(brakeGlow);
   function canvasTexture(canvas2, srgb = true) {
     const t = new CanvasTexture(canvas2);
     t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
@@ -22126,6 +22258,25 @@ body.mobile .mspeed{display:flex}
   }
   var GLOW = glowTexture();
   var SHADOW = shadowTexture();
+  var headlight = new SpotLight(16769200, 0, 75, 0.55, 0.6, 1.2);
+  headlight.position.set(0, 2, 0);
+  scene.add(headlight);
+  scene.add(headlight.target);
+  {
+    const pg = new PlaneGeometry(9, 20);
+    pg.rotateX(-Math.PI / 2);
+    headlightPool = new Mesh(pg, new MeshBasicMaterial({ map: GLOW, color: 16764826, transparent: true, opacity: 0.05, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
+    headlightPool.visible = false;
+    scene.add(headlightPool);
+  }
+  var brakeGlowMat = new MeshBasicMaterial({ map: GLOW, color: 16720959, transparent: true, opacity: 0.28, blending: AdditiveBlending, depthWrite: false, toneMapped: false, side: DoubleSide });
+  var brakeGlow = new Mesh(mergeGeometries([
+    new PlaneGeometry(0.46, 0.2).translate(-0.35, 0.66, 0),
+    new PlaneGeometry(0.46, 0.2).translate(0.35, 0.66, 0)
+  ], false), brakeGlowMat);
+  brakeGlow.visible = false;
+  brakeGlow.renderOrder = 4;
+  scene.add(brakeGlow);
   function colorize(geo, hex) {
     const c = new Color(hex);
     const n = geo.attributes.position.count;
@@ -22193,6 +22344,24 @@ body.mobile .mspeed{display:flex}
   var blockCenters = [];
   for (let i = 0; i < N - 1; i++) for (let j = 0; j < N - 1; j++) blockCenters.push({ x: (GRID[i] + GRID[i + 1]) / 2, z: (GRID[j] + GRID[j + 1]) / 2, i, j });
   var PARK = { x: (GRID[3] + GRID[4]) / 2, z: (GRID[3] + GRID[4]) / 2 };
+  var MARKET = {
+    x: -28.5,
+    z: 44,
+    w: 23,
+    d: 26,
+    floorY: 0.34,
+    r: 4.8,
+    sign: "NIGHT MARKET",
+    entrance: { x: -16.4, z: 44 },
+    doorZ0: 38,
+    doorZ1: 50,
+    vendors: [
+      { x: -38.4, z: 38.8, name: "\u70ED\u98DF", desc: "\u751F\u547D +40", price: 25, kind: "health" },
+      { x: -38.4, z: 44, name: "\u9632\u5F39\u8863", desc: "\u62A4\u7532 +50", price: 70, kind: "armor" },
+      { x: -38.4, z: 49.2, name: "\u80FD\u91CF\u996E\u6599", desc: "\u751F\u547D +20 \xB7 \u62A4\u7532 +15", price: 40, kind: "combo" }
+    ]
+  };
+  var MARKET_RESERVE = { x0: -42.5, x1: -15.5, z0: 29.5, z1: 58.5 };
   function isOnBlock(x, z) {
     for (let i = 0; i < blockCenters.length; i++) {
       const b = blockCenters[i];
@@ -22201,71 +22370,114 @@ body.mobile .mspeed{display:flex}
     return false;
   }
   function groundAt(x, z) {
+    if (x > MARKET.x - MARKET.w / 2 && x < MARKET.x + MARKET.w / 2 && z > MARKET.z - MARKET.d / 2 && z < MARKET.z + MARKET.d / 2) return MARKET.floorY;
     return isOnBlock(x, z) ? 0.28 : 0.02;
   }
   var FACADE_ACCENTS = ["#57f4ff", "#ff3f9a", "#ffd166", "#8f7bff"];
   function makeFacade(accent) {
-    const W = 128, H = 256;
-    const alb = canvas2d(W, H), emi = canvas2d(W, H);
-    const a = alb.getContext("2d"), e = emi.getContext("2d");
-    a.fillStyle = "#090c13";
+    const W = 256, H = 512;
+    const alb = canvas2d(W, H), emi = canvas2d(W, H), bmp = canvas2d(W, H);
+    const a = alb.getContext("2d"), e = emi.getContext("2d"), b = bmp.getContext("2d");
+    a.fillStyle = "#111823";
     a.fillRect(0, 0, W, H);
     e.fillStyle = "#000";
     e.fillRect(0, 0, W, H);
-    for (let i = 0; i < 34; i++) {
-      a.fillStyle = `rgba(255,255,255,${srr(6e-3, 0.02)})`;
-      a.fillRect(srr(0, W), srr(0, H), srr(4, 26), srr(1, 4));
+    b.fillStyle = "#7a7a7a";
+    b.fillRect(0, 0, W, H);
+    for (let i = 0; i < 60; i++) {
+      a.fillStyle = `rgba(255,255,255,${srr(8e-3, 0.026)})`;
+      a.fillRect(srr(0, W), srr(0, H), srr(4, 34), srr(1, 5));
     }
-    for (let y = 0; y < H; y += 32) {
-      a.fillStyle = "rgba(0,0,0,.38)";
-      a.fillRect(0, y, W, 3);
+    for (let i = 0; i < 18; i++) {
+      const x = srr(0, W), y = srr(0, H), len = srr(18, 90);
+      const gr = a.createLinearGradient(x, y, x, y + len);
+      gr.addColorStop(0, "rgba(0,0,0,.18)");
+      gr.addColorStop(1, "rgba(0,0,0,0)");
+      a.fillStyle = gr;
+      a.fillRect(x, y, srr(1, 4), len);
     }
-    a.fillStyle = accent;
-    a.globalAlpha = 0.28;
-    a.fillRect(0, 0, 3, H);
-    a.fillRect(W - 3, 0, 3, H);
-    a.globalAlpha = 1;
-    e.fillStyle = accent;
-    e.globalAlpha = 0.55;
-    e.fillRect(0, 0, 2, H);
-    e.fillRect(W - 2, 0, 2, H);
-    e.globalAlpha = 1;
-    const winColors = ["#ffd9a0", "#ffe9c9", "#8ff8ff", "#b6d8ff", "#ff9ad5", "#eef6ff"];
-    for (let row = 0; row < 8; row++) {
-      for (let col = 0; col < 4; col++) {
-        const x = 10 + col * 28, y = 12 + row * 30, w = 19, h = 16;
-        const lit = schance(0.56);
-        a.fillStyle = "#0d1118";
+    for (let y = 0; y < H; y += 64) {
+      a.fillStyle = "rgba(0,0,0,.46)";
+      a.fillRect(0, y, W, 5);
+      a.fillStyle = "rgba(190,210,230,.08)";
+      a.fillRect(0, y + 5, W, 2);
+      b.fillStyle = "#9b9b9b";
+      b.fillRect(0, y, W, 5);
+    }
+    const cols = 4, rows = 8, cw = W / cols, rh = H / rows;
+    const winColors = ["#ffd9a0", "#ffe9c9", "#fff1d6", "#e8f4ff", "#ffd9a0", "#b6d8ff", "#ff9ad5", "#ffe0b8"];
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const x = col * cw + 12, y = row * rh + 14, w = cw - 24, h = rh - 25;
+        a.fillStyle = "rgba(128,143,160,.22)";
+        a.fillRect(x - 8, y - 8, w + 16, h + 16);
+        a.fillStyle = "#05080d";
+        a.fillRect(x - 4, y - 4, w + 8, h + 8);
+        a.strokeStyle = "rgba(175,200,225,.34)";
+        a.lineWidth = 3;
+        a.strokeRect(x - 3, y - 3, w + 6, h + 6);
+        a.fillStyle = "rgba(255,255,255,.055)";
+        a.fillRect(x - 7, y - 7, w + 14, 2);
+        a.fillStyle = "#0c141e";
         a.fillRect(x, y, w, h);
-        a.strokeStyle = "rgba(150,190,220,.06)";
-        a.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+        const lit = schance(0.38);
+        const c = spick(winColors);
         if (lit) {
-          const c = spick(winColors);
-          a.globalAlpha = 0.28;
-          a.fillStyle = c;
-          a.fillRect(x, y, w, h);
+          const gr = a.createLinearGradient(x, y, x, y + h);
+          gr.addColorStop(0, c);
+          gr.addColorStop(1, "rgba(20,28,40,.2)");
+          a.globalAlpha = srr(0.24, 0.5);
+          a.fillStyle = gr;
+          a.fillRect(x + 1, y + 1, w - 2, h - 2);
           a.globalAlpha = 1;
+          a.fillStyle = "rgba(4,8,14,.55)";
+          if (schance(0.5)) for (let k = 0; k < 4; k++) a.fillRect(x + 2, y + 6 + k * 9, w - 4, 2);
+          else a.fillRect(x + w * 0.55, y + h * 0.35, w * 0.36, h * 0.62);
           e.save();
           e.shadowColor = c;
-          e.shadowBlur = 8;
+          e.shadowBlur = 10;
           e.fillStyle = c;
-          e.globalAlpha = srr(0.45, 0.95);
-          e.fillRect(x + 1, y + 1, w - 2, h - 2);
+          e.globalAlpha = srr(0.4, 0.92);
+          e.globalAlpha *= 0.82;
+          e.fillRect(x + 2, y + 2, w - 4, h - 4);
           e.restore();
+        } else {
+          a.fillStyle = "rgba(120,150,180,.045)";
+          a.fillRect(x + 2, y + 2, w - 4, h * 0.38);
         }
+        a.fillStyle = "rgba(6,10,16,.95)";
+        a.fillRect(x + w * 0.5 - 2, y, 4, h);
+        a.fillStyle = "rgba(190,210,230,.20)";
+        a.fillRect(x - 5, y + h + 3, w + 10, 3);
+        b.fillStyle = "#d0d0d0";
+        b.fillRect(x - 4, y - 4, w + 8, h + 8);
+        b.fillStyle = "#3f3f3f";
+        b.fillRect(x, y, w, h);
       }
     }
     a.fillStyle = accent;
-    a.globalAlpha = 0.4;
-    a.fillRect(0, 0, W, 2);
+    a.globalAlpha = 0.22;
+    a.fillRect(0, 0, 4, H);
+    a.fillRect(W - 4, 0, 4, H);
     a.globalAlpha = 1;
     e.fillStyle = accent;
-    e.fillRect(0, 0, W, 2);
+    e.globalAlpha = 0.5;
+    e.fillRect(0, 0, 3, H);
+    e.fillRect(W - 3, 0, 3, H);
+    e.globalAlpha = 1;
+    for (let col = 1; col < cols; col++) {
+      a.fillStyle = "rgba(0,0,0,.34)";
+      a.fillRect(col * cw - 3, 0, 6, H);
+      b.fillStyle = "#b8b8b8";
+      b.fillRect(col * cw - 3, 0, 6, H);
+    }
     const map = canvasTexture(alb);
     map.wrapS = map.wrapT = RepeatWrapping;
     const em = canvasTexture(emi);
     em.wrapS = em.wrapT = RepeatWrapping;
-    return { map, emissiveMap: em };
+    const bump = canvasTexture(bmp, false);
+    bump.wrapS = bump.wrapT = RepeatWrapping;
+    return { map, emissiveMap: em, bumpMap: bump };
   }
   var facadeMats = FACADE_ACCENTS.map((accent, i) => {
     const tex = makeFacade(accent);
@@ -22273,9 +22485,11 @@ body.mobile .mspeed{display:flex}
       map: tex.map,
       emissiveMap: tex.emissiveMap,
       emissive: 16777215,
-      emissiveIntensity: IS_MOBILE ? 0.86 : 1.08,
-      roughness: 0.76,
-      metalness: 0.16,
+      emissiveIntensity: IS_MOBILE ? 0.74 : 0.9,
+      roughness: 0.72,
+      metalness: 0.18,
+      bumpMap: tex.bumpMap,
+      bumpScale: 0.22,
       side: DoubleSide
     });
   });
@@ -22301,18 +22515,20 @@ body.mobile .mspeed{display:flex}
   }
   var cityGroup = new Group();
   scene.add(cityGroup);
-  var landmarks = { arch: null, nova: null, garage: null };
+  var landmarks = { arch: null, nova: null, garage: null, market: null };
   function buildGround() {
     const g = new Mesh(new PlaneGeometry(1500, 1500), new MeshStandardMaterial({ color: 263691, roughness: 0.96, metalness: 0.04 }));
     g.rotation.x = -Math.PI / 2;
     g.position.y = -0.08;
+    g.receiveShadow = !IS_MOBILE;
     scene.add(g);
-    const asphalt = new Mesh(new PlaneGeometry(620, 620), new MeshStandardMaterial({ color: 10135740, map: makeAsphaltTexture(), roughness: 0.46, metalness: 0.3 }));
+    const asphalt = new Mesh(new PlaneGeometry(620, 620), new MeshStandardMaterial({ color: 16777215, map: makeAsphaltTexture(), roughness: 0.36, metalness: 0.32 }));
     asphalt.rotation.x = -Math.PI / 2;
     asphalt.position.y = 0;
+    asphalt.receiveShadow = !IS_MOBILE;
     scene.add(asphalt);
-    const curbMat = new MeshStandardMaterial({ color: 3029321, roughness: 0.8, metalness: 0.1 });
-    const walkMat = new MeshStandardMaterial({ color: 12109014, map: makeSidewalkTexture(), roughness: 0.9, metalness: 0.05 });
+    const curbMat = new MeshStandardMaterial({ color: 4871782, roughness: 0.76, metalness: 0.12 });
+    const walkMat = new MeshStandardMaterial({ color: 16777215, map: makeSidewalkTexture(), roughness: 0.82, metalness: 0.08 });
     const walkGeo = new BoxGeometry(1, 1, 1);
     const walks = new InstancedMesh(walkGeo, walkMat, blockCenters.length);
     const curbs = new InstancedMesh(walkGeo, curbMat, blockCenters.length * 4);
@@ -22339,6 +22555,7 @@ body.mobile .mspeed{display:flex}
     });
     walks.instanceMatrix.needsUpdate = true;
     curbs.instanceMatrix.needsUpdate = true;
+    walks.receiveShadow = curbs.receiveShadow = !IS_MOBILE;
     cityGroup.add(walks, curbs);
     const mark = newBuf();
     const y = 0.025;
@@ -22373,23 +22590,46 @@ body.mobile .mspeed{display:flex}
     const markMesh = new Mesh(makeGeo(mark), new MeshBasicMaterial({ color: 12175576, transparent: true, opacity: 0.44, toneMapped: false, side: DoubleSide }));
     markMesh.renderOrder = 1;
     cityGroup.add(markMesh);
+    const puddleGeo = new PlaneGeometry(1, 1);
+    puddleGeo.rotateX(-Math.PI / 2);
+    const puddleMat = new MeshBasicMaterial({ color: 6535656, transparent: true, opacity: 0.075, blending: AdditiveBlending, depthWrite: false, toneMapped: false });
+    const puddles = new InstancedMesh(puddleGeo, puddleMat, IS_MOBILE ? 18 : 34);
+    const pm = new Matrix4(), pq = new Quaternion(), ps = new Vector3(), pp = new Vector3();
+    for (let i = 0; i < puddles.count; i++) {
+      const pt = randomRoadPoint(22, 246);
+      pp.set(pt.x, 0.038, pt.z);
+      ps.set(rand(1.4, 5.2), 1, rand(2.6, 9.5));
+      pm.compose(pp, pq, ps);
+      puddles.setMatrixAt(i, pm);
+    }
+    puddles.instanceMatrix.needsUpdate = true;
+    puddles.renderOrder = 2;
+    cityGroup.add(puddles);
   }
   function makeAsphaltTexture() {
     const c = canvas2d(256, 256), g = c.getContext("2d");
-    g.fillStyle = "#111925";
+    g.fillStyle = "#2b3746";
     g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 900; i++) {
-      const v = 12 + Math.floor(Math.random() * 24);
-      g.fillStyle = `rgba(${v},${v + 3},${v + 8},${Math.random() * 0.55})`;
+      const v = 22 + Math.floor(Math.random() * 34);
+      g.fillStyle = `rgba(${v},${v + 4},${v + 11},${Math.random() * 0.55})`;
       g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 3, 1 + Math.random() * 2);
     }
-    for (let i = 0; i < 12; i++) {
-      g.strokeStyle = "rgba(0,0,0,.28)";
+    for (let i = 0; i < 14; i++) {
+      g.strokeStyle = "rgba(0,0,0,.30)";
       g.lineWidth = 1;
       g.beginPath();
       g.moveTo(Math.random() * 256, 0);
       g.lineTo(Math.random() * 256, 256);
       g.stroke();
+    }
+    for (let i = 0; i < 8; i++) {
+      const x = Math.random() * 256, y = Math.random() * 256, r = 14 + Math.random() * 34;
+      const rg = g.createRadialGradient(x, y, 1, x, y, r);
+      rg.addColorStop(0, "rgba(130,180,220,.13)");
+      rg.addColorStop(1, "rgba(130,180,220,0)");
+      g.fillStyle = rg;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
     }
     const t = canvasTexture(c);
     t.wrapS = t.wrapT = RepeatWrapping;
@@ -22398,7 +22638,7 @@ body.mobile .mspeed{display:flex}
   }
   function makeSidewalkTexture() {
     const c = canvas2d(128, 128), g = c.getContext("2d");
-    g.fillStyle = "#222c3a";
+    g.fillStyle = "#424e5e";
     g.fillRect(0, 0, 128, 128);
     for (let y = 0; y < 128; y += 32) for (let x = 0; x < 128; x += 32) {
       g.strokeStyle = "rgba(6,10,16,.48)";
@@ -22444,7 +22684,7 @@ body.mobile .mspeed{display:flex}
         grd.addColorStop(0.55, "rgba(255,230,180,.35)");
         grd.addColorStop(1, "rgba(20,25,35,.1)");
         g.fillStyle = grd;
-        g.globalAlpha = 0.62;
+        g.globalAlpha = 0.48;
         g.fillRect(x, 62, w, 156);
         g.globalAlpha = 1;
         g.fillStyle = "rgba(8,12,18,.72)";
@@ -22475,14 +22715,8 @@ body.mobile .mspeed{display:flex}
     g.globalAlpha = 0.8;
     g.stroke();
     g.globalAlpha = 1;
-    g.textAlign = "left";
-    g.textBaseline = "middle";
-    g.font = "700 13px ui-monospace,monospace";
-    g.shadowColor = accent;
-    g.shadowBlur = 10;
-    g.fillStyle = "#e9fbff";
-    g.fillText(["OPEN 24H", "CASH", "LIQUOR", "NET", "VACANCY"][variant % 5], 22, 45);
-    g.shadowBlur = 0;
+    g.fillStyle = "rgba(255,255,255,.12)";
+    g.fillRect(20, 42, 70, 3);
     for (let i = 0; i < 50; i++) {
       g.fillStyle = "rgba(0,0,0,.18)";
       g.fillRect(Math.random() * W, 160 + Math.random() * 96, Math.random() * 30, 1);
@@ -22494,6 +22728,7 @@ body.mobile .mspeed{display:flex}
   function buildBuildings() {
     const groups = facadeMats.map(() => newBuf());
     const roof = newBuf();
+    const trimParts = [];
     const neonStripData = [];
     let count = 0;
     blockCenters.forEach((blk) => {
@@ -22514,6 +22749,7 @@ body.mobile .mspeed{display:flex}
       }
       lots.forEach((lot) => {
         if (schance(0.08)) return;
+        if (lot.x + lot.w / 2 > MARKET_RESERVE.x0 && lot.x - lot.w / 2 < MARKET_RESERVE.x1 && lot.z + lot.d / 2 > MARKET_RESERVE.z0 && lot.z - lot.d / 2 < MARKET_RESERVE.z1) return;
         const w = lot.w * srr(0.82, 0.95), d = lot.d * srr(0.82, 0.95);
         if (w < 7 || d < 7) return;
         const centrality = 1 - Math.min(1, Math.hypot(lot.x, lot.z) / 300);
@@ -22530,6 +22766,17 @@ body.mobile .mspeed{display:flex}
         buildings.push({ x: lot.x, z: lot.z, w, d, h, y1, variant, accent: FACADE_ACCENTS[variant] });
         solids.push({ x0, x1, z0, z1, y0: 0, y1, building: true });
         count++;
+        const trimCol = variant === 0 ? "#1a2735" : variant === 1 ? "#2a2230" : variant === 2 ? "#2a2920" : "#222238";
+        trimParts.push(box(w + 0.3, 0.62, d + 0.3, lot.x, y0 + 0.31, lot.z, "#121923"));
+        trimParts.push(box(w + 0.34, 0.2, d + 0.34, lot.x, y0 + 0.1, lot.z, "#080c12"));
+        trimParts.push(box(w + 0.22, 0.3, d + 0.22, lot.x, y1 - 0.15, lot.z, trimCol));
+        trimParts.push(box(w + 0.12, 0.13, d + 0.12, lot.x, y1 - 0.34, lot.z, "#0d141e"));
+        for (const ry of [0.28, 0.52, 0.76]) {
+          trimParts.push(box(w + 0.13, 0.11, d + 0.13, lot.x, y0 + h * ry, lot.z, "#101822"));
+        }
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+          trimParts.push(box(0.17, h * 0.92, 0.17, lot.x + sx * (w / 2 - 0.02), y0 + h * 0.46, lot.z + sz * (d / 2 - 0.02), trimCol));
+        }
         const side = sri(0, 3);
         const c = new Color(FACADE_ACCENTS[variant]);
         if (side === 0) {
@@ -22551,14 +22798,24 @@ body.mobile .mspeed{display:flex}
       if (!b.i.length) return;
       const mesh = new Mesh(makeGeo(b), facadeMats[i]);
       mesh.frustumCulled = false;
+      mesh.castShadow = !IS_MOBILE;
+      mesh.receiveShadow = !IS_MOBILE;
       cityGroup.add(mesh);
       buildingMeshes.push(mesh);
     });
     if (roof.i.length) {
       const mesh = new Mesh(makeGeo(roof), roofMat);
       mesh.frustumCulled = false;
+      mesh.castShadow = !IS_MOBILE;
+      mesh.receiveShadow = !IS_MOBILE;
       cityGroup.add(mesh);
       buildingMeshes.push(mesh);
+    }
+    if (trimParts.length) {
+      const trimMesh = new Mesh(mergeGeometries(trimParts, false), new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.26 }));
+      trimMesh.castShadow = !IS_MOBILE;
+      trimMesh.receiveShadow = !IS_MOBILE;
+      cityGroup.add(trimMesh);
     }
     const stripGeo = new BoxGeometry(1, 1, 1);
     const stripMat = new MeshBasicMaterial({ color: 16777215, toneMapped: false });
@@ -22576,6 +22833,8 @@ body.mobile .mspeed{display:flex}
     cityGroup.add(strips);
     buildStorefronts();
     buildRoofDetails();
+    buildSidewalkDetails();
+    if (!IS_MOBILE) buildFireEscapes();
     makeSigns();
     makeSkyline();
   }
@@ -22661,6 +22920,19 @@ body.mobile .mspeed{display:flex}
           parts.push(box(0.06, ah, 0.06, x, b.y1 + ah / 2, z, "#2b3442"));
           antennaPts.push(x, b.y1 + ah, z);
         }
+      }
+      if (schance(0.34)) {
+        const bw = srr(2.6, 4.2), bd = srr(2.2, 3.6), bh = srr(1.8, 2.8);
+        const bx = b.x + srr(-b.w * 0.18, b.w * 0.18), bz = b.z + srr(-b.d * 0.18, b.d * 0.18);
+        parts.push(box(bw, bh, bd, bx, b.y1 + bh / 2, bz, "#222b37"));
+        parts.push(box(bw + 0.2, 0.16, bd + 0.2, bx, b.y1 + bh + 0.08, bz, "#0b111a"));
+      }
+      if (b.h > 15 && schance(0.3)) {
+        const tx = b.x + srr(-b.w * 0.25, b.w * 0.25), tz = b.z + srr(-b.d * 0.25, b.d * 0.25);
+        const tank = new CylinderGeometry(1.15, 1.3, 2.1, 12);
+        tank.translate(tx, b.y1 + 2.2, tz);
+        parts.push(colorize(tank, "#3a4655"));
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.push(box(0.1, 1.2, 0.1, tx + sx * 0.82, b.y1 + 0.6, tz + sz * 0.82, "#26313e"));
       }
     });
     if (parts.length) {
@@ -23057,6 +23329,117 @@ body.mobile .mspeed{display:flex}
     solids.push({ x0: -259, x1: -255, z0: -260, z1: 260, y0: 0, y1: 5, building: true });
     solids.push({ x0: -255, x1: 255, z0: 256.4, z1: 258.2, y0: 0, y1: 1.4, building: true });
   }
+  var marketVendors = [];
+  function buildMarket() {
+    const { x, z, w, d } = MARKET;
+    const y0 = MARKET.floorY, frontX = x + w / 2, backX = x - w / 2;
+    const parts = [], neon = [], glass = [];
+    const addSolid = (cx, cz, sw, sd, h = 6.4) => solids.push({ x0: cx - sw / 2, x1: cx + sw / 2, z0: cz - sd / 2, z1: cz + sd / 2, y0: 0, y1: h, building: true });
+    parts.push(box(w, 0.1, d, x, y0 - 0.05, z, "#44505e"));
+    parts.push(box(w - 1.4, 0.035, d - 1.4, x, y0 + 0.015, z, "#35414f"));
+    parts.push(box(0.46, 6.4, d, backX + 0.23, 3.2, z, "#354353"));
+    parts.push(box(w, 6.4, 0.46, x, 3.2, z - d / 2 + 0.23, "#354353"));
+    parts.push(box(w, 6.4, 0.46, x, 3.2, z + d / 2 - 0.23, "#354353"));
+    const sideSeg = MARKET.doorZ0 - (z - d / 2) - 0.4;
+    const sideSeg2 = z + d / 2 - MARKET.doorZ1 - 0.4;
+    parts.push(box(0.46, 6.4, sideSeg, frontX - 0.23, 3.2, z - d / 2 + 0.4 + sideSeg / 2, "#354353"));
+    parts.push(box(0.46, 6.4, sideSeg2, frontX - 0.23, 3.2, MARKET.doorZ1 + 0.4 + sideSeg2 / 2, "#354353"));
+    parts.push(box(0.6, 1.15, d, frontX - 0.3, 5.95, z, "#18222e"));
+    parts.push(box(w + 0.4, 0.32, d + 0.4, x, 6.58, z, "#111923"));
+    for (let i = 0; i < 5; i++) parts.push(box(w + 0.2, 0.1, 0.16, x, 6.35, z - d / 2 + 3 + i * 5, "#273344"));
+    neon.push(box(0.08, 0.1, d - 1.2, frontX - 0.02, 6.3, z, "#ffb35c"));
+    neon.push(box(w - 1, 0.08, 0.08, x, 6.31, z + d / 2 - 0.04, "#ffb35c"));
+    const stallZ = [38.8, 44, 49.2];
+    const stallCols = ["#d0553f", "#39a8a0", "#d8a33a"];
+    const productCols = ["#e7c46a", "#d05c5c", "#68c89a", "#7da7d8", "#e0e0d2", "#b979c8"];
+    for (let si = 0; si < 3; si++) {
+      const sz = stallZ[si];
+      parts.push(box(1.15, 1.12, 3.25, -37.35, y0 + 0.56, sz, "#6c4c36"));
+      parts.push(box(1.32, 0.1, 3.5, -37.35, y0 + 1.13, sz, "#141b24"));
+      parts.push(box(3.9, 0.1, 4.25, -37.6, 3.42, sz, "#101820"));
+      parts.push(box(3.9, 0.34, 0.09, -37.6, 3.26, sz - 2.1, stallCols[si]));
+      neon.push(box(3.65, 0.035, 0.035, -37.6, 3.23, sz - 2.15, stallCols[si]));
+      for (let k = 0; k < 4; k++) parts.push(box(0.08, 0.38, 0.08, -39.3 + k * 1.1, 3.58, sz - 2.05, "#202a36"));
+      for (let k = 0; k < 7; k++) {
+        const px = -38 + k % 4 * 0.62, pz = sz - 1.2 + Math.floor(k / 4) * 1.2;
+        parts.push(box(0.34, 0.22, 0.28, px, y0 + 1.3, pz, productCols[(k + si) % productCols.length]));
+      }
+      parts.push(box(1.05, 2.6, 3.7, -39.25, y0 + 1.3, sz, "#463329"));
+      for (let k = 0; k < 3; k++) {
+        parts.push(box(0.06, 0.07, 3, -38.7, y0 + 0.65 + k * 0.6, sz, "#0b1018"));
+        if (k < 2) neon.push(box(0.04, 0.035, 2.6, -38.66, y0 + 0.68 + k * 0.6, sz, stallCols[si]));
+      }
+      addSolid(-37.35, sz, 1.35, 3.5, 1.2);
+      addSolid(-39.25, sz, 1.1, 3.8, 2.8);
+    }
+    parts.push(box(4.6, 0.82, 2, -28, y0 + 0.41, 53, "#3b2a22"));
+    for (let k = 0; k < 8; k++) parts.push(box(0.42, 0.25, 0.36, -30.2 + k % 4 * 1.45, y0 + 0.95, 52.7 + Math.floor(k / 4) * 0.6, productCols[(k + 2) % productCols.length]));
+    addSolid(-28, 53, 4.8, 2.2, 0.9);
+    for (const zz of [MARKET.doorZ0, MARKET.doorZ1]) {
+      parts.push(box(0.5, 6.4, 0.5, frontX - 0.25, 3.2, zz, "#293646"));
+      neon.push(box(0.08, 5.4, 0.08, frontX - 0.02, 3, zz, "#57f4ff"));
+    }
+    neon.push(box(0.1, 0.08, MARKET.doorZ1 - MARKET.doorZ0, frontX - 0.04, y0 + 0.04, (MARKET.doorZ0 + MARKET.doorZ1) / 2, "#57f4ff"));
+    const bulbPts = [];
+    for (const [bx, bz] of [[-33.5, 36.4], [-27.5, 36.4], [-21.5, 36.4], [-33.5, 51.5], [-27.5, 51.5], [-21.5, 51.5]]) {
+      parts.push(box(0.05, 0.9, 0.05, bx, 5, bz, "#1b2430"));
+      const bulb = new Mesh(new SphereGeometry(0.13, 8, 6), new MeshBasicMaterial({ color: 16765850, toneMapped: false }));
+      bulb.position.set(bx, 4.55, bz);
+      cityGroup.add(bulb);
+      bulbPts.push(bx, 4.55, bz);
+    }
+    const mesh = new Mesh(mergeGeometries(parts, false), new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.24 }));
+    mesh.name = "market";
+    mesh.castShadow = !IS_MOBILE;
+    mesh.receiveShadow = !IS_MOBILE;
+    cityGroup.add(mesh);
+    const neonMesh = new Mesh(mergeGeometries(neon, false), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+    neonMesh.name = "market-neon";
+    cityGroup.add(neonMesh);
+    if (glass.length) cityGroup.add(new Mesh(mergeGeometries(glass, false), new MeshPhysicalMaterial({ color: 9101311, transparent: true, opacity: 0.13, roughness: 0.08, metalness: 0.2, side: DoubleSide })));
+    addSolid(backX + 0.23, z, 0.5, d, 6.5);
+    addSolid(x, z - d / 2 + 0.23, w, 0.5, 6.5);
+    addSolid(x, z + d / 2 - 0.23, w, 0.5, 6.5);
+    addSolid(frontX - 0.23, z - d / 2 + 0.4 + sideSeg / 2, 0.5, sideSeg, 6.5);
+    addSolid(frontX - 0.23, MARKET.doorZ1 + 0.4 + sideSeg2 / 2, 0.5, sideSeg2, 6.5);
+    const sign = new Mesh(new PlaneGeometry(10.5, 2.2), new MeshBasicMaterial({ map: signTexture("NIGHT MARKET", "#ffb35c", false), transparent: true, depthWrite: false, toneMapped: false, side: DoubleSide }));
+    sign.position.set(frontX + 0.08, 7.25, z);
+    sign.rotation.y = Math.PI / 2;
+    sign.name = "market-sign";
+    cityGroup.add(sign);
+    const signGlow = new Sprite(new SpriteMaterial({ map: GLOW, color: 16757596, transparent: true, opacity: 0.28, blending: AdditiveBlending, depthWrite: false }));
+    signGlow.position.set(frontX + 0.12, 7.25, z);
+    signGlow.scale.set(14, 5, 1);
+    cityGroup.add(signGlow);
+    const cn = new Mesh(new PlaneGeometry(1.5, 4.4), new MeshBasicMaterial({ map: signTexture("\u591C\u5E02", "#57f4ff", true), transparent: true, depthWrite: false, toneMapped: false, side: DoubleSide }));
+    cn.position.set(frontX + 0.09, 4.15, z - d / 2 + 3.6);
+    cn.rotation.y = Math.PI / 2;
+    cityGroup.add(cn);
+    const lamp = new PointLight(16756838, IS_MOBILE ? 62 : 120, 35, 1.65);
+    lamp.position.set(-29, 4.7, 44);
+    scene.add(lamp);
+    const lamp2 = new PointLight(16765850, IS_MOBILE ? 30 : 62, 25, 1.7);
+    lamp2.position.set(-21, 4.4, 44);
+    scene.add(lamp2);
+    neon.push(box(15, 0.05, 0.12, -28.5, 5.55, 44, "#ffd6a0"));
+    const bg = new BufferGeometry();
+    bg.setAttribute("position", new Float32BufferAttribute(bulbPts, 3));
+    cityGroup.add(new Points(bg, new PointsMaterial({ map: GLOW, color: 16760954, size: 2.8, transparent: true, opacity: 0.7, blending: AdditiveBlending, depthWrite: false })));
+    MARKET.vendors.forEach((v, i) => {
+      const g = buildPedestrian("vendor");
+      g.position.set(v.x, y0 + 0.01, v.z);
+      g.rotation.y = Math.PI / 2;
+      scene.add(g);
+      marketVendors.push({ ...v, group: g });
+    });
+    [[-25.4, 50.1, -Math.PI * 0.62], [-34.6, 38.6, -Math.PI / 2], [-34.4, 44.1, -Math.PI / 2], [-34.5, 49.3, -Math.PI / 2], [-22.6, 41.4, Math.PI / 2]].forEach(([sx, sz, ry], i) => {
+      const g = buildPedestrian("civilian");
+      g.position.set(sx, y0 + 0.01, sz);
+      g.rotation.y = ry;
+      scene.add(g);
+    });
+    landmarks.market = { x, z, w, d, sign: "NIGHT MARKET", entrance: { ...MARKET.entrance } };
+  }
   function buildLandmarks() {
     const archZ = 231;
     const parts = [], neon = [];
@@ -23166,6 +23549,38 @@ body.mobile .mspeed{display:flex}
     const pg = new BufferGeometry();
     pg.setAttribute("position", new Float32BufferAttribute(pts, 3));
     cityGroup.add(new Points(pg, new PointsMaterial({ map: GLOW, color: 16764825, size: 7, transparent: true, opacity: 0.62, blending: AdditiveBlending, depthWrite: false, sizeAttenuation: true })));
+    const poolGeo = new PlaneGeometry(1, 1);
+    poolGeo.rotateX(-Math.PI / 2);
+    const poolMat = new MeshBasicMaterial({ map: GLOW, color: 16760954, transparent: true, opacity: 0.095, blending: AdditiveBlending, depthWrite: false, toneMapped: false });
+    const pools = new InstancedMesh(poolGeo, poolMat, positions.length);
+    const pp = new Vector3(), ps = new Vector3(17, 1, 17), ps2 = new Vector3(22, 1, 22);
+    positions.forEach(([x, z], i) => {
+      pp.set(x, 0.043, z);
+      m.compose(pp, q, ps);
+      pools.setMatrixAt(i, m);
+    });
+    pools.instanceMatrix.needsUpdate = true;
+    pools.renderOrder = 2;
+    cityGroup.add(pools);
+    const mids = [];
+    for (let i = 0; i < N; i++) for (let j = 0; j < N - 1; j++) {
+      const zm = (GRID[j] + GRID[j + 1]) / 2;
+      mids.push([GRID[i] + 7.2, zm], [GRID[i] - 7.2, zm]);
+    }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N - 1; i++) {
+      const xm = (GRID[i] + GRID[i + 1]) / 2;
+      mids.push([xm, GRID[j] + 7.2], [xm, GRID[j] - 7.2]);
+    }
+    const keptMids = mids.filter((_, i) => i % 4 === 0);
+    const midPools = new InstancedMesh(poolGeo, new MeshBasicMaterial({ map: GLOW, color: 16757876, transparent: true, opacity: 0.05, blending: AdditiveBlending, depthWrite: false, toneMapped: false }), keptMids.length);
+    keptMids.forEach(([x, z], i) => {
+      pp.set(x, 0.041, z);
+      m.compose(pp, q, ps2);
+      midPools.setMatrixAt(i, m);
+    });
+    midPools.instanceMatrix.needsUpdate = true;
+    midPools.renderOrder = 2;
+    cityGroup.add(midPools);
     const hp = [], hc = [];
     for (let i = 0; i < 60; i++) {
       const b = buildings[i % buildings.length];
@@ -23178,6 +23593,241 @@ body.mobile .mspeed{display:flex}
     hg.setAttribute("position", new Float32BufferAttribute(hp, 3));
     hg.setAttribute("color", new Float32BufferAttribute(hc, 3));
     cityGroup.add(new Points(hg, new PointsMaterial({ map: GLOW, size: 10, vertexColors: true, transparent: true, opacity: 0.16, blending: AdditiveBlending, depthWrite: false })));
+  }
+  function insideAnyBuilding(x, z, m = 1) {
+    return buildings.some((b) => Math.abs(x - b.x) < b.w / 2 + m && Math.abs(z - b.z) < b.d / 2 + m);
+  }
+  function inMarketReserve(x, z, m = 1) {
+    return x > MARKET_RESERVE.x0 - m && x < MARKET_RESERVE.x1 + m && z > MARKET_RESERVE.z0 - m && z < MARKET_RESERVE.z1 + m;
+  }
+  function cylGeo(rt, rb, h, seg, x, y, z, color) {
+    const g = new CylinderGeometry(rt, rb, h, seg);
+    g.translate(x, y, z);
+    return colorize(g, color);
+  }
+  function benchGeo(rot, x, z) {
+    const p = [];
+    p.push(box(2.15, 0.12, 0.6, 0, 0.57, 0, "#5b3b26"));
+    p.push(box(2.15, 0.52, 0.1, 0, 0.84, 0.27, "#452d1e"));
+    p.push(box(0.1, 0.56, 0.52, -0.86, 0.3, 0, "#1a222c"));
+    p.push(box(0.1, 0.56, 0.52, 0.86, 0.3, 0, "#1a222c"));
+    p.push(box(0.09, 0.42, 0.58, -0.86, 0.78, 0.01, "#27313d"));
+    p.push(box(0.09, 0.42, 0.58, 0.86, 0.78, 0.01, "#27313d"));
+    p.push(box(2.15, 0.06, 0.06, 0, 0.42, 0, "#212a34"));
+    const g = mergeGeometries(p, false);
+    g.rotateY(rot);
+    g.translate(x, 0, z);
+    return g;
+  }
+  function binGeo(x, z) {
+    const p = [];
+    p.push(cylGeo(0.29, 0.33, 0.82, 8, 0, 0.43, 0, "#1d3a31"));
+    p.push(cylGeo(0.36, 0.36, 0.09, 8, 0, 0.88, 0, "#101b17"));
+    p.push(cylGeo(0.31, 0.31, 0.04, 8, 0, 0.95, 0, "#284b3e"));
+    p.push(box(0.2, 0.06, 0.03, 0, 0.98, 0.31, "#080b09"));
+    const g = mergeGeometries(p, false);
+    g.translate(x, 0, z);
+    return g;
+  }
+  function hydrantGeo(x, z) {
+    const p = [];
+    p.push(cylGeo(0.15, 0.18, 0.48, 7, 0, 0.25, 0, "#9d302f"));
+    p.push(cylGeo(0.18, 0.2, 0.09, 7, 0, 0.53, 0, "#b54a42"));
+    p.push(cylGeo(0.08, 0.09, 0.17, 6, 0, 0.64, 0, "#6d2424"));
+    p.push(box(0.5, 0.11, 0.13, 0, 0.36, 0, "#7b2929"));
+    p.push(box(0.14, 0.14, 0.16, 0, 0.36, 0.1, "#c9c1a9"));
+    const g = mergeGeometries(p, false);
+    g.translate(x, 0, z);
+    return g;
+  }
+  function planterGeo(x, z) {
+    const p = [];
+    p.push(box(1.55, 0.48, 1.35, 0, 0.25, 0, "#3a414a"));
+    p.push(box(1.4, 0.08, 1.2, 0, 0.52, 0, "#1b211f"));
+    p.push(colorize(new SphereGeometry(0.58, 5, 4).translate(-0.28, 0.82, 0).scale(1, 0.85, 1), "#1b4a33"));
+    p.push(colorize(new SphereGeometry(0.52, 5, 4).translate(0.32, 0.78, 0.12).scale(1, 0.9, 1), "#245c3d"));
+    p.push(colorize(new SphereGeometry(0.38, 5, 4).translate(0.02, 0.98, -0.18), "#2e6b45"));
+    const g = mergeGeometries(p, false);
+    g.translate(x, 0, z);
+    return g;
+  }
+  function newsboxGeo(x, z, rot) {
+    const p = [];
+    p.push(box(0.52, 1.02, 0.4, 0, 0.55, 0, "#1f3d59"));
+    p.push(box(0.44, 0.48, 0.02, 0, 0.72, 0.215, "#6f9db6"));
+    p.push(box(0.44, 0.06, 0.03, 0, 0.94, 0.215, "#b7d5de"));
+    p.push(box(0.1, 0.08, 0.42, 0, 0.06, 0, "#101820"));
+    const g = mergeGeometries(p, false);
+    g.rotateY(rot);
+    g.translate(x, 0, z);
+    return g;
+  }
+  function treeGeo(x, z, scale = 1) {
+    const p = [];
+    p.push(box(0.16, 1.55, 0.16, 0, 0.78, 0, "#2c2119"));
+    p.push(box(0.52, 0.08, 0.52, 0, 0.04, 0, "#252d34"));
+    p.push(colorize(new SphereGeometry(0.95, 6, 4).translate(0, 2.25, 0).scale(1, 0.78, 1), "#1d412d"));
+    p.push(colorize(new SphereGeometry(0.78, 6, 4).translate(-0.55, 2.05, 0.12).scale(1, 0.8, 1), "#245139"));
+    p.push(colorize(new SphereGeometry(0.72, 6, 4).translate(0.48, 2.12, -0.15).scale(1, 0.78, 1), "#2b5d40"));
+    const g = mergeGeometries(p, false);
+    g.scale(scale, scale, scale);
+    g.translate(x, 0, z);
+    return g;
+  }
+  function buildSidewalkDetails() {
+    const parts = [];
+    blockCenters.forEach((blk, bi) => {
+      for (let k = 0; k < 2; k++) {
+        const side = (bi + k) % 4;
+        const off = BLOCK / 2 - 2.35;
+        const along = -18 + (bi * 11 + k * 19) % 36;
+        let x = 0, z = 0, rot = 0;
+        if (side === 0) {
+          x = blk.x + off;
+          z = blk.z + along;
+          rot = Math.PI / 2;
+        } else if (side === 1) {
+          x = blk.x - off;
+          z = blk.z + along;
+          rot = -Math.PI / 2;
+        } else if (side === 2) {
+          x = blk.x + along;
+          z = blk.z + off;
+          rot = Math.PI;
+        } else {
+          x = blk.x + along;
+          z = blk.z - off;
+          rot = 0;
+        }
+        if (insideAnyBuilding(x, z, 1.15) || inMarketReserve(x, z, 1.2)) continue;
+        const t = (bi * 3 + k * 5) % 5;
+        if (t === 0) parts.push(benchGeo(rot, x, z));
+        else if (t === 1) parts.push(binGeo(x, z));
+        else if (t === 2) parts.push(hydrantGeo(x, z));
+        else if (t === 3) parts.push(planterGeo(x, z));
+        else parts.push(newsboxGeo(x, z, rot));
+      }
+    });
+    let treeCount = 0, treeSkips = 0;
+    blockCenters.forEach((blk, bi) => {
+      const side = (bi + 2) % 4, off = BLOCK / 2 - 1.65;
+      const along = -16 + bi * 17 % 32;
+      let x = 0, z = 0;
+      if (side === 0) {
+        x = blk.x + off;
+        z = blk.z + along;
+      } else if (side === 1) {
+        x = blk.x - off;
+        z = blk.z + along;
+      } else if (side === 2) {
+        x = blk.x + along;
+        z = blk.z + off;
+      } else {
+        x = blk.x + along;
+        z = blk.z - off;
+      }
+      if (insideAnyBuilding(x, z, 1.25) || inMarketReserve(x, z, 1.4)) {
+        treeSkips++;
+        return;
+      }
+      parts.push(treeGeo(x, z, 0.9 + bi * 7 % 5 * 0.035));
+      treeCount++;
+    });
+    [[-10.6, 12], [-10.6, 36], [-10.6, 60], [10.6, 12], [10.6, 36], [10.6, 60], [-14.8, 34], [-14.8, 54], [14.8, 30]].forEach(([x, z]) => {
+      if (insideAnyBuilding(x, z, 0.6) || inMarketReserve(x, z, 0.8)) return;
+      parts.push(treeGeo(x, z, 1.05));
+      treeCount++;
+    });
+    if (!insideAnyBuilding(-10.4, 29.5, 0.6) && !inMarketReserve(-10.4, 29.5, 0.8)) parts.push(benchGeo(-Math.PI / 2, -10.4, 29.5));
+    if (!insideAnyBuilding(10.4, 28.5, 0.6) && !inMarketReserve(10.4, 28.5, 0.8)) parts.push(binGeo(10.4, 28.5));
+    globalThis.__H12_DETAILS = { sidewalkParts: parts.length, treeCount, treeSkips };
+    if (!parts.length) return;
+    const mesh = new Mesh(mergeGeometries(parts, false), new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.2 }));
+    mesh.name = "sidewalk-details";
+    mesh.castShadow = false;
+    mesh.receiveShadow = !IS_MOBILE;
+    cityGroup.add(mesh);
+  }
+  function buildFireEscapes() {
+    const parts = [];
+    const metal = "#252c35", rail = "#1b222a", grille = "#5a6470";
+    buildings.forEach((b) => {
+      if (b.w < 9 || b.d < 9 || b.h < 13) return;
+      let blk = blockCenters[0], bd = Infinity;
+      for (const c of blockCenters) {
+        const d = (c.x - b.x) ** 2 + (c.z - b.z) ** 2;
+        if (d < bd) {
+          bd = d;
+          blk = c;
+        }
+      }
+      const faces = [
+        { axis: "x", dir: 1, gap: blk.x + BLOCK / 2 - (b.x + b.w / 2) },
+        { axis: "x", dir: -1, gap: b.x - b.w / 2 - (blk.x - BLOCK / 2) },
+        { axis: "z", dir: 1, gap: blk.z + BLOCK / 2 - (b.z + b.d / 2) },
+        { axis: "z", dir: -1, gap: b.z - b.d / 2 - (blk.z - BLOCK / 2) }
+      ].sort((a, c) => a.gap - c.gap);
+      const f = faces[0];
+      if (f.gap > 9) return;
+      const outward = f.dir;
+      const facePos = f.axis === "x" ? b.x + outward * (b.w / 2) : b.z + outward * (b.d / 2);
+      const width = Math.min(3.4, (f.axis === "x" ? b.d : b.w) - 3);
+      if (width < 2.4) return;
+      const levels = b.h > 24 ? [0.34, 0.6, 0.82] : [0.46, 0.74];
+      levels.forEach((lv, li) => {
+        const y = b.h * lv;
+        if (y < 5 || y > b.h - 2) return;
+        const px = f.axis === "x" ? facePos + outward * 0.56 : b.x;
+        const pz = f.axis === "z" ? facePos + outward * 0.56 : b.z;
+        const alongW = width, depth = 1.02;
+        if (f.axis === "x") {
+          parts.push(box(depth, 0.08, alongW, px, y, pz, metal));
+          parts.push(box(0.05, 0.06, alongW, px + outward * 0.49, y + 1.02, pz, rail));
+          parts.push(box(0.05, 0.06, alongW, px + outward * 0.49, y + 0.52, pz, rail));
+          for (let s = -1; s <= 1; s += 2) {
+            parts.push(box(0.05, 1.1, 0.05, px + outward * 0.49, y + 0.55, pz + s * alongW / 2, rail));
+            parts.push(box(depth, 0.05, 0.05, px, y + 1.02, pz + s * alongW / 2, rail));
+          }
+          if (li > 0) {
+            const lz = pz + alongW / 2 - 0.35;
+            for (let s = -1; s <= 1; s += 2) parts.push(box(0.04, 4, 0.04, px + s * 0.34, y - 2, lz, rail));
+            for (let ry = 0; ry < 7; ry++) parts.push(box(0.72, 0.035, 0.035, px, y - 0.55 - ry * 0.48, lz, rail));
+          }
+        } else {
+          parts.push(box(alongW, 0.08, depth, px, y, pz, metal));
+          parts.push(box(alongW, 0.06, 0.05, px, y + 1.02, pz + outward * 0.49, rail));
+          parts.push(box(alongW, 0.06, 0.05, px, y + 0.52, pz + outward * 0.49, rail));
+          for (let s = -1; s <= 1; s += 2) {
+            parts.push(box(0.05, 1.1, 0.05, px + s * alongW / 2, y + 0.55, pz + outward * 0.49, rail));
+            parts.push(box(0.05, 0.05, depth, px + s * alongW / 2, y + 1.02, pz, rail));
+          }
+          if (li > 0) {
+            const lx = px + alongW / 2 - 0.35;
+            for (let s = -1; s <= 1; s += 2) parts.push(box(0.04, 4, 0.04, lx, y - 2, pz + s * 0.34, rail));
+            for (let ry = 0; ry < 7; ry++) parts.push(box(0.035, 0.035, 0.72, lx, y - 0.55 - ry * 0.48, pz, rail));
+          }
+        }
+      });
+      for (let ai = 0; ai < 2; ai++) {
+        const ay = 4.8 + (b.h * 0.17 + ai * 4.7) % Math.max(3, b.h - 7);
+        const aw = (f.axis === "x" ? b.d : b.w) * 0.36;
+        const ax = f.axis === "x" ? facePos + outward * 0.22 : b.x + (ai ? aw : -aw) * 0.5;
+        const az = f.axis === "z" ? facePos + outward * 0.22 : b.z + (ai ? aw : -aw) * 0.5;
+        if (f.axis === "x") {
+          parts.push(box(0.42, 0.36, 0.56, ax, ay, az, "#8b96a1"));
+          parts.push(box(0.03, 0.24, 0.38, ax + outward * 0.22, ay, az, grille));
+        } else {
+          parts.push(box(0.56, 0.36, 0.42, ax, ay, az, "#8b96a1"));
+          parts.push(box(0.38, 0.24, 0.03, ax, ay, az + outward * 0.22, grille));
+        }
+      }
+    });
+    if (!parts.length) return;
+    const mesh = new Mesh(mergeGeometries(parts, false), new MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.38 }));
+    mesh.name = "fire-escapes";
+    mesh.castShadow = false;
+    mesh.receiveShadow = !IS_MOBILE;
+    cityGroup.add(mesh);
   }
   function buildCityLights() {
     const allSpots = [[0, 0], [84, 0], [-84, 0], [0, 84], [0, -84], [84, 84], [-84, -84], [0, 168], [0, -168], [168, 0], [-168, 0]];
@@ -23418,13 +24068,13 @@ body.mobile .mspeed{display:flex}
   };
   function buildPlayerModel() {
     const g = new Group();
-    const jacket = new MeshStandardMaterial({ color: 1716050, roughness: 0.55, metalness: 0.22, emissive: 664120, emissiveIntensity: 0.8 });
-    const jacketDark = new MeshStandardMaterial({ color: 1055277, roughness: 0.65, metalness: 0.2 });
+    const jacket = new MeshStandardMaterial({ color: 2372942, roughness: 0.8, metalness: 0.05, emissive: 463390, emissiveIntensity: 0.08 });
+    const jacketDark = new MeshStandardMaterial({ color: 461586, roughness: 0.95, metalness: 0 });
     const pants = new MeshStandardMaterial({ color: 725280, roughness: 0.88 });
     const skin = new MeshStandardMaterial({ color: 14066300, roughness: 0.82 });
     const boot2 = new MeshStandardMaterial({ color: 329741, roughness: 0.75 });
-    const trim = new MeshBasicMaterial({ color: 5764351, toneMapped: false });
-    const hot = new MeshBasicMaterial({ color: 16727962, toneMapped: false });
+    const trim = new MeshStandardMaterial({ color: 2573133, roughness: 0.72, metalness: 0.12, emissive: 0, emissiveIntensity: 0 });
+    const hot = new MeshStandardMaterial({ color: 12728944, roughness: 0.6, metalness: 0.1 });
     const pelvis = new Mesh(new BoxGeometry(0.36, 0.2, 0.26), pants);
     pelvis.position.y = 0.86;
     g.add(pelvis);
@@ -23434,16 +24084,16 @@ body.mobile .mspeed{display:flex}
     const vest = new Mesh(new BoxGeometry(0.4, 0.38, 0.3), jacketDark);
     vest.position.set(0, 1.14, 0.01);
     g.add(vest);
-    const belt = new Mesh(new BoxGeometry(0.38, 0.055, 0.27), trim);
+    const belt = new Mesh(new BoxGeometry(0.38, 0.055, 0.27), jacketDark);
     belt.position.y = 0.9;
     g.add(belt);
     const pack = new Mesh(new BoxGeometry(0.36, 0.42, 0.18), jacketDark);
     pack.position.set(0, 1.12, -0.26);
     g.add(pack);
-    const packLine = new Mesh(new BoxGeometry(0.26, 0.045, 0.02), trim);
+    const packLine = new Mesh(new BoxGeometry(0.26, 0.045, 0.02), jacketDark);
     packLine.position.set(0, 1.18, -0.36);
     g.add(packLine);
-    const packLine2 = new Mesh(new BoxGeometry(0.26, 0.045, 0.02), hot);
+    const packLine2 = new Mesh(new BoxGeometry(0.26, 0.045, 0.02), jacketDark);
     packLine2.position.set(0, 1.08, -0.36);
     g.add(packLine2);
     const neck = new Mesh(new CylinderGeometry(0.07, 0.08, 0.12, 7), skin);
@@ -23455,12 +24105,14 @@ body.mobile .mspeed{display:flex}
     const hair = new Mesh(new SphereGeometry(0.202, 12, 9, 0, TAU, 0, Math.PI * 0.52), new MeshStandardMaterial({ color: 461328, roughness: 0.9 }));
     hair.position.y = 1.64;
     g.add(hair);
-    const visor = new Mesh(new BoxGeometry(0.3, 0.075, 0.035), trim);
-    visor.position.set(0, 1.64, 0.165);
-    g.add(visor);
-    const mask = new Mesh(new BoxGeometry(0.24, 0.11, 0.045), new MeshStandardMaterial({ color: 659224, roughness: 0.6, metalness: 0.4 }));
-    mask.position.set(0, 1.53, 0.16);
-    g.add(mask);
+    for (const sx of [-1, 1]) {
+      const eye = new Mesh(new BoxGeometry(0.035, 0.028, 0.018), new MeshBasicMaterial({ color: 2299407 }));
+      eye.position.set(sx * 0.065, 1.655, 0.183);
+      g.add(eye);
+      const brow = new Mesh(new BoxGeometry(0.075, 0.014, 0.012), new MeshStandardMaterial({ color: 526346, roughness: 0.9 }));
+      brow.position.set(sx * 0.065, 1.695, 0.18);
+      g.add(brow);
+    }
     for (const sx of [-1, 1]) {
       const shoulder = new Mesh(new BoxGeometry(0.16, 0.16, 0.25), jacket);
       shoulder.position.set(sx * 0.29, 1.32, 0);
@@ -23501,13 +24153,18 @@ body.mobile .mspeed{display:flex}
     const holster = new Mesh(new BoxGeometry(0.11, 0.22, 0.16), jacketDark);
     holster.position.set(0.25, 0.73, -0.02);
     g.add(holster);
+    const contact = new Mesh(new PlaneGeometry(1.35, 1.35), new MeshBasicMaterial({ map: SHADOW, transparent: true, opacity: 0.5, depthWrite: false }));
+    contact.rotation.x = -Math.PI / 2;
+    contact.position.y = 0.012;
+    g.add(contact);
     g.position.copy(player.pos);
     scene.add(g);
     player.group = g;
   }
-  function buildPedestrian() {
+  function buildPedestrian(kind = "civilian") {
     const g = new Group();
-    const jacket = pick(["#d9c7a7", "#9fb3c8", "#c88f8f", "#8fc8a0", "#c8b48f", "#a79fc8", "#e0ddd4"]);
+    const armed = kind === "armed", brawler = kind === "brawler", vendor = kind === "vendor";
+    const jacket = vendor ? "#d8d0b8" : armed ? pick(["#3a2024", "#2f2b22", "#252a35"]) : brawler ? pick(["#5b2a2a", "#3d3a2a"]) : pick(["#d9c7a7", "#9fb3c8", "#c88f8f", "#8fc8a0", "#c8b48f", "#a79fc8", "#e0ddd4"]);
     const parts = [];
     parts.push(box(0.44, 0.7, 0.3, 0, 1.02, 0, jacket));
     parts.push(box(0.46, 0.09, 0.31, 0, 0.7, 0, "#111722"));
@@ -23519,6 +24176,13 @@ body.mobile .mspeed{display:flex}
     parts.push(box(0.11, 0.42, 0.13, 0.34, 1, 0, jacket));
     parts.push(box(0.12, 0.1, 0.14, -0.34, 0.78, 0, "#1a2230"));
     parts.push(box(0.12, 0.1, 0.14, 0.34, 0.78, 0, "#1a2230"));
+    if (vendor) parts.push(box(0.42, 0.62, 0.03, 0, 1.02, 0.165, "#6d4a2e"));
+    if (brawler) parts.push(box(0.5, 0.13, 0.3, 0, 1.29, 0, "#1b2028"));
+    if (armed) {
+      parts.push(box(0.3, 0.08, 0.025, 0, 1.5, 0.176, "#c9353f"));
+      parts.push(box(0.07, 0.11, 0.34, 0.36, 0.8, 0.1, "#080b10"));
+      parts.push(box(0.05, 0.07, 0.15, 0.36, 0.73, 0.24, "#252c38"));
+    }
     if (Math.random() < 0.55) parts.push(box(0.34, 0.38, 0.15, 0, 1.1, -0.22, "#2a3342"));
     if (Math.random() < 0.45) parts.push(box(0.46, 0.07, 0.02, 0, 1.09, -0.16, "#0d121b"));
     const skin = new Color("#d8aa84");
@@ -23533,8 +24197,11 @@ body.mobile .mspeed{display:flex}
     head.setAttribute("color", new BufferAttribute(col, 3));
     parts.push(head);
     parts.push(box(0.3, 0.1, 0.28, 0, 1.72, 0, "#0d1016"));
-    parts.push(box(0.24, 0.07, 0.02, 0, 1.53, 0.175, "#111927"));
+    parts.push(box(0.04, 0.035, 0.018, -0.062, 1.565, 0.175, "#24170f"));
+    parts.push(box(0.04, 0.035, 0.018, 0.062, 1.565, 0.175, "#24170f"));
     const mesh = new Mesh(mergeGeometries(parts, false), carBodyMat);
+    mesh.castShadow = !IS_MOBILE;
+    mesh.receiveShadow = !IS_MOBILE;
     g.add(mesh);
     const sh = new Mesh(new PlaneGeometry(0.9, 0.9), new MeshBasicMaterial({ map: SHADOW, transparent: true, opacity: 0.45, depthWrite: false }));
     sh.rotation.x = -Math.PI / 2;
@@ -23593,8 +24260,8 @@ body.mobile .mspeed{display:flex}
   var keys = {};
   var mobile = { x: 0, y: 0, active: false, gas: false, brake: false, shooting: false, lookId: null, lastX: 0, lastY: 0 };
   var camYaw = 0;
-  var camPitch = 0.32;
-  var camDist = 7.2;
+  var camPitch = 0.3;
+  var camDist = 6.2;
   var lookTimer = 0;
   var pointerLocked = false;
   var dragging = false;
@@ -23820,6 +24487,43 @@ body.mobile .mspeed{display:flex}
   function removeCar(c) {
     if (c.group.parent) c.group.parent.remove(c.group);
   }
+  function randomPedKind() {
+    const r = Math.random();
+    if (r < 0.13) return "armed";
+    if (r < 0.26) return "brawler";
+    return "civilian";
+  }
+  function pedTuning(kind) {
+    if (kind === "armed") return { hp: 110, speed: 1.5 };
+    if (kind === "brawler") return { hp: 90, speed: 1.65 };
+    return { hp: 60, speed: 1.45 };
+  }
+  function makePed(x, z, kind = randomPedKind()) {
+    const tune = pedTuning(kind);
+    const g = buildPedestrian(kind);
+    const ped = {
+      group: g,
+      kind,
+      hp: tune.hp,
+      maxHp: tune.hp,
+      pos: new Vector3(x, groundAt(x, z), z),
+      heading: rand(0, TAU),
+      speed: tune.speed,
+      flee: 0,
+      aggro: 0,
+      cool: rand(0.8, 1.8),
+      hitT: 0,
+      burst: 0,
+      down: false,
+      t: rand(0, 10),
+      baseY: groundAt(x, z),
+      color: 0
+    };
+    g.position.copy(ped.pos);
+    g.rotation.y = ped.heading;
+    peds.push(ped);
+    return ped;
+  }
   function spawnPed() {
     const b = pick(blockCenters);
     let x, z, tries = 0;
@@ -23828,23 +24532,62 @@ body.mobile .mspeed{display:flex}
       z = b.z + rand(-BLOCK * 0.44, BLOCK * 0.44);
       tries++;
     } while (insideBuilding(x, z, 0.7) && tries < 40);
-    const g = buildPedestrian();
-    const ped = { group: g, pos: new Vector3(x, groundAt(x, z), z), heading: rand(0, TAU), speed: rand(1.1, 2), flee: 0, down: false, t: rand(0, 10), baseY: groundAt(x, z), color: 0 };
-    g.position.copy(ped.pos);
-    g.rotation.y = ped.heading;
-    peds.push(ped);
+    return makePed(x, z);
   }
-  function spawnPedAt(x, z) {
+  function spawnPedAt(x, z, kind = null) {
     if (insideBuilding(x, z, 0.5)) z += 4;
-    const g = buildPedestrian();
-    const ped = { group: g, pos: new Vector3(x, groundAt(x, z), z), heading: rand(0, TAU), speed: rand(1.1, 2), flee: 0, down: false, t: rand(0, 10), baseY: groundAt(x, z), color: 0 };
-    g.position.copy(ped.pos);
-    g.rotation.y = ped.heading;
-    peds.push(ped);
+    return makePed(x, z, kind || randomPedKind());
   }
   function insideBuilding(x, z, pad = 0) {
     for (const b of solids) if (x > b.x0 - pad && x < b.x1 + pad && z > b.z0 - pad && z < b.z1 + pad) return true;
     return false;
+  }
+  function provokePeds(x, z, radius = 30) {
+    for (const p of peds) {
+      if (p.down) continue;
+      const d = dist2(p.pos.x, p.pos.z, x, z);
+      if (d > radius) continue;
+      if (p.kind === "armed") p.aggro = Math.max(p.aggro, 15);
+      else if (p.kind === "brawler" && d < radius * 0.68) p.aggro = Math.max(p.aggro, 12);
+      else p.flee = Math.max(p.flee, 6.5);
+    }
+  }
+  function pedShoot(p, d) {
+    const inCar = !!player.inCar;
+    const tx = inCar ? player.inCar.pos.x : player.pos.x;
+    const tz = inCar ? player.inCar.pos.z : player.pos.z;
+    const ty = inCar ? player.inCar.pos.y + 0.82 : player.pos.y + 1.12;
+    const ox = p.pos.x + Math.sin(p.heading) * 0.42, oz = p.pos.z + Math.cos(p.heading) * 0.42;
+    const oy = p.pos.y + 1.16;
+    const dx = tx - ox, dy = ty - oy, dz = tz - oz, len = Math.hypot(dx, dy, dz) || 1;
+    const aim = new Vector3(dx / len, dy / len, dz / len);
+    const hit = Math.random() < clamp2(0.78 - d * 0.012, 0.38, 0.8);
+    const end = hit ? new Vector3(tx, ty, tz) : new Vector3(tx, ty, tz).add(new Vector3(rand(-2.2, 2.2), rand(0.2, 2.4), rand(-2.2, 2.2)));
+    addTracer(new Vector3(ox, oy, oz), end, 16734830);
+    muzzleFlash(new Vector3(ox, oy, oz), 16738938);
+    sfx("gun");
+    if (hit) {
+      if (inCar) damageCar(player.inCar, 6 + Math.random() * 5);
+      else hurtPlayer(4.5 + Math.random() * 4.5);
+    }
+    p.burst = 0.12;
+  }
+  function damagePed(p, amount, point = null) {
+    if (!p || p.down) return false;
+    p.hp -= amount;
+    p.hitT = 0.22;
+    if (p.kind === "armed" || p.kind === "brawler") p.aggro = Math.max(p.aggro, 14);
+    else p.flee = Math.max(p.flee, 8);
+    if (point) burst(point.x, point.z, 16756896, 6);
+    if (p.hp > 0) return false;
+    p.down = true;
+    p.hp = 0;
+    p.group.rotation.z = 0;
+    burst(p.pos.x, p.pos.z, 16763296, 12);
+    if (p.kind === "armed") toast("\u51FB\u5012\u6B66\u88C5\u8DEF\u4EBA");
+    else if (p.kind === "brawler") toast("\u51FB\u5012\u8857\u5934\u62F3\u624B");
+    else toast("\u8DEF\u4EBA\u5012\u4E0B");
+    return true;
   }
   function updatePeds(dt) {
     for (const p of peds) {
@@ -23852,14 +24595,55 @@ body.mobile .mspeed{display:flex}
         p.group.rotation.z = damp(p.group.rotation.z, Math.PI / 2, 6, dt);
         continue;
       }
-      const d = dist2(p.pos.x, p.pos.z, player.pos.x, player.pos.z);
-      if (d < 8 || playerCar && dist2(p.pos.x, p.pos.z, playerCar.pos.x, playerCar.pos.z) < 7) p.flee = Math.max(p.flee, 2.2);
+      if (p.hitT > 0) p.hitT = Math.max(0, p.hitT - dt);
+      if (p.burst > 0) p.burst = Math.max(0, p.burst - dt);
+      p.cool = Math.max(0, p.cool - dt);
+      const pd = dist2(p.pos.x, p.pos.z, player.pos.x, player.pos.z);
+      if (p.aggro > 0 && (p.kind === "armed" || p.kind === "brawler") && !player.dead) {
+        p.aggro = Math.max(0, p.aggro - dt);
+        if (pd > 32) p.aggro = 0;
+        else {
+          p.flee = 0;
+          p.heading = Math.atan2(player.pos.x - p.pos.x, player.pos.z - p.pos.z);
+          if (p.kind === "armed" && pd > 10) {
+            const tx = p.pos.x + Math.sin(p.heading) * 2.6 * dt, tz = p.pos.z + Math.cos(p.heading) * 2.6 * dt;
+            if (!insideBuilding(tx, tz, 0.3)) {
+              p.pos.x = tx;
+              p.pos.z = tz;
+            }
+          } else if (p.kind === "brawler" && pd > 1.5) {
+            const tx = p.pos.x + Math.sin(p.heading) * 4.2 * dt, tz = p.pos.z + Math.cos(p.heading) * 4.2 * dt;
+            if (!insideBuilding(tx, tz, 0.3)) {
+              p.pos.x = tx;
+              p.pos.z = tz;
+            }
+          }
+          if (p.kind === "armed" && p.cool <= 0 && pd < 27 && lineOfSight({ x: p.pos.x, y: p.pos.y + 1.16, z: p.pos.z }, { x: player.pos.x, y: player.pos.y + 1.1, z: player.pos.z })) {
+            p.cool = rand(1, 1.7);
+            pedShoot(p, pd);
+          } else if (p.kind === "brawler" && p.cool <= 0 && pd < 1.9) {
+            p.cool = rand(0.9, 1.35);
+            hurtPlayer(4 + Math.random() * 3.5);
+            camShake(2.4);
+            sfx("crash");
+            burst(player.pos.x, player.pos.z, 16763296, 5);
+          }
+          p.pos.x = clamp2(p.pos.x, -285, 285);
+          p.pos.z = clamp2(p.pos.z, -285, 285);
+          p.pos.y = groundAt(p.pos.x, p.pos.z);
+          p.group.position.set(p.pos.x, p.pos.y + (p.hitT > 0 ? Math.sin(p.hitT * 80) * 0.035 : 0), p.pos.z);
+          p.group.rotation.y = p.heading;
+          p.group.rotation.z = p.hitT > 0 ? Math.sin(p.hitT * 55) * 0.06 : 0;
+          continue;
+        }
+      }
+      if (pd < 8 || playerCar && dist2(p.pos.x, p.pos.z, playerCar.pos.x, playerCar.pos.z) < 7) p.flee = Math.max(p.flee, 2.2);
       if (p.flee > 0) {
         p.flee -= dt;
         p.heading = Math.atan2(p.pos.x - player.pos.x, p.pos.z - player.pos.z) + rand(-0.25, 0.25);
         p.speed = 4.1;
       } else {
-        p.speed = 1.45;
+        p.speed = pedTuning(p.kind).speed;
         p.t -= dt;
         if (p.t <= 0) {
           p.t = rand(2, 6);
@@ -23868,7 +24652,6 @@ body.mobile .mspeed{display:flex}
       }
       const nx = p.pos.x + Math.sin(p.heading) * p.speed * dt;
       const nz = p.pos.z + Math.cos(p.heading) * p.speed * dt;
-      const tmp = new Vector3(nx, 0, nz);
       if (insideBuilding(nx, nz, 0.3)) {
         p.heading += Math.PI / 2;
       } else {
@@ -23881,9 +24664,9 @@ body.mobile .mspeed{display:flex}
       p.group.position.set(p.pos.x, p.pos.y + Math.abs(Math.sin(performance.now() * 8e-3 + p.t)) * 0.035, p.pos.z);
       p.group.rotation.y = p.heading;
       if (playerCar && Math.abs(playerCar.speed) > 4 && dist2(playerCar.pos.x, playerCar.pos.z, p.pos.x, p.pos.z) < 2.3) {
-        p.down = true;
+        damagePed(p, 200);
         crime(1);
-        burst(p.pos.x, p.pos.z, 16763296, 8);
+        p.flee = 8;
       }
     }
   }
@@ -23997,6 +24780,53 @@ body.mobile .mspeed{display:flex}
       }
     }
     updatePickupInstances(dt);
+  }
+  function nearMarketEntrance() {
+    return !player.inCar && !player.dead && dist2(player.pos.x, player.pos.z, MARKET.entrance.x, MARKET.entrance.z) < 5.2 && player.pos.x > MARKET.x + MARKET.w / 2 - 1.2;
+  }
+  function nearestVendor() {
+    if (player.inCar || player.dead) return null;
+    let best = null, bd = 4.2;
+    for (const v of marketVendors) {
+      const d = dist2(player.pos.x, player.pos.z, v.x, v.z);
+      if (d < bd) {
+        bd = d;
+        best = v;
+      }
+    }
+    return best;
+  }
+  function enterMarket() {
+    if (!nearMarketEntrance()) return false;
+    player.pos.set(MARKET.x + MARKET.w / 2 - 3.2, MARKET.floorY, MARKET.z);
+    player.heading = -Math.PI / 2;
+    player.group.position.copy(player.pos);
+    player.group.rotation.y = player.heading;
+    camTarget.copy(player.pos).add(new Vector3(0, 1.4, 0));
+    toast("\u8FDB\u5165\u591C\u5E02 \xB7 \u8D70\u5230\u644A\u4F4D\u524D\u6309 E \u8D2D\u4E70");
+    return true;
+  }
+  function buyVendor(v = nearestVendor()) {
+    if (!v) return false;
+    if (player.cash < v.price) {
+      toast("\u73B0\u91D1\u4E0D\u8DB3 \xB7 " + v.name + " \u9700\u8981 $" + v.price);
+      return false;
+    }
+    player.cash -= v.price;
+    if (v.kind === "health") {
+      player.hp = Math.min(100, player.hp + 40);
+      sfx("health");
+    } else if (v.kind === "armor") {
+      player.armor = Math.min(100, player.armor + 50);
+      sfx("armor");
+    } else {
+      player.hp = Math.min(100, player.hp + 20);
+      player.armor = Math.min(100, player.armor + 15);
+      sfx("health");
+    }
+    burst(v.x, v.z, v.kind === "armor" ? 5089023 : 4453792, 10);
+    toast("\u591C\u5E02 \xB7 " + v.name + " " + v.desc + " \xB7 -$" + v.price);
+    return true;
   }
   function nearGarage() {
     return !player.inCar && !player.dead && dist2(player.pos.x, player.pos.z, GARAGE.x, GARAGE.z) < GARAGE.r;
@@ -24282,9 +25112,8 @@ body.mobile .mspeed{display:flex}
     for (const p of peds) {
       if (p.down) continue;
       if (Math.abs(car.speed) > 4 && dist2(car.pos.x, car.pos.z, p.pos.x, p.pos.z) < 2.1) {
-        p.down = true;
+        damagePed(p, 200);
         crime(1);
-        burst(p.pos.x, p.pos.z, 16763296, 8);
       }
     }
     if (car.hp < car.maxHp * 0.35) {
@@ -24326,6 +25155,17 @@ body.mobile .mspeed{display:flex}
     camera.getWorldPosition(origin);
     camera.getWorldDirection(dir);
     return { origin, dir };
+  }
+  function lineOfSight(origin, target) {
+    const dx = target.x - origin.x, dy = target.y - origin.y, dz = target.z - origin.z;
+    const len = Math.hypot(dx, dy, dz) || 1;
+    const ux = dx / len, uy = dy / len, uz = dz / len;
+    let best = len;
+    for (const b of solids) {
+      const t = rayBox(origin.x, origin.y, origin.z, ux, uy, uz, b, best);
+      if (t >= 0 && t < best) best = t;
+    }
+    return best >= len - 0.4;
   }
   function shoot() {
     if (player.dead || player.shootCool > 0) return;
@@ -24377,6 +25217,7 @@ body.mobile .mspeed{display:flex}
     muzzleFlash(origin, 16771496);
     sfx("gun");
     camShake(2.2);
+    provokePeds(player.pos.x, player.pos.z, 30);
     if (hitTarget) {
       if (hitTarget.kind === "cop") {
         const c = hitTarget.obj;
@@ -24384,11 +25225,7 @@ body.mobile .mspeed{display:flex}
         burst(hitPoint.x, hitPoint.z, 16765286, 8);
         toast("\u51FB\u4E2D\u8B66\u5BDF");
       } else {
-        const p = hitTarget.obj;
-        p.down = true;
-        crime(1);
-        burst(hitPoint.x, hitPoint.z, 16763296, 10);
-        toast("\u76EE\u51FB\u8005\u5012\u4E0B");
+        damagePed(hitTarget.obj, 34, hitPoint);
       }
     } else if (wallT < 118) {
       burst(hitPoint.x, hitPoint.z, 10406399, 4);
@@ -24558,8 +25395,8 @@ body.mobile .mspeed{display:flex}
     missionCooldown = 3;
     $("wasted").hidden = true;
     camYaw = 0;
-    camPitch = 0.32;
-    camDist = 8.8;
+    camPitch = 0.3;
+    camDist = 6.6;
     camTarget.copy(player.pos).add(new Vector3(0, 1.45, 0));
     toast("\u4F60\u5728\u533B\u9662\u9192\u6765 \xB7 \u635F\u5931 $300");
   }
@@ -24847,6 +25684,14 @@ body.mobile .mspeed{display:flex}
     }
     const tg = $("touchGarage");
     if (tg) tg.classList.toggle("near", !garageOpen && nearGarage());
+    const mk = $("touchMarket");
+    const vendorNow = nearestVendor();
+    if (mk) {
+      const canBuy = !!vendorNow || !inCar && nearMarketEntrance();
+      mk.classList.toggle("near", canBuy);
+      const label = mk.querySelector("span");
+      if (label) label.textContent = vendorNow ? "\u4E70" : "\u8FDB\u5165";
+    }
     if (hornT > 0) hornT = Math.max(0, hornT - dt);
     const hornEl = $("horn");
     if (hornEl) hornEl.hidden = !(inCar && hornT > 0);
@@ -24860,7 +25705,13 @@ body.mobile .mspeed{display:flex}
     } else {
       const c = nearestCar(4.8);
       const d = dist2(player.pos.x, player.pos.z, MISSION_PO.x, MISSION_PO.z);
-      if (nearGarage()) {
+      if (vendorNow) {
+        prompt.hidden = false;
+        prompt.innerHTML = hasTouch ? "\u70B9\u300C\u4E70\u300D\xB7 " + vendorNow.name + " $" + vendorNow.price : "<b>E</b> \u4E70 " + vendorNow.name + " \xB7 " + vendorNow.desc + " \xB7 $" + vendorNow.price;
+      } else if (nearMarketEntrance()) {
+        prompt.hidden = false;
+        prompt.innerHTML = hasTouch ? "\u70B9\u300C\u8FDB\u5165\u300D\u901B\u591C\u5E02" : "<b>E</b> \u8FDB\u5165\u591C\u5E02 \xB7 NIGHT MARKET";
+      } else if (nearGarage()) {
         prompt.hidden = false;
         prompt.innerHTML = hasTouch ? "\u70B9\u300C\u8F66\u5E93\u300D\u9886\u53D6\u8F66\u5E93\u8F66\u8F86" : "<b>E</b> \u6253\u5F00\u8F66\u5E93 \xB7 \u6362\u8F66";
       } else if (c) {
@@ -25212,6 +26063,7 @@ body.mobile .mspeed{display:flex}
     mapPin(g, -109.5, -25.5, "NOVA", "#ff3f9a", -11, -22, "right");
     mapPin(g, 0, 231, "GATE", "#57f4ff", 11, -22);
     mapPin(g, GARAGE.x, GARAGE.z, "GARAGE", "#43f5a0", -13, 27, "right");
+    mapPin(g, MARKET.x, MARKET.z, "\u591C\u5E02", "#ffb35c", 12, 23, "right");
     const [plx, ply] = mapPoint(player.pos.x, player.pos.z);
     const heading = player.inCar ? player.inCar.heading : player.heading;
     const fx = Math.sin(heading), fy = Math.cos(heading);
@@ -25630,7 +26482,9 @@ body.mobile .mspeed{display:flex}
       else enterCar(nearestCar(4.8));
     }
     if (e.code === "KeyE") {
-      if (nearGarage()) openGarage();
+      if (nearestVendor()) buyVendor();
+      else if (nearMarketEntrance()) enterMarket();
+      else if (nearGarage()) openGarage();
       else if (!mission && missionCooldown <= 0 && dist2(player.pos.x, player.pos.z, MISSION_PO.x, MISSION_PO.z) < 7) startMission();
     }
     if (e.code === "KeyG" && player.inCar) honk();
@@ -25902,6 +26756,7 @@ body.mobile .mspeed{display:flex}
     buildStreetProps();
     buildHarborEdge();
     buildLandmarks();
+    buildMarket();
     setLoad(62, "\u6B63\u5728\u51C6\u5907\u8F66\u8F86\u2026");
     await nextFrame();
     buildPlayerModel();
@@ -25938,10 +26793,10 @@ body.mobile .mspeed{display:flex}
       } catch (e) {
       }
     }
-    toast("\u6B22\u8FCE\u6765\u5230\u9713\u8679\u6E2F \xB7 \u8D70\u8FD1\u84DD\u8272\u5149\u5708\u63A5\u4EFB\u52A1");
+    toast("\u6B22\u8FCE\u6765\u5230\u9713\u8679\u6E2F \xB7 \u84DD\u5708\u63A5\u4EFB\u52A1 \xB7 \u897F\u4FA7\u591C\u5E02\u53EF\u8FDB\u5165");
     camYaw = player.heading + Math.PI;
-    camPitch = 0.32;
-    camDist = 8.8;
+    camPitch = 0.3;
+    camDist = 6.6;
     camTarget.copy(player.pos).add(new Vector3(0, 1.45, 0));
     camera.position.set(0, 8, 16);
   }
@@ -25967,6 +26822,10 @@ body.mobile .mspeed{display:flex}
   $("garageClose").addEventListener("click", closeGarage);
   $("touchGarage").addEventListener("click", () => openGarage());
   $("touchHorn").addEventListener("click", () => honk());
+  $("touchMarket").addEventListener("click", () => {
+    if (nearestVendor()) buyVendor();
+    else enterMarket();
+  });
   $("mapClose").addEventListener("click", closeMap);
   $("radarWrap").addEventListener("click", (e) => {
     e.preventDefault();
@@ -26144,6 +27003,12 @@ body.mobile .mspeed{display:flex}
     get landmarks() {
       return landmarks;
     },
+    get market() {
+      return { ...MARKET, vendors: marketVendors.map((v) => ({ x: v.x, z: v.z, name: v.name, price: v.price })) };
+    },
+    get marketVendors() {
+      return marketVendors;
+    },
     get garage() {
       return { ...GARAGE, open: garageOpen, loaner: garageLoaner };
     },
@@ -26256,6 +27121,13 @@ body.mobile .mspeed{display:flex}
     if (playerCar) damageCar(playerCar, n);
   };
   __NH.honk = () => honk();
+  __NH.spawnPedAt = (x, z, kind) => spawnPedAt(x, z, kind);
+  __NH.damagePed = (p, n) => damagePed(p, n);
+  __NH.provokePeds = (x, z, r) => provokePeds(x, z, r);
+  __NH.nearVendor = () => nearestVendor();
+  __NH.nearMarket = () => nearMarketEntrance();
+  __NH.enterMarket = () => enterMarket();
+  __NH.buyVendor = (v) => buyVendor(v || nearestVendor());
   __NH.openGarage = (force = true) => openGarage(force);
   __NH.closeGarage = () => closeGarage();
   __NH.chooseGarageCar = (type) => chooseGarageCar(type);
