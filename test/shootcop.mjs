@@ -1,0 +1,10 @@
+import puppeteer from 'puppeteer-core';
+const browser=await puppeteer.launch({executablePath:'/usr/local/bin/chromium',headless:'new',args:['--no-sandbox','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--window-size=1440,900']});
+const page=await browser.newPage(); await page.setViewport({width:1440,height:900});
+await page.goto('file://'+process.cwd()+'/index.html',{waitUntil:'load'}); await page.waitForFunction(()=>{const b=document.getElementById('startBtn');return b&&!b.hidden;},{timeout:60000}); await page.click('#startBtn'); await new Promise(r=>setTimeout(r,400));
+await page.evaluate(()=>{const N=window.__NH; N.teleport(0,90,true); N.crime(3); N.step(4);});
+const before=await page.evaluate(()=>{const N=window.__NH; const c=N.cops[0]; N.player.inCar.heading=Math.atan2(c.pos.x-N.player.pos.x,c.pos.z-N.player.pos.z); N.player.heading=N.player.inCar.heading; return {cops:N.cops.map(c=>({x:+c.pos.x.toFixed(1),z:+c.pos.z.toFixed(1),hp:c.hp})), heading:+N.player.inCar.heading.toFixed(2)};});
+console.log('before',before);
+await page.evaluate(()=>{const N=window.__NH; N.step(.1); for(let i=0;i<10;i++){N.player.shootCool=0;N.shoot();N.step(.06);}});
+console.log('after',await page.evaluate(()=>({cops:window.__NH.cops.map(c=>({x:+c.pos.x.toFixed(1),z:+c.pos.z.toFixed(1),hp:c.hp})), wanted:window.__NH.wanted})));
+await browser.close();

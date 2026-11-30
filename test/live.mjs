@@ -1,0 +1,15 @@
+import puppeteer from 'puppeteer-core';
+const URL='https://acmagnus.github.io/neon-harbor/';
+const browser=await puppeteer.launch({executablePath:'/usr/local/bin/chromium',headless:'new',args:['--no-sandbox','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const logs=[];
+const page=await browser.newPage(); await page.setViewport({width:1440,height:900});
+page.on('pageerror',e=>logs.push('ERR '+e.message)); page.on('console',m=>{if(m.type()==='error')logs.push('CON '+m.text());});
+const resp=await page.goto(URL,{waitUntil:'domcontentloaded',timeout:120000});
+console.log('http',resp?.status());
+await page.waitForFunction(()=>{const b=document.getElementById('startBtn');return b&&!b.hidden;},{timeout:120000});
+console.log('loaded', await page.evaluate(()=>({title:document.title, size:document.documentElement.innerHTML.length, mobile:window.__NH?.mobile, three:!!window.__NH?.renderer})));
+await page.click('#startBtn'); await new Promise(r=>setTimeout(r,600));
+await page.evaluate(()=>{const N=window.__NH; N.step(1);});
+console.log('started', await page.evaluate(()=>({started:window.__NH.started, inCar:window.__NH.player.inCar, z:+window.__NH.player.pos.z.toFixed(2), fps:window.__NH.fps})), logs);
+await page.screenshot({path:'shots/live.png'});
+await browser.close();

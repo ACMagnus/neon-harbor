@@ -230,7 +230,7 @@ const facadeMats = FACADE_ACCENTS.map((accent, i) => {
   const tex = makeFacade(accent);
   return new THREE.MeshStandardMaterial({
     map: tex.map, emissiveMap: tex.emissiveMap, emissive: 0xffffff,
-    emissiveIntensity: 1.22, roughness: 0.76, metalness: 0.16, side: THREE.FrontSide
+    emissiveIntensity: IS_MOBILE ? .86 : 1.08, roughness: 0.76, metalness: 0.16, side: THREE.DoubleSide
   });
 });
 const roofMat = new THREE.MeshStandardMaterial({ color: 0x080b11, roughness: 0.88, metalness: 0.22 });
@@ -667,6 +667,15 @@ function makeSkyline() {
   }
   const mesh = new THREE.Mesh(makeGeo(buf), new THREE.MeshBasicMaterial({ color: 0x070b14, fog: true, side: THREE.DoubleSide }));
   cityGroup.add(mesh);
+  const sp2 = [], sc2 = [];
+  for (let i = 0; i < (IS_MOBILE ? 260 : 520); i++) {
+    const a = Math.random() * TAU, r = srr(335, 475), y = srr(4, 105);
+    sp2.push(Math.cos(a) * r, y, Math.sin(a) * r);
+    const c = new THREE.Color(['#57f4ff','#ffd166','#ff3f9a','#8fa6ff'][i % 4]);
+    sc2.push(c.r, c.g, c.b);
+  }
+  const sg2 = new THREE.BufferGeometry(); sg2.setAttribute('position', new THREE.Float32BufferAttribute(sp2, 3)); sg2.setAttribute('color', new THREE.Float32BufferAttribute(sc2, 3));
+  cityGroup.add(new THREE.Points(sg2, new THREE.PointsMaterial({ map: GLOW, size: 1.8, vertexColors: true, transparent: true, opacity: .6, blending: THREE.AdditiveBlending, depthWrite: false, fog: true })));
   // sky dome
   const sky = new THREE.Mesh(new THREE.SphereGeometry(650, 24, 12), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: { top: { value: new THREE.Color(0x010208) }, bot: { value: new THREE.Color(0x0b1730) } },
@@ -724,6 +733,112 @@ function buildPark() {
   });
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
   cityGroup.add(new THREE.Points(pg, new THREE.PointsMaterial({ map: GLOW, color: 0x7fe8ff, size: 5, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false })));
+}
+
+
+/* ---------------- harbor edge / city boundary ---------------- */
+function buildHarborEdge() {
+  const parts = [];
+  const containerColors = ['#6e2430','#1d5540','#1d456e','#6e5420','#3a2a58','#563030','#244a5c'];
+  const rows = IS_MOBILE ? 2 : 3;
+  for (let r = 0; r < rows; r++) for (let i = 0; i < (IS_MOBILE ? 8 : 15); i++) {
+    const x = -225 + i * 32 + rand(-4, 4);
+    const z = 312 + r * 13 + rand(-2, 2);
+    const w = rand(19, 27), h = rand(5.5, 10), d = rand(9, 12);
+    if (Math.abs(x) < 42) continue;
+    const col = containerColors[(i + r) % containerColors.length];
+    parts.push(box(w, h, d, x, h / 2 + .16, z, col));
+    parts.push(box(w * 1.002, .28, d * 1.002, x, h + .08, z, '#0a111b'));
+    if (i % 3 === 0) parts.push(box(w, .10, .08, x, h * .62, z - d / 2 - .03, '#ffb35c'));
+  }
+  // gantry cranes
+  for (const x of [-170, -55, 60, 175]) {
+    for (const sx of [-1, 1]) {
+      parts.push(box(.55, 30, .55, x + sx * 7, 15, 332, '#202b3a'));
+      parts.push(box(.35, .35, 46, x + sx * 7, 29.6, 316, '#202b3a'));
+    }
+    parts.push(box(15, .5, .5, x, 30, 332, '#202b3a'));
+    parts.push(box(.5, .5, 52, x, 30, 316, '#202b3a'));
+    parts.push(box(4.2, 2.0, 3.0, x, 27.6, 310, '#b8482a'));
+    parts.push(box(.55, 1.0, .55, x, 31.0, 306, '#b8482a'));
+  }
+  if (parts.length) cityGroup.add(new THREE.Mesh(mergeGeometries(parts, false), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .66, metalness: .38 })));
+
+  // quay deck under the containers
+  const nearQuay = new THREE.Mesh(new THREE.BoxGeometry(520, .30, 14), new THREE.MeshStandardMaterial({ color: 0x0c1420, roughness: .78, metalness: .22 }));
+  nearQuay.position.set(0, .02, 259); cityGroup.add(nearQuay);
+  const farQuay = new THREE.Mesh(new THREE.BoxGeometry(520, .30, 64), new THREE.MeshStandardMaterial({ color: 0x0c1420, roughness: .78, metalness: .22 }));
+  farQuay.position.set(0, .02, 335); cityGroup.add(farQuay);
+  // dark harbor water beyond the south quay
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(1200, 560), new THREE.MeshStandardMaterial({ color: 0x03111f, emissive: 0x041b2c, emissiveIntensity: .9, roughness: .20, metalness: .66 }));
+  water.rotation.x = -Math.PI / 2; water.position.set(0, .03, 545); cityGroup.add(water);
+  const moonPath = new THREE.Mesh(new THREE.PlaneGeometry(22, 150), new THREE.MeshBasicMaterial({ color: 0x78dcff, transparent: true, opacity: .055, blending: THREE.AdditiveBlending, depthWrite: false }));
+  moonPath.rotation.x = -Math.PI / 2; moonPath.position.set(0, .05, 345); cityGroup.add(moonPath);
+  // dock light reflections
+  const glints = [];
+  for (let i = 0; i < (IS_MOBILE ? 18 : 34); i++) {
+    const w = rand(1.2, 5.5), z = rand(262, 340), x = rand(-250, 250);
+    const c = new THREE.Color(['#57f4ff', '#ffb35c', '#ff3f9a'][i % 3]);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, rand(8, 26)), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: rand(.05, .16), blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, .06, z); cityGroup.add(m);
+  }
+  // quay rail
+  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(.16, 1.35, .16), new THREE.MeshStandardMaterial({ color: 0x2d394a, metalness: .65, roughness: .45 }), 86);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1,1,1), pv = new THREE.Vector3();
+  for (let i = 0; i < 86; i++) { pv.set(-252 + i * 6, .78, 257.2); m4.compose(pv, q, sc); posts.setMatrixAt(i, m4); }
+  posts.instanceMatrix.needsUpdate = true; cityGroup.add(posts);
+  cityGroup.add(new THREE.Mesh(new THREE.BoxGeometry(510, .10, .10), new THREE.MeshStandardMaterial({ color: 0x2d394a, metalness: .7, roughness: .35 })).translateX(0).translateY(1.18).translateZ(257.2));
+  cityGroup.add(new THREE.Mesh(new THREE.BoxGeometry(510, .08, .08), new THREE.MeshStandardMaterial({ color: 0x2d394a, metalness: .7, roughness: .35 })).translateX(0).translateY(.78).translateZ(257.2));
+
+  const edgeNeon = new THREE.Mesh(new THREE.BoxGeometry(510, .08, .08), new THREE.MeshBasicMaterial({ color: 0xffb35c, toneMapped: false }));
+  edgeNeon.position.set(0, 1.32, 257.2); cityGroup.add(edgeNeon);
+  const farNeon = new THREE.Mesh(new THREE.BoxGeometry(510, .08, .08), new THREE.MeshBasicMaterial({ color: 0x57f4ff, toneMapped: false }));
+  farNeon.position.set(0, 1.25, 303.2); cityGroup.add(farNeon);
+  // neon SOUTH DOCK sign on the quay
+  const signTex = signTexture('SOUTH DOCK', '#57f4ff', false);
+  const signMat = new THREE.MeshBasicMaterial({ map: signTex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(28, 5), signMat);
+  sign.position.set(0, 13.5, 360); sign.rotation.y = Math.PI; cityGroup.add(sign);
+  const signGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0x57f4ff, transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false }));
+  signGlow.position.set(0, 13.5, 360.5); signGlow.scale.set(40, 13, 1); cityGroup.add(signGlow);
+
+  // quay lamps
+  const lp = [];
+  for (let i = 0; i < 14; i++) lp.push(-238 + i * 36, 5.4, 260);
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
+  cityGroup.add(new THREE.Points(lg, new THREE.PointsMaterial({ map: GLOW, color: 0xffc37a, size: 5.5, transparent: true, opacity: .62, blending: THREE.AdditiveBlending, depthWrite: false })));
+  for (let i = 0; i < (IS_MOBILE ? 2 : 5); i++) {
+    const pl = new THREE.PointLight(0xffb36a, IS_MOBILE ? 14 : 32, 42, 2);
+    pl.position.set(-190 + i * 95, 6, 259); scene.add(pl);
+  }
+
+  const cp = [], cc = [];
+  for (let i = 0; i < 30; i++) {
+    const x = -238 + i * 16, y = 2.4 + (i % 4) * 1.6;
+    cp.push(x, y, 308.5);
+    const c = new THREE.Color(['#ffb35c','#57f4ff','#ff5b6e'][i % 3]); cc.push(c.r, c.g, c.b);
+  }
+  for (const x of [-170, -55, 60, 175]) { cp.push(x, 31.2, 306); cc.push(1, .12, .08); }
+  const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
+  cityGroup.add(new THREE.Points(cg, new THREE.PointsMaterial({ map: GLOW, size: 3.2, vertexColors: true, transparent: true, opacity: .78, blending: THREE.AdditiveBlending, depthWrite: false })));
+  for (const x of (IS_MOBILE ? [0] : [-160, 0, 160])) {
+    const pl = new THREE.PointLight(0xffc07a, IS_MOBILE ? 16 : 38, 70, 2);
+    pl.position.set(x, 9, 328); scene.add(pl);
+  }
+  // hard city boundary on north / east / west: low seawall + neon line
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x0a111d, roughness: .82, metalness: .22 });
+  const wallGeoLong = new THREE.BoxGeometry(520, 5, 1.4), wallGeoShort = new THREE.BoxGeometry(1.4, 5, 520);
+  const north = new THREE.Mesh(wallGeoLong, wallMat); north.position.set(0, 2.5, -257); cityGroup.add(north);
+  const east = new THREE.Mesh(wallGeoShort, wallMat); east.position.set(257, 2.5, 0); cityGroup.add(east);
+  const west = new THREE.Mesh(wallGeoShort, wallMat); west.position.set(-257, 2.5, 0); cityGroup.add(west);
+  const neonMat = new THREE.MeshBasicMaterial({ color: 0x57f4ff, toneMapped: false });
+  for (const [w, h, x, z] of [[520, .12, 0, -256.2], [.12, 520, 256.2, 0], [.12, 520, -256.2, 0]]) {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(w, .12, h), neonMat); strip.position.set(x, 4.9, z); cityGroup.add(strip);
+  }
+  solids.push({ x0: -260, x1: 260, z0: -259, z1: -255, y0: 0, y1: 5, building: true });
+  solids.push({ x0: 255, x1: 259, z0: -260, z1: 260, y0: 0, y1: 5, building: true });
+  solids.push({ x0: -259, x1: -255, z0: -260, z1: 260, y0: 0, y1: 5, building: true });
+  solids.push({ x0: -255, x1: 255, z0: 256.4, z1: 258.2, y0: 0, y1: 1.4, building: true });
 }
 
 function buildStreetlights() {
@@ -1013,15 +1128,24 @@ function buildPedestrian() {
   const jacket = pick(['#d9c7a7', '#9fb3c8', '#c88f8f', '#8fc8a0', '#c8b48f', '#a79fc8', '#e0ddd4']);
   const parts = [];
   parts.push(box(.44, .7, .3, 0, 1.02, 0, jacket));
+  parts.push(box(.46, .09, .31, 0, .70, 0, '#111722'));
   parts.push(box(.17, .55, .19, -.13, .36, 0, '#141824'));
   parts.push(box(.17, .55, .19, .13, .36, 0, '#141824'));
+  parts.push(box(.19, .08, .20, -.13, .09, .02, '#080b10'));
+  parts.push(box(.19, .08, .20, .13, .09, .02, '#080b10'));
   parts.push(box(.11, .42, .13, -.34, 1.0, 0, jacket));
   parts.push(box(.11, .42, .13, .34, 1.0, 0, jacket));
+  parts.push(box(.12, .10, .14, -.34, .78, 0, '#1a2230'));
+  parts.push(box(.12, .10, .14, .34, .78, 0, '#1a2230'));
+  if (Math.random() < .55) parts.push(box(.34, .38, .15, 0, 1.10, -.22, '#2a3342'));
+  if (Math.random() < .45) parts.push(box(.46, .07, .02, 0, 1.09, -.16, '#0d121b'));
   const skin = new THREE.Color('#d8aa84');
   const head = new THREE.SphereGeometry(.185, 9, 7); head.translate(0, 1.55, 0);
   const n = head.attributes.position.count, col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { col[i * 3] = skin.r; col[i * 3 + 1] = skin.g; col[i * 3 + 2] = skin.b; }
   head.setAttribute('color', new THREE.BufferAttribute(col, 3)); parts.push(head);
+  parts.push(box(.30, .10, .28, 0, 1.72, 0, '#0d1016'));
+  parts.push(box(.24, .07, .02, 0, 1.53, .175, '#111927'));
   const mesh = new THREE.Mesh(mergeGeometries(parts, false), carBodyMat);
   g.add(mesh);
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9), new THREE.MeshBasicMaterial({ map: SHADOW, transparent: true, opacity: .45, depthWrite: false }));
@@ -2146,7 +2270,7 @@ async function boot() {
   setLoad(24, '正在生成街区…'); await nextFrame();
   buildBuildings();
   setLoad(48, '正在点亮霓虹…'); await nextFrame();
-  buildStreetlights(); buildPark(); buildCityLights(); buildStreetProps();
+  buildStreetlights(); buildPark(); buildCityLights(); buildStreetProps(); buildHarborEdge();
   setLoad(62, '正在准备车辆…'); await nextFrame();
   buildPlayerModel(); buildCars(); buildPeds(); initPickups(); createBeacon();
   setLoad(82, '正在校准镜头…'); await nextFrame();
@@ -2224,6 +2348,7 @@ window.__NH = {
   get playerCar() { return playerCar; },
   get wanted() { return wanted; },
   get mission() { return mission; },
+  get missionCar() { return missionCar; },
   get cops() { return cops; },
   get traffic() { return traffic; },
   get parked() { return parked; },
@@ -2231,6 +2356,8 @@ window.__NH = {
   get started() { return gameStarted; },
   get paused() { return paused; },
   get pickups() { return pickupData; },
+  get solids() { return solids; },
+  get buildings() { return buildings; },
   get keys() { return keys; },
   get mobile() { return mobile; }
 };
@@ -2250,12 +2377,16 @@ __NH.step = (seconds) => {
   if (composer) composer.render(); else renderer.render(scene, camera);
 };
 __NH.autoStep = (v) => { manualMode = !!v; };
+__NH.look = (yaw, pitch = .32, dist = 11.6) => { camYaw = yaw; camPitch = pitch; camDist = dist; lookTimer = 0; };
 __NH.crime = (n) => crime(n);
 __NH.shoot = () => shoot();
 __NH.startMission = () => startMission();
 __NH.hurt = (n) => hurtPlayer(n);
 __NH.respawn = () => respawn();
 __NH.spawnCop = () => spawnCopCar();
+__NH.setMissionsDone = (n) => { missionsDone = Math.max(0, n | 0); missionCooldown = 0; };
+__NH.enterMissionCar = () => { if (missionCar) { enterCar(missionCar); camYaw = missionCar.heading + Math.PI; } };
+__NH.setWanted = (n) => { wanted = clamp(n | 0, 0, 5); heat = 0; };
 __NH.teleport = (x, z, inCar = false) => {
   if (inCar) {
     if (!player.inCar) enterCar(nearestCar(50));

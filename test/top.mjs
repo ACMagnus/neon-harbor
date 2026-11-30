@@ -1,0 +1,11 @@
+import puppeteer from 'puppeteer-core';
+const browser=await puppeteer.launch({executablePath:'/usr/local/bin/chromium',headless:'new',args:['--no-sandbox','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--window-size=1440,900']});
+const page=await browser.newPage(); await page.setViewport({width:1440,height:900});
+await page.goto('file://'+process.cwd()+'/index.html',{waitUntil:'load'}); await page.waitForFunction(()=>{const b=document.getElementById('startBtn');return b&&!b.hidden;},{timeout:60000}); await page.click('#startBtn'); await new Promise(r=>setTimeout(r,400));
+await page.evaluate(()=>{const N=window.__NH; N.autoStep(false); N.camera.position.set(0,95,310); N.camera.lookAt(0,0,190); N.renderer.render(N.scene,N.camera);});
+await page.screenshot({path:'shots/top-south.png'});
+await page.evaluate(()=>{const N=window.__NH; N.camera.position.set(0,40,260); N.camera.lookAt(0,6,220); N.renderer.render(N.scene,N.camera);});
+await page.screenshot({path:'shots/top-south2.png'});
+await page.evaluate(()=>{const N=window.__NH; N.camera.position.set(0,40,150); N.camera.lookAt(0,6,210); N.renderer.render(N.scene,N.camera);});
+await page.screenshot({path:'shots/top-northface.png'});
+await browser.close();

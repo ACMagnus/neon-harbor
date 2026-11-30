@@ -25,9 +25,10 @@ GitHub Pages：https://acmagnus.github.io/neon-harbor/
 ## 已实现
 
 - 7×7 路网、36 个街区、中央公园、程序化楼体与发光窗、店招、路灯、霓虹、远景天际线。
+- 南港码头：集装箱堆场、龙门吊、SOUTH DOCK 发光牌、水面反光、码头灯与防撞栏杆；北/东/西三面防浪墙收边。
 - 第三人称角色、跑步、驾驶、抢车、车辆碰撞、车灯、交通车与行人。
 - 通缉 1–5 星、警车追击/撞击/开枪、死亡扣 $300、医院重生。
-- 4 类循环任务：限时送达、找回被盗车、甩掉警察、城市计时赛。
+- 4 类循环任务：限时送达、找回被盗车、甩掉警察、城市计时赛；全部有端到端自动测试。
 - 现金 / 生命 / 护甲拾取，雷达、速度表、任务提示、WASTED 界面。
 - WebAudio 引擎、警笛、枪声、碰撞、拾取音效骨架。
 - 单文件构建，无外部图片/模型/字体依赖。
@@ -47,6 +48,8 @@ node test/check.mjs
 node test/step.mjs
 node test/mission.mjs
 node test/police.mjs
+node test/allmissions.mjs
+node test/shootcop.mjs
 ```
 
 ## 技术

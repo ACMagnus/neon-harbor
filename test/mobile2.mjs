@@ -1,0 +1,16 @@
+import puppeteer from 'puppeteer-core';
+const browser=await puppeteer.launch({executablePath:'/usr/local/bin/chromium',headless:'new',args:['--no-sandbox','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const page=await browser.newPage();
+await page.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+const logs=[]; page.on('pageerror',e=>logs.push('ERR '+e.message));
+await page.goto('file://'+process.cwd()+'/index.html',{waitUntil:'load'}); await page.waitForFunction(()=>{const b=document.getElementById('startBtn');return b&&!b.hidden;},{timeout:60000}); await page.tap('#startBtn'); await new Promise(r=>setTimeout(r,500));
+await page.evaluate(()=>{const N=window.__NH; N.teleport(4,37,false); N.step(.2);});
+const enter=await page.$('[data-touch="enter"]'); await enter.tap(); await new Promise(r=>setTimeout(r,500)); await page.evaluate(()=>window.__NH.step(.2));
+const info=await page.evaluate(()=>{const N=window.__NH; const r=(id)=>{const e=document.getElementById(id); if(!e)return null;const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height].map(Math.round)}; return {driving:document.body.classList.contains('driving'), inCar:!!N.player.inCar, bodyClass:document.body.className, enterText:document.querySelector('[data-touch="enter"] span')?.textContent, gas:r('gasBtn'), brake:r('brakeBtn'), radar:r('radar'), stick:document.querySelector('.stick')?.getBoundingClientRect().toJSON(), weapon:getComputedStyle(document.getElementById('weapon')).display, speedo:getComputedStyle(document.getElementById('speedo')).display};});
+console.log(JSON.stringify(info,null,1)); console.log(logs);
+await page.screenshot({path:'shots/mobile-car.png'});
+await page.setViewport({width:844,height:390,deviceScaleFactor:2,isMobile:true,hasTouch:true}); await new Promise(r=>setTimeout(r,600)); await page.evaluate(()=>window.__NH.step(.2));
+const land=await page.evaluate(()=>{const r=(id)=>{const e=document.getElementById(id); if(!e)return null;const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height].map(Math.round)};return {weapon:getComputedStyle(document.getElementById('weapon')).display, speedo:getComputedStyle(document.getElementById('speedo')).display, radar:r('radar'), stick:document.querySelector('.stick')?.getBoundingClientRect().toJSON(), gas:r('gasBtn'), brake:r('brakeBtn')};});
+console.log('landscape',JSON.stringify(land,null,1));
+await page.screenshot({path:'shots/mobile-car-land.png'});
+await browser.close();

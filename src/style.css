@@ -42,13 +42,13 @@ button{font-family:inherit}
 #radar{width:100%;height:100%;border-radius:50%;background:#050912;border:1px solid rgba(87,244,255,.4);box-shadow:0 0 0 4px rgba(5,10,18,.7),0 0 28px rgba(40,180,255,.2)}
 .radar-ring{position:absolute;inset:-6px;border-radius:50%;border:1px dashed rgba(87,244,255,.18);pointer-events:none}
 .district{position:absolute;left:50%;bottom:-19px;transform:translateX(-50%);white-space:nowrap;font:700 9px/1 ui-monospace,monospace;letter-spacing:.2em;color:#b9d8ee;text-shadow:0 1px 4px #000}
-.speedo{position:absolute;right:24px;bottom:24px;width:142px;height:64px;border:1px solid rgba(87,244,255,.22);border-radius:10px;background:linear-gradient(180deg,rgba(10,18,30,.82),rgba(5,9,16,.72));box-shadow:0 0 26px rgba(0,0,0,.45);backdrop-filter:blur(6px)}
+.speedo{position:absolute;right:24px;bottom:24px;width:142px;height:64px;border:1px solid rgba(87,244,255,.22);border-radius:10px;background:linear-gradient(180deg,rgba(10,18,30,.82),rgba(5,9,16,.72));box-shadow:0 0 26px rgba(0,0,0,.45)}
 .speed-num{position:absolute;left:14px;top:8px}
 .speed-num b{display:inline-block;font:900 34px/1 ui-monospace,monospace;color:#fff;text-shadow:0 0 16px rgba(87,244,255,.4);min-width:62px}
 .speed-num span{font:700 8px/1 ui-monospace,monospace;letter-spacing:.18em;color:var(--cyan);margin-left:4px}
 .gear{position:absolute;right:12px;bottom:10px;font:900 18px/1 ui-monospace,monospace;color:var(--amber);text-shadow:0 0 10px rgba(255,209,102,.35)}
-.weapon{position:absolute;right:28px;bottom:202px;display:flex;align-items:center;gap:9px;padding:8px 12px;background:var(--panel);border:1px solid rgba(255,255,255,.08);border-radius:2px}
-.w-icon{width:26px;height:14px;border-radius:1px;background:linear-gradient(90deg,#8fa6bb,#dcecff 45%,#63758a);box-shadow:0 0 10px rgba(160,210,255,.28)}
+.weapon{position:absolute;right:28px;bottom:202px;display:flex;align-items:center;gap:9px;padding:7px 10px;background:var(--panel);border:1px solid rgba(255,255,255,.08);border-radius:2px}
+.w-icon{display:none}
 .w-info{display:flex;flex-direction:column;gap:2px;text-align:right}
 .w-info b{font:800 10px/1 ui-monospace,monospace;letter-spacing:.1em;color:#dfeaf8}
 .w-info span{font:700 12px/1 ui-monospace,monospace;color:var(--amber)}
@@ -86,6 +86,7 @@ button{font-family:inherit}
 .tbtn:active{transform:scale(.94);background:rgba(30,120,150,.5)}
 body:not(.driving) .tbtn.big{display:none}
 body:not(.mobile) #touch{display:none!important}
+body.mobile .weapon,body.mobile .help-mini,body.mobile .speedo{display:none!important}
 
 #loading{position:absolute;inset:0;z-index:50;background:#04060b;overflow:hidden}
 .load-bg{position:absolute;inset:-20%;background:
@@ -144,7 +145,7 @@ body:not(.mobile) #touch{display:none!important}
   .load-foot span:last-child{display:none}
 }
 @media (max-height:560px){
-  .radar-wrap{width:104px;height:104px;bottom:14px}
+  .radar-wrap{width:104px;height:104px;left:14px;bottom:calc(138px + env(safe-area-inset-bottom))}
   .speedo{width:100px;height:100px;bottom:14px}
   .speed-num{top:38px}.speed-num b{font-size:24px}
   .stick{width:104px;height:104px}.stick i{left:29px;top:29px;width:46px;height:46px}

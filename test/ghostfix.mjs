@@ -1,0 +1,11 @@
+import puppeteer from 'puppeteer-core';
+const browser=await puppeteer.launch({executablePath:'/usr/local/bin/chromium',headless:'new',args:['--no-sandbox','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--window-size=1440,900']});
+const page=await browser.newPage(); await page.setViewport({width:1440,height:900});
+await page.goto('file://'+process.cwd()+'/index.html',{waitUntil:'load'}); await page.waitForFunction(()=>{const b=document.getElementById('startBtn');return b&&!b.hidden;},{timeout:60000}); await page.click('#startBtn'); await new Promise(r=>setTimeout(r,500));
+await page.screenshot({path:'shots/gf-base.png'});
+await page.evaluate(()=>{document.getElementById('speedo').remove();});
+await page.screenshot({path:'shots/gf-remove.png'});
+await page.evaluate(()=>{const h=document.getElementById('hud'); h.style.display='none'; void h.offsetWidth; h.style.display='block';});
+await new Promise(r=>setTimeout(r,500));
+await page.screenshot({path:'shots/gf-toggle.png'});
+await browser.close();
