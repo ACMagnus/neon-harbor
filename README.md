@@ -54,6 +54,7 @@ node test/shootcop.mjs
 node test/escape.mjs
 node test/wanted.mjs
 node test/mobile4.mjs
+node test/mobile5.mjs
 ```
 
 ## 技术

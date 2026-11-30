@@ -1180,6 +1180,7 @@ let missionCar = null;
 const keys = {};
 const mobile = { x: 0, y: 0, active: false, gas: false, brake: false, shooting: false, lookId: null, lastX: 0, lastY: 0 };
 let camYaw = 0, camPitch = 0.32, camDist = 7.2, lookTimer = 0, pointerLocked = false, dragging = false;
+let shotCount = 0;
 let audio = null;
 
 /* ---------------- collision ---------------- */
@@ -1666,7 +1667,7 @@ function lineOfSight(origin, target) {
 }
 function shoot() {
   if (player.dead || player.shootCool > 0) return;
-  player.shootCool = .15;
+  player.shootCool = .15; shotCount++;
   let origin, dir;
   if (playerCar) {
     origin = new THREE.Vector3(playerCar.pos.x + Math.sin(playerCar.heading) * 2.3, 1.0, playerCar.pos.z + Math.cos(playerCar.heading) * 2.3);
@@ -2283,16 +2284,22 @@ if (hasTouch) {
   // look drag anywhere on the canvas (right side preferred)
   let lookId = null, lx = 0, ly = 0;
   canvas.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'touch') return;
+    if (!gameStarted || paused || e.pointerType !== 'touch') return;
     if (e.clientX < innerWidth * .33) return;
-    lookId = e.pointerId; lx = e.clientX; ly = e.clientY;
+    e.preventDefault();
+    lookId = e.pointerId; mobile.lookId = e.pointerId; lx = e.clientX; ly = e.clientY;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
   });
   canvas.addEventListener('pointermove', (e) => {
     if (e.pointerId !== lookId) return;
     const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
     camYaw -= dx * .005; camPitch = clamp(camPitch + dy * .0035, .08, .95); lookTimer = 0;
   });
-  const endLook = (e) => { if (e.pointerId === lookId) lookId = null; };
+  const endLook = (e) => {
+    if (e.pointerId !== lookId) return;
+    lookId = null; mobile.lookId = null;
+    try { canvas.releasePointerCapture(e.pointerId); } catch (err) { }
+  };
   canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointercancel', endLook);
 }
 document.querySelectorAll('[data-touch="enter"] span').forEach(el => el.textContent = '上车');
@@ -2449,7 +2456,10 @@ window.__NH = {
   get solids() { return solids; },
   get buildings() { return buildings; },
   get keys() { return keys; },
-  get mobile() { return mobile; }
+  get mobile() { return mobile; },
+  get camYaw() { return camYaw; },
+  get camPitch() { return camPitch; },
+  get shotCount() { return shotCount; }
 };
 __NH.step = (seconds) => {
   manualMode = true; gameStarted = true;
