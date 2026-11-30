@@ -1,9 +1,23 @@
 # STATUS
 
-更新时间：2026-12-01 05:30（Asia/Shanghai）
-当前阶段：H10 全屏地图 / 连续开发批次
+更新时间：2026-12-01 06:30（Asia/Shanghai）
+当前阶段：H11 音频分轨与声音设置 / 连续开发批次
 
 ## 已完成
+
+### H11 最新批次（06:00–06:20）
+
+- 音频改成三轨：`master` 主音量 → `engineBus`（引擎/滑胎）/ `sfxBus`（警笛、枪声、碰撞、拾取），默认主音量 78 对应 masterGain **0.2808**，引擎/音效轨默认 100。
+- 引擎实时变化：怠速频率 48Hz；跑车 1 秒加速到 **19.00 m/s** 后 `engineGain 0.0516`、`engineFreq 114.2Hz`；滑胎只在手刹且车速 >7m/s 时出声。
+- 警笛按最近警车距离衰减：9.1m 时 `sirenGain 0.0478`，151.7m 时 **0.00344（下降约 93%）**；警笛仍在 880/620Hz 间交替。
+- 音效分层：枪声=噪声爆音+低频冲击；碰撞=低频噪声+金属下坠；现金=双音；生命/护甲拾取改为不同音高，不再和现金共用同一条音。
+- 新增声音设置面板：右上角 ♪ / O 打开，主音量、引擎、音效三轨滑杆；M 静音；设置写入 `localStorage`（键 `neonHarborAudioV1`），新页面能读回。
+- 设置面板打开时冻结世界（与地图/车库一致），关闭后恢复；桌面 1280×900 卡片 **440×271**，手机 390×844 卡片 **354×246**，均在视口内。主/引擎/音效三轨实测 40/60 时对应 bus gain **0.4 / 0.6**。
+- 新增 `test/audio.mjs`：WebAudio `running`、默认 masterGain 0.2808、19m/s 引擎增益/音高、M 静音与恢复、设置打开世界冻结（速度 19→19）、滑杆 30→masterGain 0.108、引擎/音效轨 40/60→0.4/0.6、面板静音、持久化、警笛近远衰减、手机入口与面板布局全部通过，`errors []`。
+- 回归全通过：`check`、`step`、`mission`、`police`、`wanted`、`escape`、`shootcop`、`mobile4`、`map`、`garage`、`garage-mobile`、`vehicles`、`taxi`、`allmissions`、`economy`、`landmarks`、`perf`、`desktop`、`mobile5`。
+- 构建 **1,145,557 bytes（1118.7 KiB，JS 1084.1 KiB）**；PC zip **216,127 bytes**，README-PC 已补 O 声音设置和音频说明。
+- 新增截图 `shots/audio-settings.png`（桌面 1280×800）、`shots/audio-settings-mobile.png`（手机 390×844），已目视检查滑杆、按钮和留白。
+
 
 ### H10 最新批次（05:00–05:30）
 
@@ -99,25 +113,24 @@
 
 ## 正在做
 
-- H10 全屏地图已完成并纳入测试；下一批进入 H11 音频层与设置面板。
-- H11 音频：把现有引擎/警笛/枪声/碰撞/拾取骨架补成随速度、距离和事件变化的层次，并补音量/静音设置入口。
-- H5 手机性能：真实 GPU 帧率仍未测，继续用 draw call/三角形预算兜底。
+- H11 音频分轨与声音设置已完成；代码等待提交/部署。
+- H12 转向视觉近景：处理用户提到的手机“猎奇”观感，优先检查第三人称近景遮挡、角色材质/补光、镜头距离与 NOVA 塔顶可读性。
 
 ## 阻塞 / 风险
 
+- 音频实际听感无法在 headless 下验收；已用 WebAudio 参数、增益曲线和声道状态代替，真机仍需用户试听。
 - 手机真实 GPU 帧率未测；headless SwiftShader 约 0.8fps，不代表真机。
-- 音频在 headless 下无法验收，喇叭/引擎/警笛只能验证状态和 WebAudio 分支，不能验证实际听感。
-- 地图和车库面板打开时世界暂停，这是为避免看菜单被击杀的临时设计；后续可改成安全区并保持世界运行。
-- 尚无存档/设置持久化。
+- 设置已本地持久化，但游戏进度（现金/任务/位置）尚未存档。
+- 地图/车库/声音设置打开时冻结世界是临时设计；后续可能改成安全区。
+- 声音设置使用 localStorage，换浏览器/清缓存会丢失。
 
 ## 下一小时
 
-- H11：补引擎音高/音量随车速变化、警笛距离衰减、枪声/碰撞/拾取分层，并新增音量/静音设置面板。
-- 地图回归：线上 1440×900 与 390×844 各跑一次 Tab/雷达打开、任务标记、Esc 关闭。
-- 视觉：检查 GARAGE 招牌与地图在雨雾/远景下的可读性，必要时加局部补光。
+- H12 视觉近景：复查手机竖屏出生点与驾驶近景，处理角色/道具遮挡和“猎奇”观感；给 NOVA 塔顶一个可读的街道视角或夜间补光。
+- 继续保留 `test/audio.mjs` 与地图/车库/核心循环回归，防止音频设置影响暂停和世界更新。
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （代码 commit `6e8b664`，Pages built，HTTP 200；主文件 1,133,233 bytes）
-- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,133,233 bytes）
-- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （213,534 bytes）
+- https://acmagnus.github.io/neon-harbor/ （H10 代码 commit `6e8b664`，H11 待部署；主文件 1,145,557 bytes）
+- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,145,557 bytes）
+- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （216,127 bytes）
