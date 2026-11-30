@@ -1,0 +1,13 @@
+import puppeteer from 'puppeteer-core';
+const browser=await puppeteer.launch({executablePath:'/usr/local/bin/chromium',headless:'new',args:['--no-sandbox','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--window-size=1440,900']});
+const page=await browser.newPage(); await page.setViewport({width:1440,height:900});
+const logs=[]; page.on('pageerror',e=>logs.push('ERR '+e.message)); page.on('console',m=>{if(m.type()==='error')logs.push('CON '+m.text());});
+await page.goto('file://'+process.cwd()+'/index.html',{waitUntil:'load'}); await new Promise(r=>setTimeout(r,1500)); await page.click('#startBtn'); await new Promise(r=>setTimeout(r,800));
+await page.evaluate(()=>{const N=window.__NH; const c=N.parked[0]; N.player.pos.set(c.pos.x-2.2,.28,c.pos.z); N.player.group.position.copy(N.player.pos);});
+await page.keyboard.press('KeyF'); await new Promise(r=>setTimeout(r,700));
+await page.keyboard.down('KeyW'); await new Promise(r=>setTimeout(r,3200)); await page.keyboard.up('KeyW');
+await new Promise(r=>setTimeout(r,600));
+const st=await page.evaluate(()=>{const N=window.__NH; return {inCar:!!N.player.inCar, player:{x:+N.player.pos.x.toFixed(1),z:+N.player.pos.z.toFixed(1)}, speed:+((N.playerCar?.speed)||0).toFixed(1), mission:N.mission?{type:N.mission.type,name:N.mission.name,timer:+N.mission.timer.toFixed(1),marker:N.mission.marker?{x:+N.mission.marker.x.toFixed(1),z:+N.mission.marker.z.toFixed(1)}:null}:null, missionHidden:document.getElementById('mission').hidden, missionText:document.getElementById('missionTitle').textContent, timer:document.getElementById('missionTimer').textContent, cash:document.getElementById('cashText').textContent, wanted:N.wanted, speedShown:document.getElementById('speedNum').textContent, gear:document.getElementById('gear').textContent};});
+console.log(JSON.stringify(st,null,2)); console.log(logs);
+await page.screenshot({path:'shots/mission.png'});
+await browser.close();

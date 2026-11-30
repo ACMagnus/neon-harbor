@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#080b14">
+<title>霓虹港 NEON HARBOR · 开放世界沙盒</title>
+<meta name="description" content="一个用 Three.js 写的开放世界犯罪沙盒：霓虹都市、偷车、追捕、任务与自由探索。">
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="scene"></canvas>
+  <div id="grade"></div>
+  <div id="vignette"></div>
+
+  <div id="hud" hidden>
+    <div class="hud-left">
+      <div class="bars">
+        <div class="bar hp"><i id="hpFill"></i><span id="hpText">100</span></div>
+        <div class="bar ar"><i id="arFill"></i><span id="arText">0</span></div>
+      </div>
+      <div class="clock" id="clock">20:41</div>
+    </div>
+
+    <div class="hud-right">
+      <div class="cash"><span class="sigil">$</span><b id="cashText">0</b></div>
+      <div class="stars" id="stars"></div>
+    </div>
+
+    <div class="mission" id="mission" hidden>
+      <div class="mission-kicker" id="missionKicker">任务</div>
+      <div class="mission-title" id="missionTitle"></div>
+      <div class="mission-sub" id="missionSub"></div>
+      <div class="mission-timer" id="missionTimer"></div>
+    </div>
+
+    <div class="radar-wrap">
+      <canvas id="radar" width="360" height="360"></canvas>
+      <div class="radar-ring"></div>
+      <div class="district" id="district">中区 · DOWNTOWN</div>
+    </div>
+
+    <div class="speedo" id="speedo" hidden>
+      <div class="speed-num"><b id="speedNum">0</b><span>KM/H</span></div>
+      <div class="gear" id="gear">P</div>
+    </div>
+
+    <div class="weapon" id="weapon" hidden>
+      <div class="w-icon"></div>
+      <div class="w-info"><b>9mm</b><span id="ammoText">∞</span></div>
+    </div>
+
+    <div id="crosshair" hidden><i></i><i></i><i></i><i></i></div>
+    <div id="prompt" class="prompt" hidden></div>
+    <div id="toast"></div>
+
+    <div class="help-mini" id="helpMini">
+      <b>WASD</b> 移动 / 驾驶　<b>F</b> 上下车　<b>Shift</b> 冲刺 / 手刹　<b>空格</b> 跳 / 手刹　<b>鼠标</b> 视角　<b>左键</b> 开枪　<b>E</b> 互动　<b>M</b> 静音　<b>H</b> 帮助
+    </div>
+
+    <div class="help-panel" id="helpPanel" hidden>
+      <div class="help-inner">
+        <h2>操作说明</h2>
+        <div class="help-grid">
+          <div><b>W A S D</b><span>走路 / 驾驶</span></div>
+          <div><b>鼠标拖动</b><span>转动视角</span></div>
+          <div><b>滚轮</b><span>拉近拉远</span></div>
+          <div><b>F</b><span>上车 / 下车</span></div>
+          <div><b>Shift</b><span>冲刺 / 手刹漂移</span></div>
+          <div><b>空格</b><span>跳跃 / 手刹</span></div>
+          <div><b>左键</b><span>开枪（会招警）</span></div>
+          <div><b>E</b><span>互动 / 接任务</span></div>
+          <div><b>R</b><span>翻正车辆</span></div>
+          <div><b>M</b><span>静音</span></div>
+          <div><b>H</b><span>打开 / 关闭帮助</span></div>
+          <div><b>Esc</b><span>暂停</span></div>
+        </div>
+        <p class="help-tip">提示：街上任何一辆车都能抢。撞人、开枪都会提升通缉星级；甩掉警车后星级会慢慢消退。</p>
+        <button class="btn" id="helpClose" type="button">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="touch" hidden>
+    <div class="stick" id="stick"><i id="stickKnob"></i></div>
+    <div class="tbtns">
+      <button class="tbtn" data-touch="enter" type="button"><b>F</b><span>上下车</span></button>
+      <button class="tbtn" data-touch="shoot" type="button"><b>◎</b><span>开枪</span></button>
+      <button class="tbtn big" data-touch="gas" type="button"><b>▲</b><span>油门</span></button>
+      <button class="tbtn big" data-touch="brake" type="button"><b>▼</b><span>刹车</span></button>
+    </div>
+  </div>
+
+  <div id="loading">
+    <div class="load-bg"></div>
+    <div class="load-scan"></div>
+    <div class="load-inner">
+      <div class="brand">
+        <span class="brand-top">NEON</span>
+        <span class="brand-main">HARBOR</span>
+        <span class="brand-cn">霓 虹 港</span>
+      </div>
+      <p class="tagline">一座不睡的城市，一套不属于你的规则。</p>
+      <div class="load-bar"><i id="loadFill"></i></div>
+      <div class="load-status" id="loadStatus">正在生成城市…</div>
+      <button id="startBtn" class="start" type="button" hidden>进入霓虹港</button>
+      <div class="load-foot">
+        <span>Three.js · 单文件 · GitHub Pages</span>
+        <span id="loadHint">建议使用桌面浏览器，耳机体验更佳</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="pause" hidden>
+    <div class="pause-card">
+      <h2>已暂停</h2>
+      <p>城市还在等你。</p>
+      <button class="btn" id="resumeBtn" type="button">继续</button>
+      <button class="btn ghost" id="pauseHelp" type="button">操作说明</button>
+    </div>
+  </div>
+
+  <div id="wasted" hidden>
+    <div class="wasted-inner">
+      <h1 id="wastedTitle">被 送 医</h1>
+      <p id="wastedSub">医疗费 $200</p>
+      <button class="btn" id="respawnBtn" type="button">重新站起来</button>
+    </div>
+  </div>
+</div>
+
+<script>/*__JS__*/</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+import puppeteer from 'puppeteer-core';
+const browser=await puppeteer.launch({executablePath:'/usr/local/bin/chromium',headless:'new',args:['--no-sandbox','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--window-size=1440,900']});
+const page=await browser.newPage(); await page.setViewport({width:1440,height:900});
+await page.goto('file://'+process.cwd()+'/index.html',{waitUntil:'load'}); await new Promise(r=>setTimeout(r,1500)); await page.click('#startBtn'); await new Promise(r=>setTimeout(r,1500));
+await page.evaluate(()=>{ document.getElementById('hud').style.display='none'; document.getElementById('touch').style.display='none'; });
+await new Promise(r=>setTimeout(r,700));
+await page.screenshot({path:'shots/no-hud.png'});
+await page.evaluate(()=>{ document.body.innerHTML='<div style="position:fixed;inset:0;background:red;color:white;font-size:80px">BODY REPLACED</div>'; });
+await new Promise(r=>setTimeout(r,700));
+await page.screenshot({path:'shots/body-replaced.png'});
+await browser.close();

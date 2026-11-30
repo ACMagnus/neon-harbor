@@ -1,0 +1,11 @@
+import puppeteer from 'puppeteer-core';
+const browser=await puppeteer.launch({executablePath:'/usr/local/bin/chromium',headless:'new',args:['--no-sandbox','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--window-size=1440,900']});
+const page=await browser.newPage(); await page.setViewport({width:1440,height:900});
+page.on('pageerror',e=>console.log('ERR',e.message)); page.on('console',m=>{if(m.type()==='error')console.log('CON',m.text());});
+await page.goto('file://'+process.cwd()+'/index.html',{waitUntil:'load'}); await new Promise(r=>setTimeout(r,1500)); await page.click('#startBtn'); await new Promise(r=>setTimeout(r,1000));
+const st=await page.evaluate(()=>{const N=window.__NH; const car=N.parked[0]; N.player.pos.set(car.pos.x-2.5,.28,car.pos.z); N.player.group.position.copy(N.player.pos); return {car:{x:car.pos.x,z:car.pos.z,type:car.type},player:{x:N.player.pos.x,z:N.player.pos.z}};});
+console.log(st);
+await page.keyboard.press('KeyF'); await new Promise(r=>setTimeout(r,1500));
+console.log(await page.evaluate(()=>({inCar:!!window.__NH.player.inCar, speedo:document.getElementById('speedo').hidden, speed:document.getElementById('speedNum').textContent, gear:document.getElementById('gear').textContent, body:document.body.className})));
+await page.screenshot({path:'shots/car-close.png'});
+await browser.close();

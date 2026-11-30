@@ -1,0 +1,62 @@
+# 霓虹港 NEON HARBOR · 3D
+
+一个用 Three.js 程序化生成的第三人称开放城市沙盒。不是 GTA 官方产品，也不使用任何 GTA 资产；这是对“夜间海港城市 + 抢车 + 通缉 + 任务”的低多边形原创致敬版。
+
+## 在线玩
+
+GitHub Pages：https://acmagnus.github.io/neon-harbor/
+
+桌面 Chrome / Edge 直接打开即可；手机浏览器支持触控操作。
+
+## 操作
+
+| 操作 | 键鼠 | 手机 |
+|---|---|---|
+| 移动 / 驾驶 | WASD | 左摇杆 |
+| 视角 | 按住鼠标拖动 | 右半屏拖动 |
+| 冲刺 | Shift | — |
+| 上车 / 下车 | F | 上车按钮 |
+| 手刹 / 漂移 | Space | 刹车按钮 |
+| 射击 | 鼠标左键 | 射击按钮 |
+| 油门 / 刹车 | W / S | 油门 / 刹车按钮 |
+| 暂停 / 帮助 | Esc / H | 右上角暂停 |
+| 静音 | M | 设置内 |
+
+## 已实现
+
+- 7×7 路网、36 个街区、中央公园、程序化楼体与发光窗、店招、路灯、霓虹、远景天际线。
+- 第三人称角色、跑步、驾驶、抢车、车辆碰撞、车灯、交通车与行人。
+- 通缉 1–5 星、警车追击/撞击/开枪、死亡扣 $300、医院重生。
+- 4 类循环任务：限时送达、找回被盗车、甩掉警察、城市计时赛。
+- 现金 / 生命 / 护甲拾取，雷达、速度表、任务提示、WASTED 界面。
+- WebAudio 引擎、警笛、枪声、碰撞、拾取音效骨架。
+- 单文件构建，无外部图片/模型/字体依赖。
+
+## 开发
+
+```bash
+npm install
+node build.mjs        # 生成 index.html 与 dist/index.html
+node build.mjs --min  # 压缩版
+```
+
+测试依赖本机 Chromium：
+
+```bash
+node test/check.mjs
+node test/step.mjs
+node test/mission.mjs
+node test/police.mjs
+```
+
+## 技术
+
+- Three.js 0.160.0
+- esbuild 打包为单个 HTML
+- 所有几何、材质、贴图、音效运行时生成
+- 桌面开启 Bloom，移动端关闭 Bloom 并降低交通/行人/点光数量
+
+## 说明
+
+- `shots/` 与 `node_modules/` 不进入仓库。
+- 这是 24 小时 vertical slice，优先保证“能打开、能开车、能被追、能做任务、手机能玩”，不以 3A 级内容量为目标。
