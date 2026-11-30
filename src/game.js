@@ -97,6 +97,13 @@ scene.add(headlight.target);
   headlightPool = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: GLOW, color: 0xffcf9a, transparent: true, opacity: .05, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   headlightPool.visible = false; scene.add(headlightPool);
 }
+// one reusable brake/reverse glow that travels with whichever car the player is driving
+const brakeGlowMat = new THREE.MeshBasicMaterial({ map: GLOW, color: 0xff243f, transparent: true, opacity: .28, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+const brakeGlow = new THREE.Mesh(mergeGeometries([
+  new THREE.PlaneGeometry(.46, .20).translate(-.35, .66, 0),
+  new THREE.PlaneGeometry(.46, .20).translate(.35, .66, 0)
+], false), brakeGlowMat);
+brakeGlow.visible = false; brakeGlow.renderOrder = 4; scene.add(brakeGlow);
 
 /* ---------------- helpers ---------------- */
 function canvasTexture(canvas, srgb = true) {
@@ -263,7 +270,7 @@ function makeGeo(b) {
 /* ---------------- ground / roads / sidewalks ---------------- */
 const cityGroup = new THREE.Group();
 scene.add(cityGroup);
-const landmarks = { arch: null, nova: null };
+const landmarks = { arch: null, nova: null, garage: null };
 
 function buildGround() {
   const g = new THREE.Mesh(new THREE.PlaneGeometry(1500, 1500), new THREE.MeshStandardMaterial({ color: 0x04060b, roughness: 0.96, metalness: 0.04 }));
@@ -1251,6 +1258,9 @@ let mission = null, missionCooldown = 0, missionsDone = 0, missionStreak = 0;
 const MISSION_FAIL_FEE = 120, CHAIN_STEP = .1, CHAIN_CAP = .5;
 let gameStarted = false, paused = false, manualMode = false;
 const MISSION_PO = new THREE.Vector3(0, .28, 60);
+const GARAGE = { x: -11.6, z: 23.4, spawnX: -6.2, spawnZ: 23.4, r: 5.2 };
+let garageOpen = false, garageLoaner = null;
+let hornT = 0, hornCount = 0;
 let beacon = null, beaconRing = null, beaconBeam = null;
 let headlightOn = false;
 let headlightPool = null;
@@ -1303,12 +1313,14 @@ function resolveCar(pos, car) {
 function updateTraffic(dt) {
   for (const car of traffic) {
     if (!car.isTraffic || car === playerCar) continue;
+    if (car.yieldT > 0) car.yieldT = Math.max(0, car.yieldT - dt);
     const dx = car.target.x - car.pos.x, dz = car.target.z - car.pos.z;
     const d = Math.hypot(dx, dz);
     const want = Math.atan2(dx, dz);
     car.heading = angleDamp(car.heading, want, 4.8, dt);
     const da = Math.abs(angleWrap(want - car.heading));
     let sp = car.baseSpeed * (da > .8 ? .48 : da > .35 ? .72 : 1);
+    if (car.yieldT > 0) sp = Math.min(sp, 1.4);
     const toPlayer = player.pos;
     const pdx = toPlayer.x - car.pos.x, pdz = toPlayer.z - car.pos.z;
     const pd = Math.hypot(pdx, pdz);
@@ -1589,6 +1601,57 @@ function updatePickups(dt) {
 }
 
 /* ---------------- player / car control ---------------- */
+function nearGarage() {
+  return !player.inCar && !player.dead && dist2(player.pos.x, player.pos.z, GARAGE.x, GARAGE.z) < GARAGE.r;
+}
+function clearDriveInput() {
+  for (const k in keys) keys[k] = false;
+  mobile.gas = false; mobile.brake = false; mobile.shooting = false;
+}
+function openGarage(force = false) {
+  if (garageOpen || player.dead) return false;
+  if (!force && !nearGarage()) return false;
+  if (player.inCar) {
+    if (!force) return false;
+    exitCar(true);
+  }
+  garageOpen = true; $('garage').hidden = false; $('prompt').hidden = true;
+  document.body.classList.add('garage-open');
+  const tg = $('touchGarage'); if (tg) tg.classList.remove('near');
+  clearDriveInput();
+  if (document.pointerLockElement) document.exitPointerLock && document.exitPointerLock();
+  return true;
+}
+function closeGarage() {
+  if (!garageOpen) return;
+  garageOpen = false; $('garage').hidden = true; clearDriveInput();
+  document.body.classList.remove('garage-open');
+}
+function removeGarageLoaner() {
+  const c = garageLoaner;
+  if (!c || c === player.inCar) return;
+  removeFrom(parked, c); removeFrom(traffic, c); removeFrom(cops, c);
+  removeCar(c); c.destroyed = true; garageLoaner = null;
+}
+function chooseGarageCar(type) {
+  if (!garageOpen) return false;
+  const vs = VEHICLE_STATS[type]; if (!vs) return false;
+  closeGarage();
+  removeGarageLoaner();
+  const car = spawnParkedCar(GARAGE.spawnX, GARAGE.spawnZ, 0, type);
+  car.isGarage = true; garageLoaner = car;
+  enterCar(car);
+  return true;
+}
+function honk() {
+  if (!player.inCar) return false;
+  hornCount++; hornT = .55; sfx('horn');
+  const car = player.inCar;
+  for (const c of traffic) {
+    if (dist2(car.pos.x, car.pos.z, c.pos.x, c.pos.z) < 24) c.yieldT = Math.max(c.yieldT || 0, 1.1);
+  }
+  return true;
+}
 function nearestCar(maxD = 4.8) {
   let best = null, bd = maxD;
   for (const arr of [parked, traffic, cops]) for (const c of arr) {
@@ -1607,15 +1670,19 @@ function enterCar(car) {
   else if (!parked.includes(car)) {
     if (traffic.includes(car)) removeFrom(traffic, car);
     if (!parked.includes(car)) parked.push(car);
-    if (wanted === 0) crime(1);
+    if (wanted === 0 && !car.isGarage) crime(1);
   }
   car.speed = Math.max(car.speed, 0);
   player.pos.copy(car.pos); player.heading = car.heading;
   camYaw = car.heading + Math.PI; lookTimer = 0;
   headlight.intensity = 0; headlightOn = true;
+  if (brakeGlow.parent) brakeGlow.parent.remove(brakeGlow);
+  car.group.add(brakeGlow); brakeGlow.visible = true;
+  brakeGlow.position.set(0, 0, -car.l * .54); brakeGlow.scale.set(car.w / 1.95, 1, 1);
+  brakeGlowMat.color.setHex(0xff243f); brakeGlowMat.opacity = .28;
   setEnterLabel(true); document.body.classList.add('driving');
   const vs = car.stats || VEHICLE_STATS.sedan;
-  toast(car.isCop ? '抢了一辆警车 · 通缉 +2' : '抢到 ' + vs.name + ' · 极速 ' + Math.round(vs.maxSpeed * 3.6) + ' km/h');
+  toast(car.isCop ? '抢了一辆警车 · 通缉 +2' : (car.isGarage ? '车库车辆 ' : '抢到 ') + vs.name + ' · 极速 ' + Math.round(vs.maxSpeed * 3.6) + ' km/h');
   sfx('door');
 }
 function exitCar(force = false) {
@@ -1631,6 +1698,7 @@ function exitCar(force = false) {
   car.isPlayer = false; car.isParked = true; car.speed = 0; car.isTraffic = false;
   if (!parked.includes(car)) parked.push(car);
   player.inCar = null; headlight.intensity = 0; headlightOn = false; if (headlightPool) headlightPool.visible = false;
+  if (brakeGlow.parent) brakeGlow.parent.remove(brakeGlow); brakeGlow.visible = false;
   setEnterLabel(false); document.body.classList.remove('driving');
   camYaw = car.heading + Math.PI; lookTimer = 0;
   sfx('door');
@@ -1760,6 +1828,13 @@ function updatePlayerCar(dt) {
     headlightPool.visible = true;
     headlightPool.position.set(car.pos.x + Math.sin(car.heading) * 14, groundAt(car.pos.x + Math.sin(car.heading) * 14, car.pos.z + Math.cos(car.heading) * 14) + .05, car.pos.z + Math.cos(car.heading) * 14);
     headlightPool.rotation.y = car.heading; headlightPool.rotation.x = 0;
+  }
+  // rear lamps: white reversing, bright red while braking/handbraking, dim red otherwise
+  const braking = brake > 0 || handbrake;
+  if (brakeGlow.visible) {
+    if (car.speed < -.5) { brakeGlowMat.color.setHex(0xfff3cf); brakeGlowMat.opacity = .95; }
+    else if (braking) { brakeGlowMat.color.setHex(0xff243f); brakeGlowMat.opacity = .95; }
+    else { brakeGlowMat.color.setHex(0xff243f); brakeGlowMat.opacity = .26; }
   }
   // engine audio
   if (audio) {
@@ -1948,6 +2023,7 @@ function respawn() {
   player.pos.set(PARK.x, .28, PARK.z + 4); player.heading = Math.PI;
   player.group.visible = true; player.group.position.copy(player.pos);
   player.inCar = null; playerCar = null; headlight.intensity = 0; if (headlightPool) headlightPool.visible = false;
+  if (brakeGlow.parent) brakeGlow.parent.remove(brakeGlow); brakeGlow.visible = false;
   wanted = 0; heat = 0; heatGrace = 0;
   for (const c of cops) removeCar(c); cops.length = 0;
   mission = null; missionCar = null; missionCooldown = 3;
@@ -2189,14 +2265,24 @@ function updateHUD(dt) {
       $('vhpFill').style.width = (clamp(c.hp / c.maxHp, 0, 1) * 100).toFixed(1) + '%';
     }
   }
+  const tg = $('touchGarage');
+  if (tg) tg.classList.toggle('near', !garageOpen && nearGarage());
+  if (hornT > 0) hornT = Math.max(0, hornT - dt);
+  const hornEl = $('horn');
+  if (hornEl) hornEl.hidden = !(inCar && hornT > 0);
   // prompt
   const prompt = $('prompt');
-  if (player.dead) { prompt.hidden = true; }
+  if (garageOpen) { prompt.hidden = true; }
+  else if (player.dead) { prompt.hidden = true; }
   else if (inCar) { prompt.hidden = true; }
   else {
     const c = nearestCar(4.8);
     const d = dist2(player.pos.x, player.pos.z, MISSION_PO.x, MISSION_PO.z);
-    if (c) {
+    if (nearGarage()) {
+      prompt.hidden = false;
+      prompt.innerHTML = hasTouch ? '点「车库」领取车库车辆' : '<b>E</b> 打开车库 · 换车';
+    }
+    else if (c) {
       const vs = c.stats || VEHICLE_STATS.sedan;
       prompt.hidden = false;
       prompt.innerHTML = hasTouch ? '点「上下车」抢 ' + vs.name : '<b>F</b> 抢 ' + vs.name + ' · 极速 ' + Math.round(vs.maxSpeed * 3.6) + ' km/h';
@@ -2338,6 +2424,16 @@ function sfx(name) {
       o.frequency.setValueAtTime(880, ctx.currentTime); o.frequency.linearRampToValueAtTime(1320, ctx.currentTime + .12);
       g.gain.setValueAtTime(.14, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .2);
       o.connect(g); g.connect(master); o.start(); o.stop(ctx.currentTime + .21);
+    } else if (name === 'horn') {
+      const t0 = ctx.currentTime;
+      for (const [freq, vol] of [[392, .07], [494, .055]]) {
+        const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(vol, t0 + .012);
+        g.gain.setValueAtTime(vol, t0 + .20);
+        g.gain.exponentialRampToValueAtTime(.0001, t0 + .30);
+        o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + .31);
+      }
     } else if (name === 'door') {
       const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle';
       o.frequency.setValueAtTime(180, ctx.currentTime); o.frequency.linearRampToValueAtTime(90, ctx.currentTime + .09);
@@ -2360,7 +2456,7 @@ function updateAudio(dt) {
 
 /* ---------------- input ---------------- */
 function togglePause() {
-  if (!gameStarted || player.dead) return;
+  if (garageOpen || !gameStarted || player.dead) return;
   paused = !paused;
   $('pause').hidden = !paused;
   if (paused) document.exitPointerLock && document.exitPointerLock();
@@ -2374,10 +2470,20 @@ document.addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
+  if (garageOpen) {
+    if (e.code === 'Escape' || e.code === 'KeyG') closeGarage();
+    else if (e.code === 'Digit1') chooseGarageCar('sedan');
+    else if (e.code === 'Digit2') chooseGarageCar('sports');
+    else if (e.code === 'Digit3') chooseGarageCar('van');
+    else if (e.code === 'Digit4') chooseGarageCar('taxi');
+    return;
+  }
   if (e.code === 'KeyF') { if (player.inCar) exitCar(); else enterCar(nearestCar(4.8)); }
   if (e.code === 'KeyE') {
-    if (!mission && missionCooldown <= 0 && dist2(player.pos.x, player.pos.z, MISSION_PO.x, MISSION_PO.z) < 7) startMission();
+    if (nearGarage()) openGarage();
+    else if (!mission && missionCooldown <= 0 && dist2(player.pos.x, player.pos.z, MISSION_PO.x, MISSION_PO.z) < 7) startMission();
   }
+  if (e.code === 'KeyG' && player.inCar) honk();
   if (e.code === 'Escape') { if (!$('helpPanel').hidden) $('helpPanel').hidden = true; else togglePause(); }
   if (e.code === 'KeyH') toggleHelp();
   if (e.code === 'KeyM') { if (audio) { audio.muted = !audio.muted; audio.master.gain.value = audio.muted ? 0 : .28; toast(audio.muted ? '已静音' : '声音开启'); } }
@@ -2492,7 +2598,39 @@ function onResize() {
 window.addEventListener('resize', onResize);
 
 /* ---------------- mission hub + city assembly ---------------- */
+function buildGarage() {
+  const y = groundAt(GARAGE.x, GARAGE.z);
+  // painted motor-pool bay on the west sidewalk
+  const pad = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 7.2), new THREE.MeshBasicMaterial({ color: 0x071820, transparent: true, opacity: .88, toneMapped: false }));
+  pad.rotation.x = -Math.PI / 2; pad.position.set(GARAGE.x, y + .025, GARAGE.z); pad.name = 'garage-pad'; cityGroup.add(pad);
+  const trimParts = [];
+  for (const sx of [-1, 1]) trimParts.push(box(.06, .035, 7.2, GARAGE.x + sx * 2.6, y + .05, GARAGE.z, '#43f5a0'));
+  for (const sz of [-1, 1]) trimParts.push(box(5.2, .035, .06, GARAGE.x, y + .05, GARAGE.z + sz * 3.6, '#43f5a0'));
+  trimParts.push(box(2.6, .03, .12, GARAGE.x, y + .06, GARAGE.z - 2.15, '#57f4ff'));
+  trimParts.push(box(2.6, .03, .12, GARAGE.x, y + .06, GARAGE.z + 2.15, '#57f4ff'));
+  const trim = new THREE.Mesh(mergeGeometries(trimParts, false), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+  trim.name = 'garage-trim'; cityGroup.add(trim);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.55, 1.72, 28), new THREE.MeshBasicMaterial({ color: 0x43f5a0, transparent: true, opacity: .62, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(GARAGE.x, y + .04, GARAGE.z); ring.name = 'garage-ring'; cityGroup.add(ring);
+  // sign gantry facing the road
+  const posts = [];
+  for (const sz of [-1, 1]) posts.push(box(.14, 3.3, .14, -13.28, y + 1.65, GARAGE.z + sz * 2.15, '#1c3442'));
+  posts.push(box(.18, .14, 4.7, -13.28, y + 3.28, GARAGE.z, '#1c3442'));
+  const postMesh = new THREE.Mesh(mergeGeometries(posts, false), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .45 }));
+  postMesh.name = 'garage-posts'; cityGroup.add(postMesh);
+  const tex = signTexture('GARAGE', '#43f5a0', false);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.24), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+  sign.position.set(-13.19, y + 3.28, GARAGE.z); sign.rotation.y = Math.PI / 2; sign.name = 'garage-sign'; cityGroup.add(sign);
+  const subTex = signTexture('换车点', '#57f4ff', false);
+  const sub = new THREE.Mesh(new THREE.PlaneGeometry(2.1, .6), new THREE.MeshBasicMaterial({ map: subTex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+  sub.position.set(-13.18, y + 2.42, GARAGE.z); sub.rotation.y = Math.PI / 2; sub.name = 'garage-sub-sign'; cityGroup.add(sub);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0x43f5a0, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glow.position.set(-12.9, y + 3.3, GARAGE.z); glow.scale.set(7, 4, 1); cityGroup.add(glow);
+  landmarks.garage = { x: GARAGE.x, z: GARAGE.z, sign: 'GARAGE', spawnX: GARAGE.spawnX, spawnZ: GARAGE.spawnZ };
+}
+
 function buildCars() {
+  buildGarage();
   // parked near spawn
   spawnParkedCar(4, 38, 0, 'sports', '#57f4ff');
   spawnParkedCar(-4, 52, Math.PI, 'sedan', '#d8a23a');
@@ -2555,6 +2693,10 @@ $('resumeBtn').addEventListener('click', togglePause);
 $('pauseHelp').addEventListener('click', () => { $('pause').hidden = true; paused = false; if (audio) audio.ctx.resume(); toggleHelp(); });
 $('helpClose').addEventListener('click', () => { $('helpPanel').hidden = true; if (gameStarted && !IS_MOBILE) { try { canvas.requestPointerLock && canvas.requestPointerLock(); } catch (e) { } } });
 $('respawnBtn').addEventListener('click', respawn);
+document.querySelectorAll('[data-car]').forEach(btn => btn.addEventListener('click', () => chooseGarageCar(btn.dataset.car)));
+$('garageClose').addEventListener('click', closeGarage);
+$('touchGarage').addEventListener('click', () => openGarage());
+$('touchHorn').addEventListener('click', () => honk());
 
 /* main loop */
 let last = 0;
@@ -2565,7 +2707,7 @@ function setPixelRatio(pr) {
   if (composer) composer.setPixelRatio(pixelRatio);
 }
 function updatePerformance(rawDt) {
-  if (!gameStarted || paused || player.dead || manualMode) return;
+  if (!gameStarted || paused || garageOpen || player.dead || manualMode) return;
   perfAccum += Math.min(.5, Math.max(.001, rawDt)); perfFrames++;
   if (perfAccum < 2) return;
   fps = perfFrames / perfAccum; fpsAvg = fpsAvg * .65 + fps * .35;
@@ -2580,7 +2722,7 @@ function loop(ts) {
   if (gameStarted) {
     if (!manualMode) {
       gameTime += dt;
-      if (!paused && !player.dead) {
+      if (!paused && !garageOpen && !player.dead) {
       if (player.inCar) { playerCar = player.inCar; updatePlayerCar(dt); }
       else { playerCar = null; updatePlayerOnFoot(dt); }
       if (mobile.shooting) shoot();
@@ -2641,6 +2783,11 @@ window.__NH = {
   get missionStreak() { return missionStreak; },
   get taxiPed() { return taxiPed; },
   get landmarks() { return landmarks; },
+  get garage() { return { ...GARAGE, open: garageOpen, loaner: garageLoaner }; },
+  get garageOpen() { return garageOpen; },
+  get hornCount() { return hornCount; },
+  get brakeLightColor() { return '#' + brakeGlowMat.color.getHexString(); },
+  get brakeLightOpacity() { return brakeGlowMat.opacity; },
   get vehicleStats() { return VEHICLE_STATS; }
 };
 __NH.completeMission = () => completeMission();
@@ -2651,7 +2798,7 @@ __NH.step = (seconds) => {
   while (t > 0.0001) {
     const dt = Math.min(.033, t); t -= dt;
     gameTime += dt;
-    if (!paused && !player.dead) {
+    if (!paused && !garageOpen && !player.dead) {
       if (player.inCar) { playerCar = player.inCar; updatePlayerCar(dt); } else { playerCar = null; updatePlayerOnFoot(dt); }
       if (mobile.shooting) shoot();
       updateTraffic(dt); updatePolice(dt); updatePeds(dt); updateBulletsAndPickups(dt); updateMission(dt); updateAudio(dt);
@@ -2674,6 +2821,10 @@ __NH.spawnVehicle = (type, x = 10, z = 10, heading = 0) => spawnParkedCar(x, z, 
 __NH.enterNearest = () => enterCar(nearestCar(6));
 __NH.exitCar = () => exitCar(true);
 __NH.smashCar = (n = 999) => { if (playerCar) damageCar(playerCar, n); };
+__NH.honk = () => honk();
+__NH.openGarage = (force = true) => openGarage(force);
+__NH.closeGarage = () => closeGarage();
+__NH.chooseGarageCar = (type) => chooseGarageCar(type);
 __NH.setWanted = (n) => { wanted = clamp(n | 0, 0, 5); heat = 0; heatGrace = n ? ESCAPE_GRACE : 0; };
 __NH.teleport = (x, z, inCar = false) => {
   if (inCar) {

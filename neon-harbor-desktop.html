@@ -47,6 +47,8 @@ button{font-family:inherit}
 .vhp span{white-space:nowrap}
 .vhp i{display:block;width:76px;height:4px;background:rgba(255,255,255,.13);border:1px solid rgba(87,244,255,.18);overflow:hidden}
 .vhp b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#43f5a0,#ffd166);box-shadow:0 0 8px rgba(67,245,160,.35);transition:width .18s linear}
+.horn{position:absolute;right:12px;top:8px;font:900 15px/1 ui-monospace,monospace;color:var(--cyan);text-shadow:0 0 12px rgba(87,244,255,.8);animation:hornpulse .18s ease-out infinite alternate}
+@keyframes hornpulse{from{opacity:.55;transform:scale(.9)}to{opacity:1;transform:scale(1.12)}}
 .escape{position:relative;width:220px;height:18px;border:1px solid rgba(255,77,109,.35);background:rgba(28,4,10,.5);overflow:hidden;border-radius:2px}
 .escape i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(255,77,109,.25),rgba(255,77,109,.8));transition:width .18s linear}
 .escape span{position:relative;display:block;padding:4px 7px;font:700 9px/10px ui-monospace,monospace;letter-spacing:.16em;color:#ffd6df}
@@ -91,6 +93,25 @@ button{font-family:inherit}
 .btn{pointer-events:auto;cursor:pointer;border:1px solid rgba(87,244,255,.55);background:linear-gradient(180deg,rgba(37,208,238,.2),rgba(10,50,80,.18));color:#e8fdff;padding:12px 28px;font:700 13px/1 system-ui;letter-spacing:.16em;border-radius:2px;transition:.16s}
 .btn:hover{background:rgba(50,220,255,.24);box-shadow:0 0 24px rgba(50,220,255,.3)}
 .btn.ghost{border-color:rgba(255,255,255,.18);color:#b9cde2;background:rgba(255,255,255,.03)}
+.garage{position:absolute;inset:0;z-index:65;background:rgba(2,6,12,.78);display:flex;align-items:center;justify-content:center;pointer-events:auto;backdrop-filter:blur(7px)}
+.garage-card{width:min(620px,92vw);padding:28px 30px 22px;background:linear-gradient(160deg,rgba(10,20,34,.98),rgba(4,9,16,.98));border:1px solid rgba(67,245,160,.32);border-top:2px solid var(--green);box-shadow:0 0 70px rgba(0,0,0,.72),0 0 34px rgba(67,245,160,.08)}
+.garage-kicker{font:700 9px/1 ui-monospace,monospace;letter-spacing:.32em;color:var(--green);opacity:.9}
+.garage-card h2{margin:8px 0 5px;font:900 25px/1 system-ui;letter-spacing:.14em;color:#f2fffa}
+.garage-sub{margin:0 0 18px;color:#8fa9c0;font-size:11px;line-height:1.6;letter-spacing:.04em}
+.garage-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.garage-opt{pointer-events:auto;cursor:pointer;text-align:left;padding:13px 14px;border:1px solid rgba(87,244,255,.2);background:rgba(8,18,30,.76);color:#e8fbff;transition:.15s}
+.garage-opt:hover,.garage-opt:focus{border-color:rgba(67,245,160,.7);background:rgba(16,48,44,.55);box-shadow:0 0 22px rgba(67,245,160,.12);outline:none}
+.garage-opt b{display:block;font:800 15px/1 system-ui;letter-spacing:.1em;color:#fff}
+.garage-opt span{display:block;margin-top:7px;font:600 9px/1.35 ui-monospace,monospace;letter-spacing:.04em;color:#95b6c9}
+.garage-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+.garage-foot span{font:600 9px/1 ui-monospace,monospace;letter-spacing:.1em;color:#6f8da8}
+.garage-foot .btn{padding:9px 18px;font-size:11px}
+#touchGarage{display:none;position:absolute;right:24px;bottom:calc(184px + env(safe-area-inset-bottom));width:54px;height:54px;z-index:22;border-color:rgba(67,245,160,.6);color:#d9fff0}
+#touchGarage.near{display:flex}
+body.garage-open #touch{opacity:0;pointer-events:none}
+#touchHorn{display:none;position:absolute;right:24px;bottom:calc(184px + env(safe-area-inset-bottom));width:54px;height:54px;z-index:22;border-color:rgba(255,209,102,.55);color:#fff1c8}
+body.driving #touchHorn{display:flex}
+body.driving #touchGarage{display:none!important}
 
 #touch{position:absolute;inset:0;z-index:20;pointer-events:none}
 .stick{position:absolute;left:22px;bottom:calc(24px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;border:1px solid rgba(87,244,255,.35);background:radial-gradient(circle,rgba(15,42,64,.4),rgba(6,12,22,.18));pointer-events:auto;touch-action:none}
@@ -159,6 +180,17 @@ body.mobile .mspeed{display:flex}
   .tbtn.big{width:66px;height:66px}
   .prompt{bottom:calc(174px + env(safe-area-inset-bottom));white-space:normal;line-height:1.45;max-width:90vw;text-align:center}
   .vhp i{width:58px}
+  #touchGarage{right:18px;bottom:calc(178px + env(safe-area-inset-bottom));width:48px;height:48px}
+  #touchHorn{right:18px;bottom:calc(178px + env(safe-area-inset-bottom));width:48px;height:48px}
+  .garage-card{padding:20px 16px 16px}
+  .garage-card h2{font-size:20px}
+  .garage-sub{font-size:10px;margin-bottom:13px}
+  .garage-grid{gap:8px}
+  .garage-opt{padding:10px 10px}
+  .garage-opt b{font-size:13px}
+  .garage-opt span{font-size:8px;margin-top:5px}
+  .garage-foot{margin-top:13px}
+  .garage-foot span{display:none}
   #toast{top:148px;font-size:11px;max-width:88vw;white-space:normal;text-align:center}
   .load-foot{font-size:8px;padding:0 14px}
   .load-foot span:last-child{display:none}
@@ -212,6 +244,7 @@ body.mobile .mspeed{display:flex}
     <div class="speedo" id="speedo" hidden>
       <div class="speed-num"><b id="speedNum">0</b><span>KM/H</span></div>
       <div class="gear" id="gear">P</div>
+      <div class="horn" id="horn" hidden>♪</div>
     </div>
 
     <div class="weapon" id="weapon" hidden>
@@ -224,7 +257,7 @@ body.mobile .mspeed{display:flex}
     <div id="toast"></div>
 
     <div class="help-mini" id="helpMini">
-      <b>WASD</b> 移动 / 驾驶　<b>F</b> 上下车　<b>Shift</b> 冲刺 / 手刹　<b>空格</b> 跳 / 手刹　<b>鼠标</b> 视角　<b>左键</b> 开枪　<b>E</b> 互动　<b>M</b> 静音　<b>H</b> 帮助
+      <b>WASD</b> 移动 / 驾驶　<b>F</b> 上下车　<b>Shift</b> 冲刺 / 手刹　<b>空格</b> 跳 / 手刹　<b>鼠标</b> 视角　<b>左键</b> 开枪　<b>G</b> 喇叭　<b>E</b> 互动　<b>M</b> 静音　<b>H</b> 帮助
     </div>
 
     <div class="help-panel" id="helpPanel" hidden>
@@ -240,18 +273,36 @@ body.mobile .mspeed{display:flex}
           <div><b>左键</b><span>开枪（会招警）</span></div>
           <div><b>E</b><span>互动 / 接任务</span></div>
           <div><b>R</b><span>翻正车辆</span></div>
+          <div><b>G</b><span>按喇叭</span></div>
           <div><b>M</b><span>静音</span></div>
           <div><b>H</b><span>打开 / 关闭帮助</span></div>
           <div><b>Esc</b><span>暂停</span></div>
         </div>
-        <p class="help-tip">提示：街上任何一辆车都能抢，跑车快而脆、面包车慢但耐撞，车损会冒烟、撞毁会把你甩出车外；生命拾取也能修车。撞人、开枪都会提升通缉星级；甩掉警车后星级会慢慢消退。连续完成任务有连击奖金，任务失败损失 $120。</p>
+        <p class="help-tip">提示：街上任何一辆车都能抢，跑车快而脆、面包车慢但耐撞，车损会冒烟、撞毁会把你甩出车外；生命拾取也能修车。撞人、开枪都会提升通缉星级；甩掉警车后星级会慢慢消退。连续完成任务有连击奖金，任务失败损失 $120。按 G 按喇叭，南侧人行道的 GARAGE 光圈可以领取车库车辆。</p>
         <button class="btn" id="helpClose" type="button">知道了</button>
+      </div>
+    </div>
+
+    <div class="garage" id="garage" hidden>
+      <div class="garage-card">
+        <div class="garage-kicker">SAFEHOUSE MOTOR POOL</div>
+        <h2>车库 · 换车</h2>
+        <p class="garage-sub">选一辆直接开走。旧的车库车辆会被回收，不占用街道。</p>
+        <div class="garage-grid">
+          <button class="garage-opt" data-car="sedan" type="button"><b>轿车</b><span>144 km/h · 耐久 110 · 均衡</span></button>
+          <button class="garage-opt" data-car="sports" type="button"><b>跑车</b><span>187 km/h · 耐久 85 · 快而脆</span></button>
+          <button class="garage-opt" data-car="van" type="button"><b>面包车</b><span>112 km/h · 耐久 165 · 耐撞</span></button>
+          <button class="garage-opt" data-car="taxi" type="button"><b>出租车</b><span>137 km/h · 耐久 115 · 夜班</span></button>
+        </div>
+        <div class="garage-foot"><span>1–4 快速选择 · Esc 关闭</span><button class="btn ghost" id="garageClose" type="button">关闭</button></div>
       </div>
     </div>
   </div>
 
   <div id="touch" hidden>
     <div class="stick" id="stick"><i id="stickKnob"></i></div>
+    <button class="tbtn" id="touchGarage" type="button"><b>G</b><span>车库</span></button>
+    <button class="tbtn" id="touchHorn" type="button"><b>♪</b><span>喇叭</span></button>
     <div class="tbtns">
       <button class="tbtn" data-touch="enter" type="button"><b>F</b><span>上下车</span></button>
       <button class="tbtn" data-touch="shoot" type="button"><b>◎</b><span>开枪</span></button>
@@ -19282,6 +19333,67 @@ body.mobile .mspeed{display:flex}
       return new _OctahedronGeometry(data.radius, data.detail);
     }
   };
+  var RingGeometry = class _RingGeometry extends BufferGeometry {
+    constructor(innerRadius = 0.5, outerRadius = 1, thetaSegments = 32, phiSegments = 1, thetaStart = 0, thetaLength = Math.PI * 2) {
+      super();
+      this.type = "RingGeometry";
+      this.parameters = {
+        innerRadius,
+        outerRadius,
+        thetaSegments,
+        phiSegments,
+        thetaStart,
+        thetaLength
+      };
+      thetaSegments = Math.max(3, thetaSegments);
+      phiSegments = Math.max(1, phiSegments);
+      const indices = [];
+      const vertices = [];
+      const normals = [];
+      const uvs = [];
+      let radius = innerRadius;
+      const radiusStep = (outerRadius - innerRadius) / phiSegments;
+      const vertex2 = new Vector3();
+      const uv = new Vector2();
+      for (let j = 0; j <= phiSegments; j++) {
+        for (let i = 0; i <= thetaSegments; i++) {
+          const segment = thetaStart + i / thetaSegments * thetaLength;
+          vertex2.x = radius * Math.cos(segment);
+          vertex2.y = radius * Math.sin(segment);
+          vertices.push(vertex2.x, vertex2.y, vertex2.z);
+          normals.push(0, 0, 1);
+          uv.x = (vertex2.x / outerRadius + 1) / 2;
+          uv.y = (vertex2.y / outerRadius + 1) / 2;
+          uvs.push(uv.x, uv.y);
+        }
+        radius += radiusStep;
+      }
+      for (let j = 0; j < phiSegments; j++) {
+        const thetaSegmentLevel = j * (thetaSegments + 1);
+        for (let i = 0; i < thetaSegments; i++) {
+          const segment = i + thetaSegmentLevel;
+          const a = segment;
+          const b = segment + thetaSegments + 1;
+          const c = segment + thetaSegments + 2;
+          const d = segment + 1;
+          indices.push(a, b, d);
+          indices.push(b, c, d);
+        }
+      }
+      this.setIndex(indices);
+      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+      this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    }
+    copy(source) {
+      super.copy(source);
+      this.parameters = Object.assign({}, source.parameters);
+      return this;
+    }
+    static fromJSON(data) {
+      return new _RingGeometry(data.innerRadius, data.outerRadius, data.thetaSegments, data.phiSegments, data.thetaStart, data.thetaLength);
+    }
+  };
   var SphereGeometry = class _SphereGeometry extends BufferGeometry {
     constructor(radius = 1, widthSegments = 32, heightSegments = 16, phiStart = 0, phiLength = Math.PI * 2, thetaStart = 0, thetaLength = Math.PI) {
       super();
@@ -21856,6 +21968,14 @@ body.mobile .mspeed{display:flex}
     headlightPool.visible = false;
     scene.add(headlightPool);
   }
+  var brakeGlowMat = new MeshBasicMaterial({ map: GLOW, color: 16720959, transparent: true, opacity: 0.28, blending: AdditiveBlending, depthWrite: false, toneMapped: false, side: DoubleSide });
+  var brakeGlow = new Mesh(mergeGeometries([
+    new PlaneGeometry(0.46, 0.2).translate(-0.35, 0.66, 0),
+    new PlaneGeometry(0.46, 0.2).translate(0.35, 0.66, 0)
+  ], false), brakeGlowMat);
+  brakeGlow.visible = false;
+  brakeGlow.renderOrder = 4;
+  scene.add(brakeGlow);
   function canvasTexture(canvas2, srgb = true) {
     const t = new CanvasTexture(canvas2);
     t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
@@ -22065,7 +22185,7 @@ body.mobile .mspeed{display:flex}
   }
   var cityGroup = new Group();
   scene.add(cityGroup);
-  var landmarks = { arch: null, nova: null };
+  var landmarks = { arch: null, nova: null, garage: null };
   function buildGround() {
     const g = new Mesh(new PlaneGeometry(1500, 1500), new MeshStandardMaterial({ color: 263691, roughness: 0.96, metalness: 0.04 }));
     g.rotation.x = -Math.PI / 2;
@@ -23333,6 +23453,11 @@ body.mobile .mspeed{display:flex}
   var paused = false;
   var manualMode = false;
   var MISSION_PO = new Vector3(0, 0.28, 60);
+  var GARAGE = { x: -11.6, z: 23.4, spawnX: -6.2, spawnZ: 23.4, r: 5.2 };
+  var garageOpen = false;
+  var garageLoaner = null;
+  var hornT = 0;
+  var hornCount = 0;
   var beacon = null;
   var beaconRing = null;
   var beaconBeam = null;
@@ -23393,12 +23518,14 @@ body.mobile .mspeed{display:flex}
   function updateTraffic(dt) {
     for (const car of traffic) {
       if (!car.isTraffic || car === playerCar) continue;
+      if (car.yieldT > 0) car.yieldT = Math.max(0, car.yieldT - dt);
       const dx = car.target.x - car.pos.x, dz = car.target.z - car.pos.z;
       const d = Math.hypot(dx, dz);
       const want = Math.atan2(dx, dz);
       car.heading = angleDamp(car.heading, want, 4.8, dt);
       const da = Math.abs(angleWrap(want - car.heading));
       let sp = car.baseSpeed * (da > 0.8 ? 0.48 : da > 0.35 ? 0.72 : 1);
+      if (car.yieldT > 0) sp = Math.min(sp, 1.4);
       const toPlayer = player.pos;
       const pdx = toPlayer.x - car.pos.x, pdz = toPlayer.z - car.pos.z;
       const pd = Math.hypot(pdx, pdz);
@@ -23750,6 +23877,72 @@ body.mobile .mspeed{display:flex}
     }
     updatePickupInstances(dt);
   }
+  function nearGarage() {
+    return !player.inCar && !player.dead && dist2(player.pos.x, player.pos.z, GARAGE.x, GARAGE.z) < GARAGE.r;
+  }
+  function clearDriveInput() {
+    for (const k in keys) keys[k] = false;
+    mobile.gas = false;
+    mobile.brake = false;
+    mobile.shooting = false;
+  }
+  function openGarage(force = false) {
+    if (garageOpen || player.dead) return false;
+    if (!force && !nearGarage()) return false;
+    if (player.inCar) {
+      if (!force) return false;
+      exitCar(true);
+    }
+    garageOpen = true;
+    $("garage").hidden = false;
+    $("prompt").hidden = true;
+    document.body.classList.add("garage-open");
+    const tg = $("touchGarage");
+    if (tg) tg.classList.remove("near");
+    clearDriveInput();
+    if (document.pointerLockElement) document.exitPointerLock && document.exitPointerLock();
+    return true;
+  }
+  function closeGarage() {
+    if (!garageOpen) return;
+    garageOpen = false;
+    $("garage").hidden = true;
+    clearDriveInput();
+    document.body.classList.remove("garage-open");
+  }
+  function removeGarageLoaner() {
+    const c = garageLoaner;
+    if (!c || c === player.inCar) return;
+    removeFrom(parked, c);
+    removeFrom(traffic, c);
+    removeFrom(cops, c);
+    removeCar(c);
+    c.destroyed = true;
+    garageLoaner = null;
+  }
+  function chooseGarageCar(type) {
+    if (!garageOpen) return false;
+    const vs = VEHICLE_STATS[type];
+    if (!vs) return false;
+    closeGarage();
+    removeGarageLoaner();
+    const car = spawnParkedCar(GARAGE.spawnX, GARAGE.spawnZ, 0, type);
+    car.isGarage = true;
+    garageLoaner = car;
+    enterCar(car);
+    return true;
+  }
+  function honk() {
+    if (!player.inCar) return false;
+    hornCount++;
+    hornT = 0.55;
+    sfx("horn");
+    const car = player.inCar;
+    for (const c of traffic) {
+      if (dist2(car.pos.x, car.pos.z, c.pos.x, c.pos.z) < 24) c.yieldT = Math.max(c.yieldT || 0, 1.1);
+    }
+    return true;
+  }
   function nearestCar(maxD = 4.8) {
     let best = null, bd = maxD;
     for (const arr of [parked, traffic, cops]) for (const c of arr) {
@@ -23778,7 +23971,7 @@ body.mobile .mspeed{display:flex}
     } else if (!parked.includes(car)) {
       if (traffic.includes(car)) removeFrom(traffic, car);
       if (!parked.includes(car)) parked.push(car);
-      if (wanted === 0) crime(1);
+      if (wanted === 0 && !car.isGarage) crime(1);
     }
     car.speed = Math.max(car.speed, 0);
     player.pos.copy(car.pos);
@@ -23787,10 +23980,17 @@ body.mobile .mspeed{display:flex}
     lookTimer = 0;
     headlight.intensity = 0;
     headlightOn = true;
+    if (brakeGlow.parent) brakeGlow.parent.remove(brakeGlow);
+    car.group.add(brakeGlow);
+    brakeGlow.visible = true;
+    brakeGlow.position.set(0, 0, -car.l * 0.54);
+    brakeGlow.scale.set(car.w / 1.95, 1, 1);
+    brakeGlowMat.color.setHex(16720959);
+    brakeGlowMat.opacity = 0.28;
     setEnterLabel(true);
     document.body.classList.add("driving");
     const vs = car.stats || VEHICLE_STATS.sedan;
-    toast(car.isCop ? "\u62A2\u4E86\u4E00\u8F86\u8B66\u8F66 \xB7 \u901A\u7F09 +2" : "\u62A2\u5230 " + vs.name + " \xB7 \u6781\u901F " + Math.round(vs.maxSpeed * 3.6) + " km/h");
+    toast(car.isCop ? "\u62A2\u4E86\u4E00\u8F86\u8B66\u8F66 \xB7 \u901A\u7F09 +2" : (car.isGarage ? "\u8F66\u5E93\u8F66\u8F86 " : "\u62A2\u5230 ") + vs.name + " \xB7 \u6781\u901F " + Math.round(vs.maxSpeed * 3.6) + " km/h");
     sfx("door");
   }
   function exitCar(force = false) {
@@ -23818,6 +24018,8 @@ body.mobile .mspeed{display:flex}
     headlight.intensity = 0;
     headlightOn = false;
     if (headlightPool) headlightPool.visible = false;
+    if (brakeGlow.parent) brakeGlow.parent.remove(brakeGlow);
+    brakeGlow.visible = false;
     setEnterLabel(false);
     document.body.classList.remove("driving");
     camYaw = car.heading + Math.PI;
@@ -23982,6 +24184,19 @@ body.mobile .mspeed{display:flex}
       headlightPool.position.set(car.pos.x + Math.sin(car.heading) * 14, groundAt(car.pos.x + Math.sin(car.heading) * 14, car.pos.z + Math.cos(car.heading) * 14) + 0.05, car.pos.z + Math.cos(car.heading) * 14);
       headlightPool.rotation.y = car.heading;
       headlightPool.rotation.x = 0;
+    }
+    const braking = brake > 0 || handbrake;
+    if (brakeGlow.visible) {
+      if (car.speed < -0.5) {
+        brakeGlowMat.color.setHex(16774095);
+        brakeGlowMat.opacity = 0.95;
+      } else if (braking) {
+        brakeGlowMat.color.setHex(16720959);
+        brakeGlowMat.opacity = 0.95;
+      } else {
+        brakeGlowMat.color.setHex(16720959);
+        brakeGlowMat.opacity = 0.26;
+      }
     }
     if (audio) {
       const sp = Math.abs(car.speed);
@@ -24216,6 +24431,8 @@ body.mobile .mspeed{display:flex}
     playerCar = null;
     headlight.intensity = 0;
     if (headlightPool) headlightPool.visible = false;
+    if (brakeGlow.parent) brakeGlow.parent.remove(brakeGlow);
+    brakeGlow.visible = false;
     wanted = 0;
     heat = 0;
     heatGrace = 0;
@@ -24506,15 +24723,25 @@ body.mobile .mspeed{display:flex}
         $("vhpFill").style.width = (clamp2(c.hp / c.maxHp, 0, 1) * 100).toFixed(1) + "%";
       }
     }
+    const tg = $("touchGarage");
+    if (tg) tg.classList.toggle("near", !garageOpen && nearGarage());
+    if (hornT > 0) hornT = Math.max(0, hornT - dt);
+    const hornEl = $("horn");
+    if (hornEl) hornEl.hidden = !(inCar && hornT > 0);
     const prompt = $("prompt");
-    if (player.dead) {
+    if (garageOpen) {
+      prompt.hidden = true;
+    } else if (player.dead) {
       prompt.hidden = true;
     } else if (inCar) {
       prompt.hidden = true;
     } else {
       const c = nearestCar(4.8);
       const d = dist2(player.pos.x, player.pos.z, MISSION_PO.x, MISSION_PO.z);
-      if (c) {
+      if (nearGarage()) {
+        prompt.hidden = false;
+        prompt.innerHTML = hasTouch ? "\u70B9\u300C\u8F66\u5E93\u300D\u9886\u53D6\u8F66\u5E93\u8F66\u8F86" : "<b>E</b> \u6253\u5F00\u8F66\u5E93 \xB7 \u6362\u8F66";
+      } else if (c) {
         const vs = c.stats || VEHICLE_STATS.sedan;
         prompt.hidden = false;
         prompt.innerHTML = hasTouch ? "\u70B9\u300C\u4E0A\u4E0B\u8F66\u300D\u62A2 " + vs.name : "<b>F</b> \u62A2 " + vs.name + " \xB7 \u6781\u901F " + Math.round(vs.maxSpeed * 3.6) + " km/h";
@@ -24744,6 +24971,21 @@ body.mobile .mspeed{display:flex}
         g.connect(master);
         o.start();
         o.stop(ctx.currentTime + 0.21);
+      } else if (name === "horn") {
+        const t0 = ctx.currentTime;
+        for (const [freq, vol] of [[392, 0.07], [494, 0.055]]) {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = "square";
+          o.frequency.value = freq;
+          g.gain.setValueAtTime(1e-4, t0);
+          g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+          g.gain.setValueAtTime(vol, t0 + 0.2);
+          g.gain.exponentialRampToValueAtTime(1e-4, t0 + 0.3);
+          o.connect(g);
+          g.connect(master);
+          o.start(t0);
+          o.stop(t0 + 0.31);
+        }
       } else if (name === "door") {
         const o = ctx.createOscillator(), g = ctx.createGain();
         o.type = "triangle";
@@ -24783,7 +25025,7 @@ body.mobile .mspeed{display:flex}
     if (wanted > 0) audio.siren.frequency.value = Math.sin(performance.now() / 210) > 0 ? 880 : 620;
   }
   function togglePause() {
-    if (!gameStarted || player.dead) return;
+    if (garageOpen || !gameStarted || player.dead) return;
     paused = !paused;
     $("pause").hidden = !paused;
     if (paused) document.exitPointerLock && document.exitPointerLock();
@@ -24801,13 +25043,23 @@ body.mobile .mspeed{display:flex}
     keys[e.code] = true;
     if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
     if (e.repeat) return;
+    if (garageOpen) {
+      if (e.code === "Escape" || e.code === "KeyG") closeGarage();
+      else if (e.code === "Digit1") chooseGarageCar("sedan");
+      else if (e.code === "Digit2") chooseGarageCar("sports");
+      else if (e.code === "Digit3") chooseGarageCar("van");
+      else if (e.code === "Digit4") chooseGarageCar("taxi");
+      return;
+    }
     if (e.code === "KeyF") {
       if (player.inCar) exitCar();
       else enterCar(nearestCar(4.8));
     }
     if (e.code === "KeyE") {
-      if (!mission && missionCooldown <= 0 && dist2(player.pos.x, player.pos.z, MISSION_PO.x, MISSION_PO.z) < 7) startMission();
+      if (nearGarage()) openGarage();
+      else if (!mission && missionCooldown <= 0 && dist2(player.pos.x, player.pos.z, MISSION_PO.x, MISSION_PO.z) < 7) startMission();
     }
+    if (e.code === "KeyG" && player.inCar) honk();
     if (e.code === "Escape") {
       if (!$("helpPanel").hidden) $("helpPanel").hidden = true;
       else togglePause();
@@ -24989,7 +25241,52 @@ body.mobile .mspeed{display:flex}
     }
   }
   window.addEventListener("resize", onResize);
+  function buildGarage() {
+    const y = groundAt(GARAGE.x, GARAGE.z);
+    const pad = new Mesh(new PlaneGeometry(5.2, 7.2), new MeshBasicMaterial({ color: 464928, transparent: true, opacity: 0.88, toneMapped: false }));
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(GARAGE.x, y + 0.025, GARAGE.z);
+    pad.name = "garage-pad";
+    cityGroup.add(pad);
+    const trimParts = [];
+    for (const sx of [-1, 1]) trimParts.push(box(0.06, 0.035, 7.2, GARAGE.x + sx * 2.6, y + 0.05, GARAGE.z, "#43f5a0"));
+    for (const sz of [-1, 1]) trimParts.push(box(5.2, 0.035, 0.06, GARAGE.x, y + 0.05, GARAGE.z + sz * 3.6, "#43f5a0"));
+    trimParts.push(box(2.6, 0.03, 0.12, GARAGE.x, y + 0.06, GARAGE.z - 2.15, "#57f4ff"));
+    trimParts.push(box(2.6, 0.03, 0.12, GARAGE.x, y + 0.06, GARAGE.z + 2.15, "#57f4ff"));
+    const trim = new Mesh(mergeGeometries(trimParts, false), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+    trim.name = "garage-trim";
+    cityGroup.add(trim);
+    const ring = new Mesh(new RingGeometry(1.55, 1.72, 28), new MeshBasicMaterial({ color: 4453792, transparent: true, opacity: 0.62, side: DoubleSide, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(GARAGE.x, y + 0.04, GARAGE.z);
+    ring.name = "garage-ring";
+    cityGroup.add(ring);
+    const posts = [];
+    for (const sz of [-1, 1]) posts.push(box(0.14, 3.3, 0.14, -13.28, y + 1.65, GARAGE.z + sz * 2.15, "#1c3442"));
+    posts.push(box(0.18, 0.14, 4.7, -13.28, y + 3.28, GARAGE.z, "#1c3442"));
+    const postMesh = new Mesh(mergeGeometries(posts, false), new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.45 }));
+    postMesh.name = "garage-posts";
+    cityGroup.add(postMesh);
+    const tex = signTexture("GARAGE", "#43f5a0", false);
+    const sign = new Mesh(new PlaneGeometry(4.4, 1.24), new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, side: DoubleSide }));
+    sign.position.set(-13.19, y + 3.28, GARAGE.z);
+    sign.rotation.y = Math.PI / 2;
+    sign.name = "garage-sign";
+    cityGroup.add(sign);
+    const subTex = signTexture("\u6362\u8F66\u70B9", "#57f4ff", false);
+    const sub = new Mesh(new PlaneGeometry(2.1, 0.6), new MeshBasicMaterial({ map: subTex, transparent: true, depthWrite: false, toneMapped: false, side: DoubleSide }));
+    sub.position.set(-13.18, y + 2.42, GARAGE.z);
+    sub.rotation.y = Math.PI / 2;
+    sub.name = "garage-sub-sign";
+    cityGroup.add(sub);
+    const glow = new Sprite(new SpriteMaterial({ map: GLOW, color: 4453792, transparent: true, opacity: 0.22, blending: AdditiveBlending, depthWrite: false }));
+    glow.position.set(-12.9, y + 3.3, GARAGE.z);
+    glow.scale.set(7, 4, 1);
+    cityGroup.add(glow);
+    landmarks.garage = { x: GARAGE.x, z: GARAGE.z, sign: "GARAGE", spawnX: GARAGE.spawnX, spawnZ: GARAGE.spawnZ };
+  }
   function buildCars() {
+    buildGarage();
     spawnParkedCar(4, 38, 0, "sports", "#57f4ff");
     spawnParkedCar(-4, 52, Math.PI, "sedan", "#d8a23a");
     spawnParkedCar(4, -42, 0, "van", "#9fb3c8");
@@ -25091,6 +25388,10 @@ body.mobile .mspeed{display:flex}
     }
   });
   $("respawnBtn").addEventListener("click", respawn);
+  document.querySelectorAll("[data-car]").forEach((btn) => btn.addEventListener("click", () => chooseGarageCar(btn.dataset.car)));
+  $("garageClose").addEventListener("click", closeGarage);
+  $("touchGarage").addEventListener("click", () => openGarage());
+  $("touchHorn").addEventListener("click", () => honk());
   var last = 0;
   var fps = 60;
   var fpsAvg = 60;
@@ -25102,7 +25403,7 @@ body.mobile .mspeed{display:flex}
     if (composer) composer.setPixelRatio(pixelRatio);
   }
   function updatePerformance(rawDt) {
-    if (!gameStarted || paused || player.dead || manualMode) return;
+    if (!gameStarted || paused || garageOpen || player.dead || manualMode) return;
     perfAccum += Math.min(0.5, Math.max(1e-3, rawDt));
     perfFrames++;
     if (perfAccum < 2) return;
@@ -25121,7 +25422,7 @@ body.mobile .mspeed{display:flex}
     if (gameStarted) {
       if (!manualMode) {
         gameTime += dt;
-        if (!paused && !player.dead) {
+        if (!paused && !garageOpen && !player.dead) {
           if (player.inCar) {
             playerCar = player.inCar;
             updatePlayerCar(dt);
@@ -25248,6 +25549,21 @@ body.mobile .mspeed{display:flex}
     get landmarks() {
       return landmarks;
     },
+    get garage() {
+      return { ...GARAGE, open: garageOpen, loaner: garageLoaner };
+    },
+    get garageOpen() {
+      return garageOpen;
+    },
+    get hornCount() {
+      return hornCount;
+    },
+    get brakeLightColor() {
+      return "#" + brakeGlowMat.color.getHexString();
+    },
+    get brakeLightOpacity() {
+      return brakeGlowMat.opacity;
+    },
     get vehicleStats() {
       return VEHICLE_STATS;
     }
@@ -25262,7 +25578,7 @@ body.mobile .mspeed{display:flex}
       const dt = Math.min(0.033, t);
       t -= dt;
       gameTime += dt;
-      if (!paused && !player.dead) {
+      if (!paused && !garageOpen && !player.dead) {
         if (player.inCar) {
           playerCar = player.inCar;
           updatePlayerCar(dt);
@@ -25317,6 +25633,10 @@ body.mobile .mspeed{display:flex}
   __NH.smashCar = (n = 999) => {
     if (playerCar) damageCar(playerCar, n);
   };
+  __NH.honk = () => honk();
+  __NH.openGarage = (force = true) => openGarage(force);
+  __NH.closeGarage = () => closeGarage();
+  __NH.chooseGarageCar = (type) => chooseGarageCar(type);
   __NH.setWanted = (n) => {
     wanted = clamp2(n | 0, 0, 5);
     heat = 0;

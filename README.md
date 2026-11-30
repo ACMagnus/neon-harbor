@@ -18,6 +18,7 @@ GitHub Pages：https://acmagnus.github.io/neon-harbor/
 | 上车 / 下车 | F | 上车按钮 |
 | 手刹 / 漂移 | Space | 刹车按钮 |
 | 射击 | 鼠标左键 | 射击按钮 |
+| 喇叭 | G | 驾驶时「喇叭」按钮 |
 | 油门 / 刹车 | W / S | 油门 / 刹车按钮 |
 | 暂停 / 帮助 | Esc / H | 右上角暂停 |
 | 静音 | M | 设置内 |
@@ -29,6 +30,8 @@ GitHub Pages：https://acmagnus.github.io/neon-harbor/
 - 第三人称角色、跑步、驾驶、抢车、车辆碰撞、车灯、交通车与行人。
 - 5 种车型有真实差异：轿车 144 km/h / 110 耐久，跑车 187 km/h / 85 耐久，面包车 112 km/h / 165 耐久，出租车 137 km/h / 115 耐久，警车 158 km/h / 150 耐久；加速、刹车、转向手感也不同。
 - 车损：撞墙/撞车会扣车辆耐久，低于 35% 冒烟，归零爆炸并把玩家甩出车外；车内 HUD 显示车型与耐久条，生命拾取可修车 +45。
+- 灯光反馈：刹车和手刹时尾灯高亮红色，倒车时切白色；按 G 按喇叭，附近交通车会短暂减速让行。
+- 西侧人行道有 GARAGE 换车点：步行靠近按 E（手机点「车库」）打开 4 车型面板，选车直接开走；旧车库车辆自动回收，不占街道，也不会因取车涨通缉。
 - 通缉 1–5 星、警车追击/撞击/开枪、死亡扣 $300、医院重生。
 - 5 类循环任务：限时送达、找回被盗车、甩掉警察、城市计时赛、夜班出租；全部有端到端自动测试。出租车任务有低多边形乘客和黄色行李，接客后自动下车，送达有绿色粒子和「乘客已送达」提示。
 - 任务按剩余时间给最高 30% 时间奖金；连续完成按每个连击 +10% 基础奖励、最高 +50%；任务失败扣 $120 并清空连击。
@@ -59,6 +62,8 @@ node test/wanted.mjs
 node test/economy.mjs
 node test/taxi.mjs
 node test/vehicles.mjs
+node test/garage.mjs
+node test/garage-mobile.mjs
 node test/mobile4.mjs
 node test/mobile5.mjs
 node test/perf.mjs
@@ -77,7 +82,7 @@ node test/desktop.mjs
 - 在线直接打开：https://acmagnus.github.io/neon-harbor/ ，电脑浏览器会自动使用键鼠布局，不显示触控层。
 - 离线单文件：`neon-harbor-desktop.html`，Chrome / Edge 直接打开。
 - Windows 免安装包：`neon-harbor-pc.zip`，解压后双击 `start-neon-harbor.bat`。
-- 电脑操作：WASD 移动/驾驶、鼠标视角、左键开枪、F 上下车、Shift 冲刺/手刹、空格跳/手刹、E 互动、R 翻正、Esc 暂停、M 静音、H 帮助。
+- 电脑操作：WASD 移动/驾驶、鼠标视角、左键开枪、F 上下车、G 喇叭、Shift 冲刺/手刹、空格跳/手刹、E 互动/车库、R 翻正、Esc 暂停、M 静音、H 帮助。
 
 ## 说明
 

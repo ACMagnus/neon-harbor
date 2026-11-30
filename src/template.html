@@ -47,6 +47,7 @@
     <div class="speedo" id="speedo" hidden>
       <div class="speed-num"><b id="speedNum">0</b><span>KM/H</span></div>
       <div class="gear" id="gear">P</div>
+      <div class="horn" id="horn" hidden>♪</div>
     </div>
 
     <div class="weapon" id="weapon" hidden>
@@ -59,7 +60,7 @@
     <div id="toast"></div>
 
     <div class="help-mini" id="helpMini">
-      <b>WASD</b> 移动 / 驾驶　<b>F</b> 上下车　<b>Shift</b> 冲刺 / 手刹　<b>空格</b> 跳 / 手刹　<b>鼠标</b> 视角　<b>左键</b> 开枪　<b>E</b> 互动　<b>M</b> 静音　<b>H</b> 帮助
+      <b>WASD</b> 移动 / 驾驶　<b>F</b> 上下车　<b>Shift</b> 冲刺 / 手刹　<b>空格</b> 跳 / 手刹　<b>鼠标</b> 视角　<b>左键</b> 开枪　<b>G</b> 喇叭　<b>E</b> 互动　<b>M</b> 静音　<b>H</b> 帮助
     </div>
 
     <div class="help-panel" id="helpPanel" hidden>
@@ -75,18 +76,36 @@
           <div><b>左键</b><span>开枪（会招警）</span></div>
           <div><b>E</b><span>互动 / 接任务</span></div>
           <div><b>R</b><span>翻正车辆</span></div>
+          <div><b>G</b><span>按喇叭</span></div>
           <div><b>M</b><span>静音</span></div>
           <div><b>H</b><span>打开 / 关闭帮助</span></div>
           <div><b>Esc</b><span>暂停</span></div>
         </div>
-        <p class="help-tip">提示：街上任何一辆车都能抢，跑车快而脆、面包车慢但耐撞，车损会冒烟、撞毁会把你甩出车外；生命拾取也能修车。撞人、开枪都会提升通缉星级；甩掉警车后星级会慢慢消退。连续完成任务有连击奖金，任务失败损失 $120。</p>
+        <p class="help-tip">提示：街上任何一辆车都能抢，跑车快而脆、面包车慢但耐撞，车损会冒烟、撞毁会把你甩出车外；生命拾取也能修车。撞人、开枪都会提升通缉星级；甩掉警车后星级会慢慢消退。连续完成任务有连击奖金，任务失败损失 $120。按 G 按喇叭，南侧人行道的 GARAGE 光圈可以领取车库车辆。</p>
         <button class="btn" id="helpClose" type="button">知道了</button>
+      </div>
+    </div>
+
+    <div class="garage" id="garage" hidden>
+      <div class="garage-card">
+        <div class="garage-kicker">SAFEHOUSE MOTOR POOL</div>
+        <h2>车库 · 换车</h2>
+        <p class="garage-sub">选一辆直接开走。旧的车库车辆会被回收，不占用街道。</p>
+        <div class="garage-grid">
+          <button class="garage-opt" data-car="sedan" type="button"><b>轿车</b><span>144 km/h · 耐久 110 · 均衡</span></button>
+          <button class="garage-opt" data-car="sports" type="button"><b>跑车</b><span>187 km/h · 耐久 85 · 快而脆</span></button>
+          <button class="garage-opt" data-car="van" type="button"><b>面包车</b><span>112 km/h · 耐久 165 · 耐撞</span></button>
+          <button class="garage-opt" data-car="taxi" type="button"><b>出租车</b><span>137 km/h · 耐久 115 · 夜班</span></button>
+        </div>
+        <div class="garage-foot"><span>1–4 快速选择 · Esc 关闭</span><button class="btn ghost" id="garageClose" type="button">关闭</button></div>
       </div>
     </div>
   </div>
 
   <div id="touch" hidden>
     <div class="stick" id="stick"><i id="stickKnob"></i></div>
+    <button class="tbtn" id="touchGarage" type="button"><b>G</b><span>车库</span></button>
+    <button class="tbtn" id="touchHorn" type="button"><b>♪</b><span>喇叭</span></button>
     <div class="tbtns">
       <button class="tbtn" data-touch="enter" type="button"><b>F</b><span>上下车</span></button>
       <button class="tbtn" data-touch="shoot" type="button"><b>◎</b><span>开枪</span></button>
