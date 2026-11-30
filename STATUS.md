@@ -29,6 +29,7 @@
 - 手机射击按钮按住 .34s 实测 `shotCount 0→4`，松手后 `mobile.shooting=false` 且不再增加；说明按住连发、松手停止链路可用。
 - 手机上下车用 `page.tap` 验收：`inCar false→true→false`，`driving` 类同步，油门按钮 `display none→flex→none`，按钮文字 `上车→下车→上车`。
 - 横屏 844×390 布局：摇杆 104px @(22,262)，上车/射击 54px @(708/772,312)，全部在视口内；摇杆与按钮不重叠。
+- H4 代码 commit `1863304` 已推送；GitHub Pages built、HTTP 200，线上已包含 `camYaw` / `mobile.lookId` / `shotCount`。
 - GitHub Pages 已创建并首次上线：https://acmagnus.github.io/neon-harbor/
 
 ## 正在做
@@ -51,4 +52,4 @@
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （本轮代码 commit 待推送，Pages 构建后更新）
+- https://acmagnus.github.io/neon-harbor/ （H4 代码 commit `1863304`，Pages built，HTTP 200）
