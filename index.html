@@ -43,6 +43,10 @@ button{font-family:inherit}
 .stars i.on{background:var(--amber);filter:drop-shadow(0 0 8px rgba(255,209,102,.8))}
 .mspeed{display:none;align-items:baseline;justify-content:flex-end;gap:4px;margin-top:6px;color:#eafcff;font:900 22px/1 ui-monospace,monospace;text-shadow:0 0 12px rgba(87,244,255,.5)}
 .mspeed span{font:700 7px/1 ui-monospace,monospace;letter-spacing:.14em;color:var(--cyan)}
+.vhp{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin-top:7px;font:700 8px/1 ui-monospace,monospace;letter-spacing:.08em;color:#a9cee3;text-shadow:0 1px 3px #000}
+.vhp span{white-space:nowrap}
+.vhp i{display:block;width:76px;height:4px;background:rgba(255,255,255,.13);border:1px solid rgba(87,244,255,.18);overflow:hidden}
+.vhp b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#43f5a0,#ffd166);box-shadow:0 0 8px rgba(67,245,160,.35);transition:width .18s linear}
 .escape{position:relative;width:220px;height:18px;border:1px solid rgba(255,77,109,.35);background:rgba(28,4,10,.5);overflow:hidden;border-radius:2px}
 .escape i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(255,77,109,.25),rgba(255,77,109,.8));transition:width .18s linear}
 .escape span{position:relative;display:block;padding:4px 7px;font:700 9px/10px ui-monospace,monospace;letter-spacing:.16em;color:#ffd6df}
@@ -153,7 +157,8 @@ body.mobile .mspeed{display:flex}
   .tbtns{grid-template-columns:60px 60px}
   .tbtn{width:60px;height:60px}
   .tbtn.big{width:66px;height:66px}
-  .prompt{bottom:calc(174px + env(safe-area-inset-bottom))}
+  .prompt{bottom:calc(174px + env(safe-area-inset-bottom));white-space:normal;line-height:1.45;max-width:90vw;text-align:center}
+  .vhp i{width:58px}
   #toast{top:148px;font-size:11px;max-width:88vw;white-space:normal;text-align:center}
   .load-foot{font-size:8px;padding:0 14px}
   .load-foot span:last-child{display:none}
@@ -188,6 +193,7 @@ body.mobile .mspeed{display:flex}
       <div class="cash"><span class="sigil">$</span><b id="cashText">0</b></div>
       <div class="stars" id="stars"></div>
       <div class="mspeed" id="mspeed" hidden><b id="mspeedNum">0</b><span>KM/H</span></div>
+      <div class="vhp" id="vhp" hidden><span id="vname">SEDAN</span><i><b id="vhpFill"></b></i></div>
     </div>
 
     <div class="mission" id="mission" hidden>
@@ -238,7 +244,7 @@ body.mobile .mspeed{display:flex}
           <div><b>H</b><span>打开 / 关闭帮助</span></div>
           <div><b>Esc</b><span>暂停</span></div>
         </div>
-        <p class="help-tip">提示：街上任何一辆车都能抢。撞人、开枪都会提升通缉星级；甩掉警车后星级会慢慢消退。连续完成任务有连击奖金，任务失败损失 $120。</p>
+        <p class="help-tip">提示：街上任何一辆车都能抢，跑车快而脆、面包车慢但耐撞，车损会冒烟、撞毁会把你甩出车外；生命拾取也能修车。撞人、开枪都会提升通缉星级；甩掉警车后星级会慢慢消退。连续完成任务有连击奖金，任务失败损失 $120。</p>
         <button class="btn" id="helpClose" type="button">知道了</button>
       </div>
     </div>
@@ -22961,6 +22967,13 @@ body.mobile .mspeed{display:flex}
     van: { l: 5.2, w: 2.08, h: 1.92, colors: ["#9fb3c8", "#3b4b63", "#6b3a44", "#d9d3c3"] },
     police: { l: 4.7, w: 1.98, h: 1.55, colors: ["#e9eef8"] }
   };
+  var VEHICLE_STATS = {
+    sedan: { name: "\u8F7F\u8F66", accel: 13, maxSpeed: 40, brake: 25, handling: 1.55, grip: 1, hp: 110 },
+    taxi: { name: "\u51FA\u79DF\u8F66", accel: 12.5, maxSpeed: 38, brake: 24, handling: 1.5, grip: 1, hp: 115 },
+    sports: { name: "\u8DD1\u8F66", accel: 19, maxSpeed: 52, brake: 29, handling: 1.72, grip: 1.14, hp: 85 },
+    van: { name: "\u9762\u5305\u8F66", accel: 10.5, maxSpeed: 31, brake: 20, handling: 1.28, grip: 0.88, hp: 165 },
+    police: { name: "\u8B66\u8F66", accel: 15, maxSpeed: 44, brake: 27, handling: 1.65, grip: 1.08, hp: 150 }
+  };
   function tbox(w, h, d, x, y, z, color, topX = 1, topZ = 1) {
     const g = new BoxGeometry(w, h, d);
     if (topX !== 1 || topZ !== 1) {
@@ -23060,6 +23073,7 @@ body.mobile .mspeed{display:flex}
       group.add(bar);
     }
     scene.add(group);
+    const vs = VEHICLE_STATS[type] || VEHICLE_STATS.sedan;
     return {
       group,
       bodyMesh,
@@ -23074,8 +23088,11 @@ body.mobile .mspeed{display:flex}
       heading: 0,
       speed: 0,
       steer: 0,
-      hp: 100,
-      maxHp: 100,
+      hp: vs.hp,
+      maxHp: vs.hp,
+      stats: vs,
+      smokeT: 0,
+      destroyed: false,
       isTraffic: false,
       isParked: true,
       isCop: false,
@@ -23526,15 +23543,27 @@ body.mobile .mspeed{display:flex}
     }
   }
   function damageCar(c, n) {
+    if (!c || c.destroyed) return;
     c.hp -= n;
-    if (c.hp <= 0) {
-      explode(c.pos.x, c.pos.z);
-      if (c.isCop) {
-        crime(1);
-      }
-      removeCar(c);
-      removeFrom(cops, c);
+    if (c.hp > 0) return;
+    destroyVehicle(c);
+  }
+  function destroyVehicle(c) {
+    if (!c || c.destroyed) return;
+    c.destroyed = true;
+    const x = c.pos.x, z = c.pos.z;
+    c.hp = 0;
+    if (player.inCar === c) {
+      exitCar(true);
+      hurtPlayer(62);
+      toast("\u8F66\u8F86\u635F\u6BC1 \xB7 \u4F60\u88AB\u7529\u51FA\u8F66\u5916");
     }
+    explode(x, z);
+    if (c.isCop) crime(1);
+    removeCar(c);
+    removeFrom(cops, c);
+    removeFrom(traffic, c);
+    removeFrom(parked, c);
   }
   function removeFrom(arr, item) {
     const i = arr.indexOf(item);
@@ -23707,7 +23736,10 @@ body.mobile .mspeed{display:flex}
         } else if (pd.type === "health") {
           player.hp = Math.min(100, player.hp + 35);
           sfx("cash");
-          toast("\u751F\u547D +35");
+          if (player.inCar) {
+            player.inCar.hp = Math.min(player.inCar.maxHp, player.inCar.hp + 45);
+            toast("\u751F\u547D +35 \xB7 \u8F66\u8F86\u7EF4\u4FEE +45");
+          } else toast("\u751F\u547D +35");
         } else {
           player.armor = Math.min(100, player.armor + 35);
           sfx("cash");
@@ -23757,7 +23789,8 @@ body.mobile .mspeed{display:flex}
     headlightOn = true;
     setEnterLabel(true);
     document.body.classList.add("driving");
-    toast(car.isCop ? "\u62A2\u4E86\u4E00\u8F86\u8B66\u8F66 \xB7 \u901A\u7F09 +2" : "\u5DF2\u4E0A\u8F66");
+    const vs = car.stats || VEHICLE_STATS.sedan;
+    toast(car.isCop ? "\u62A2\u4E86\u4E00\u8F86\u8B66\u8F66 \xB7 \u901A\u7F09 +2" : "\u62A2\u5230 " + vs.name + " \xB7 \u6781\u901F " + Math.round(vs.maxSpeed * 3.6) + " km/h");
     sfx("door");
   }
   function exitCar(force = false) {
@@ -23866,16 +23899,18 @@ body.mobile .mspeed{display:flex}
     if (mobile.brake) brake = 1;
     steer = clamp2(steer, -1, 1);
     const handbrake = keys.ShiftLeft || keys.ShiftRight || keys.Space;
-    const maxSpeed = car.type === "sports" ? 48 : car.type === "van" ? 32 : car.type === "police" ? 43 : 40;
-    if (throttle) car.speed += (car.type === "sports" ? 17 : 13) * dt;
-    else if (brake) car.speed -= (car.speed > 0.5 ? 25 : 10) * dt;
+    const vs = car.stats || VEHICLE_STATS.sedan;
+    const hurtFactor = car.hp < car.maxHp * 0.25 ? 0.8 : 1;
+    const maxSpeed = vs.maxSpeed * (car.hp < car.maxHp * 0.15 ? 0.82 : 1);
+    if (throttle) car.speed += vs.accel * hurtFactor * dt;
+    else if (brake) car.speed -= (car.speed > 0.5 ? vs.brake : 10) * dt;
     else car.speed *= 1 - 1.1 * dt;
     if (handbrake) car.speed *= 1 - 2.4 * dt;
     car.speed = clamp2(car.speed, -12, maxSpeed);
-    const grip = handbrake ? 0.55 : 1;
+    const grip = handbrake ? 0.55 : vs.grip;
     car.steer = damp(car.steer, steer * 0.62, 9, dt);
     if (Math.abs(car.speed) > 0.3) {
-      const turn = car.steer * clamp2(Math.abs(car.speed) / 9, 0, 1) * 1.55 * grip;
+      const turn = car.steer * clamp2(Math.abs(car.speed) / 9, 0, 1) * vs.handling * grip;
       car.heading -= turn * dt * (car.speed < 0 ? -1 : 1);
     }
     const px = car.pos.x, pz = car.pos.z;
@@ -23885,10 +23920,15 @@ body.mobile .mspeed{display:flex}
     if (resolveCar(car.pos, car)) {
       if (impact > 7) {
         hurtPlayer((impact - 6) * 1.5);
+        car.hp -= Math.min(70, (impact - 6) * 2.4);
         car.speed *= -0.18;
         camShake(8);
         sfx("crash");
         burst(car.pos.x, car.pos.z, 16760954, 7);
+        if (car.hp <= 0) {
+          destroyVehicle(car);
+          return;
+        }
       } else car.speed *= 0.3;
     }
     car.pos.y = damp(car.pos.y, groundAt(car.pos.x, car.pos.z) + 0.02, 10, dt);
@@ -23906,6 +23946,14 @@ body.mobile .mspeed{display:flex}
         camShake(4);
         sfx("crash");
         if (Math.abs(car.speed) > 10) crime(1);
+        if (impact > 9) {
+          damageCar(other, (impact - 8) * 2.6);
+          car.hp -= Math.min(45, (impact - 8) * 1.3);
+          if (car.hp <= 0) {
+            destroyVehicle(car);
+            return;
+          }
+        }
       }
     }
     for (const p of peds) {
@@ -23914,6 +23962,13 @@ body.mobile .mspeed{display:flex}
         p.down = true;
         crime(1);
         burst(p.pos.x, p.pos.z, 16763296, 8);
+      }
+    }
+    if (car.hp < car.maxHp * 0.35) {
+      car.smokeT -= dt;
+      if (car.smokeT <= 0) {
+        car.smokeT = 0.18;
+        burst(car.pos.x + Math.sin(car.heading) * car.l * 0.32, car.pos.z + Math.cos(car.heading) * car.l * 0.32, 9085112, 2);
       }
     }
     player.pos.copy(car.pos);
@@ -24442,6 +24497,15 @@ body.mobile .mspeed{display:flex}
       ms.hidden = !(IS_MOBILE && inCar);
       if (inCar) setText("mspeedNum", String(kmh));
     }
+    const vhp = $("vhp");
+    if (vhp) {
+      vhp.hidden = !inCar;
+      if (inCar) {
+        const c = player.inCar, vs = c.stats || VEHICLE_STATS.sedan;
+        setText("vname", vs.name + " \xB7 " + Math.ceil(c.hp));
+        $("vhpFill").style.width = (clamp2(c.hp / c.maxHp, 0, 1) * 100).toFixed(1) + "%";
+      }
+    }
     const prompt = $("prompt");
     if (player.dead) {
       prompt.hidden = true;
@@ -24451,8 +24515,9 @@ body.mobile .mspeed{display:flex}
       const c = nearestCar(4.8);
       const d = dist2(player.pos.x, player.pos.z, MISSION_PO.x, MISSION_PO.z);
       if (c) {
+        const vs = c.stats || VEHICLE_STATS.sedan;
         prompt.hidden = false;
-        prompt.innerHTML = hasTouch ? "\u70B9\u53F3\u4E0B\u300C\u4E0A\u4E0B\u8F66\u300D" : "<b>F</b> \u4E0A\u8F66";
+        prompt.innerHTML = hasTouch ? "\u70B9\u300C\u4E0A\u4E0B\u8F66\u300D\u62A2 " + vs.name : "<b>F</b> \u62A2 " + vs.name + " \xB7 \u6781\u901F " + Math.round(vs.maxSpeed * 3.6) + " km/h";
       } else if (!mission && missionCooldown <= 0 && d < 12) {
         prompt.hidden = false;
         prompt.innerHTML = hasTouch ? "\u8D70\u8FDB\u84DD\u8272\u5149\u5708\u63A5\u4EFB\u52A1" : "<b>E</b> \u63A5\u4EFB\u52A1";
@@ -25182,6 +25247,9 @@ body.mobile .mspeed{display:flex}
     },
     get landmarks() {
       return landmarks;
+    },
+    get vehicleStats() {
+      return VEHICLE_STATS;
     }
   };
   __NH.completeMission = () => completeMission();
@@ -25242,6 +25310,12 @@ body.mobile .mspeed{display:flex}
       enterCar(missionCar);
       camYaw = missionCar.heading + Math.PI;
     }
+  };
+  __NH.spawnVehicle = (type, x = 10, z = 10, heading = 0) => spawnParkedCar(x, z, heading, type);
+  __NH.enterNearest = () => enterCar(nearestCar(6));
+  __NH.exitCar = () => exitCar(true);
+  __NH.smashCar = (n = 999) => {
+    if (playerCar) damageCar(playerCar, n);
   };
   __NH.setWanted = (n) => {
     wanted = clamp2(n | 0, 0, 5);

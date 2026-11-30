@@ -978,6 +978,14 @@ const CAR_TYPES = {
   van: { l: 5.2, w: 2.08, h: 1.92, colors: ['#9fb3c8', '#3b4b63', '#6b3a44', '#d9d3c3'] },
   police: { l: 4.7, w: 1.98, h: 1.55, colors: ['#e9eef8'] }
 };
+// 车型差异：跑车快而脆，面包车慢但耐撞，出租车介于轿车与面包车之间。
+const VEHICLE_STATS = {
+  sedan: { name: '轿车', accel: 13, maxSpeed: 40, brake: 25, handling: 1.55, grip: 1, hp: 110 },
+  taxi: { name: '出租车', accel: 12.5, maxSpeed: 38, brake: 24, handling: 1.5, grip: 1, hp: 115 },
+  sports: { name: '跑车', accel: 19, maxSpeed: 52, brake: 29, handling: 1.72, grip: 1.14, hp: 85 },
+  van: { name: '面包车', accel: 10.5, maxSpeed: 31, brake: 20, handling: 1.28, grip: .88, hp: 165 },
+  police: { name: '警车', accel: 15, maxSpeed: 44, brake: 27, handling: 1.65, grip: 1.08, hp: 150 }
+};
 function tbox(w, h, d, x, y, z, color, topX = 1, topZ = 1) {
   const g = new THREE.BoxGeometry(w, h, d);
   if (topX !== 1 || topZ !== 1) {
@@ -1078,9 +1086,10 @@ function createVehicle(type, color, opts = {}) {
     bar.position.set(0, 1.33, 0); group.add(bar);
   }
   scene.add(group);
+  const vs = VEHICLE_STATS[type] || VEHICLE_STATS.sedan;
   return {
     group, bodyMesh, lightMesh, barMat, type, color: color || t.colors[0], l: t.l, w: t.w, h: t.h,
-    pos: new THREE.Vector3(), heading: 0, speed: 0, steer: 0, hp: 100, maxHp: 100,
+    pos: new THREE.Vector3(), heading: 0, speed: 0, steer: 0, hp: vs.hp, maxHp: vs.hp, stats: vs, smokeT: 0, destroyed: false,
     isTraffic: false, isParked: true, isCop: false, isPlayer: false, node: { i: 0, j: 0 }, dir: 0,
     target: new THREE.Vector3(), stuck: 0, cool: 1, bob: rand(0, TAU)
   };
@@ -1426,12 +1435,25 @@ function updatePolice(dt) {
   }
 }
 function damageCar(c, n) {
+  if (!c || c.destroyed) return;
   c.hp -= n;
-  if (c.hp <= 0) {
-    explode(c.pos.x, c.pos.z);
-    if (c.isCop) { crime(1); }
-    removeCar(c); removeFrom(cops, c);
+  if (c.hp > 0) return;
+  destroyVehicle(c);
+}
+function destroyVehicle(c) {
+  if (!c || c.destroyed) return;
+  c.destroyed = true;
+  const x = c.pos.x, z = c.pos.z;
+  c.hp = 0;
+  if (player.inCar === c) {
+    exitCar(true);
+    hurtPlayer(62);
+    toast('车辆损毁 · 你被甩出车外');
   }
+  explode(x, z);
+  if (c.isCop) crime(1);
+  removeCar(c);
+  removeFrom(cops, c); removeFrom(traffic, c); removeFrom(parked, c);
 }
 function removeFrom(arr, item) { const i = arr.indexOf(item); if (i >= 0) arr.splice(i, 1); }
 function removeCar(c) { if (c.group.parent) c.group.parent.remove(c.group); }
@@ -1554,7 +1576,11 @@ function updatePickups(dt) {
     if (dist2(px, pz, pd.x, pd.z) < (player.inCar ? 2.8 : 1.9)) {
       pd.active = false; pd.timer = 22;
       if (pd.type === 'cash') { player.cash += 120; sfx('cash'); toast('+ $120'); }
-      else if (pd.type === 'health') { player.hp = Math.min(100, player.hp + 35); sfx('cash'); toast('生命 +35'); }
+      else if (pd.type === 'health') {
+        player.hp = Math.min(100, player.hp + 35); sfx('cash');
+        if (player.inCar) { player.inCar.hp = Math.min(player.inCar.maxHp, player.inCar.hp + 45); toast('生命 +35 · 车辆维修 +45'); }
+        else toast('生命 +35');
+      }
       else { player.armor = Math.min(100, player.armor + 35); sfx('cash'); toast('护甲 +35'); }
       burst(pd.x, pd.z, pickupColors[pd.type], 8);
     }
@@ -1588,7 +1614,8 @@ function enterCar(car) {
   camYaw = car.heading + Math.PI; lookTimer = 0;
   headlight.intensity = 0; headlightOn = true;
   setEnterLabel(true); document.body.classList.add('driving');
-  toast(car.isCop ? '抢了一辆警车 · 通缉 +2' : '已上车');
+  const vs = car.stats || VEHICLE_STATS.sedan;
+  toast(car.isCop ? '抢了一辆警车 · 通缉 +2' : '抢到 ' + vs.name + ' · 极速 ' + Math.round(vs.maxSpeed * 3.6) + ' km/h');
   sfx('door');
 }
 function exitCar(force = false) {
@@ -1668,16 +1695,18 @@ function updatePlayerCar(dt) {
   if (mobile.brake) brake = 1;
   steer = clamp(steer, -1, 1);
   const handbrake = keys.ShiftLeft || keys.ShiftRight || keys.Space;
-  const maxSpeed = car.type === 'sports' ? 48 : car.type === 'van' ? 32 : car.type === 'police' ? 43 : 40;
-  if (throttle) car.speed += (car.type === 'sports' ? 17 : 13) * dt;
-  else if (brake) car.speed -= (car.speed > .5 ? 25 : 10) * dt;
+  const vs = car.stats || VEHICLE_STATS.sedan;
+  const hurtFactor = car.hp < car.maxHp * .25 ? .8 : 1;
+  const maxSpeed = vs.maxSpeed * (car.hp < car.maxHp * .15 ? .82 : 1);
+  if (throttle) car.speed += vs.accel * hurtFactor * dt;
+  else if (brake) car.speed -= (car.speed > .5 ? vs.brake : 10) * dt;
   else car.speed *= 1 - 1.1 * dt;
   if (handbrake) car.speed *= 1 - 2.4 * dt;
   car.speed = clamp(car.speed, -12, maxSpeed);
-  const grip = handbrake ? .55 : 1;
+  const grip = handbrake ? .55 : vs.grip;
   car.steer = damp(car.steer, steer * .62, 9, dt);
   if (Math.abs(car.speed) > .3) {
-    const turn = car.steer * clamp(Math.abs(car.speed) / 9, 0, 1) * 1.55 * grip;
+    const turn = car.steer * clamp(Math.abs(car.speed) / 9, 0, 1) * vs.handling * grip;
     car.heading -= turn * dt * (car.speed < 0 ? -1 : 1);
   }
   const px = car.pos.x, pz = car.pos.z;
@@ -1685,8 +1714,12 @@ function updatePlayerCar(dt) {
   car.pos.z += Math.cos(car.heading) * car.speed * dt;
   const impact = Math.abs(car.speed);
   if (resolveCar(car.pos, car)) {
-    if (impact > 7) { hurtPlayer((impact - 6) * 1.5); car.speed *= -.18; camShake(8); sfx('crash'); burst(car.pos.x, car.pos.z, 0xffc07a, 7); }
-    else car.speed *= .3;
+    if (impact > 7) {
+      hurtPlayer((impact - 6) * 1.5);
+      car.hp -= Math.min(70, (impact - 6) * 2.4);
+      car.speed *= -.18; camShake(8); sfx('crash'); burst(car.pos.x, car.pos.z, 0xffc07a, 7);
+      if (car.hp <= 0) { destroyVehicle(car); return; }
+    } else car.speed *= .3;
   }
   car.pos.y = damp(car.pos.y, groundAt(car.pos.x, car.pos.z) + .02, 10, dt);
   // traffic collision
@@ -1699,12 +1732,24 @@ function updatePlayerCar(dt) {
       other.pos.x -= dx * (3.1 - d) * .4; other.pos.z -= dz * (3.1 - d) * .4;
       other.speed *= .5; car.speed *= .72; camShake(4); sfx('crash');
       if (Math.abs(car.speed) > 10) crime(1);
+      if (impact > 9) {
+        damageCar(other, (impact - 8) * 2.6);
+        car.hp -= Math.min(45, (impact - 8) * 1.3);
+        if (car.hp <= 0) { destroyVehicle(car); return; }
+      }
     }
   }
   // peds
   for (const p of peds) {
     if (p.down) continue;
     if (Math.abs(car.speed) > 4 && dist2(car.pos.x, car.pos.z, p.pos.x, p.pos.z) < 2.1) { p.down = true; crime(1); burst(p.pos.x, p.pos.z, 0xffc9a0, 8); }
+  }
+  if (car.hp < car.maxHp * .35) {
+    car.smokeT -= dt;
+    if (car.smokeT <= 0) {
+      car.smokeT = .18;
+      burst(car.pos.x + Math.sin(car.heading) * car.l * .32, car.pos.z + Math.cos(car.heading) * car.l * .32, 0x8aa0b8, 2);
+    }
   }
   player.pos.copy(car.pos); player.heading = car.heading;
   syncVehicle(car);
@@ -2135,6 +2180,15 @@ function updateHUD(dt) {
   }
   const ms = $('mspeed');
   if (ms) { ms.hidden = !(IS_MOBILE && inCar); if (inCar) setText('mspeedNum', String(kmh)); }
+  const vhp = $('vhp');
+  if (vhp) {
+    vhp.hidden = !inCar;
+    if (inCar) {
+      const c = player.inCar, vs = c.stats || VEHICLE_STATS.sedan;
+      setText('vname', vs.name + ' · ' + Math.ceil(c.hp));
+      $('vhpFill').style.width = (clamp(c.hp / c.maxHp, 0, 1) * 100).toFixed(1) + '%';
+    }
+  }
   // prompt
   const prompt = $('prompt');
   if (player.dead) { prompt.hidden = true; }
@@ -2142,7 +2196,11 @@ function updateHUD(dt) {
   else {
     const c = nearestCar(4.8);
     const d = dist2(player.pos.x, player.pos.z, MISSION_PO.x, MISSION_PO.z);
-    if (c) { prompt.hidden = false; prompt.innerHTML = hasTouch ? '点右下「上下车」' : '<b>F</b> 上车'; }
+    if (c) {
+      const vs = c.stats || VEHICLE_STATS.sedan;
+      prompt.hidden = false;
+      prompt.innerHTML = hasTouch ? '点「上下车」抢 ' + vs.name : '<b>F</b> 抢 ' + vs.name + ' · 极速 ' + Math.round(vs.maxSpeed * 3.6) + ' km/h';
+    }
     else if (!mission && missionCooldown <= 0 && d < 12) { prompt.hidden = false; prompt.innerHTML = hasTouch ? '走进蓝色光圈接任务' : '<b>E</b> 接任务'; }
     else prompt.hidden = true;
   }
@@ -2582,7 +2640,8 @@ window.__NH = {
   get shotCount() { return shotCount; },
   get missionStreak() { return missionStreak; },
   get taxiPed() { return taxiPed; },
-  get landmarks() { return landmarks; }
+  get landmarks() { return landmarks; },
+  get vehicleStats() { return VEHICLE_STATS; }
 };
 __NH.completeMission = () => completeMission();
 __NH.failMission = () => failMission();
@@ -2611,6 +2670,10 @@ __NH.respawn = () => respawn();
 __NH.spawnCop = () => spawnCopCar();
 __NH.setMissionsDone = (n) => { missionsDone = Math.max(0, n | 0); missionCooldown = 0; };
 __NH.enterMissionCar = () => { if (missionCar) { enterCar(missionCar); camYaw = missionCar.heading + Math.PI; } };
+__NH.spawnVehicle = (type, x = 10, z = 10, heading = 0) => spawnParkedCar(x, z, heading, type);
+__NH.enterNearest = () => enterCar(nearestCar(6));
+__NH.exitCar = () => exitCar(true);
+__NH.smashCar = (n = 999) => { if (playerCar) damageCar(playerCar, n); };
 __NH.setWanted = (n) => { wanted = clamp(n | 0, 0, 5); heat = 0; heatGrace = n ? ESCAPE_GRACE : 0; };
 __NH.teleport = (x, z, inCar = false) => {
   if (inCar) {

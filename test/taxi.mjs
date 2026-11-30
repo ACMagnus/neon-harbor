@@ -16,7 +16,10 @@ await new Promise(r => setTimeout(r, 300));
 
 const out = await page.evaluate(() => {
   const N = window.__NH;
-  N.autoStep(true); N.player.cash = 420; N.setMissionsDone(4); N.startMission(); N.step(.1);
+  N.autoStep(true); N.player.cash = 420; N.setMissionsDone(4);
+  // 避免随机拾取物落在任务点，污染现金断言
+  N.pickups.forEach(p => { p.active = false; p.timer = 9999; });
+  N.startMission(); N.step(.1);
   const started = { type: N.mission?.type, reward: N.mission?.reward, marker: N.mission?.marker && { x: N.mission.marker.x, z: N.mission.marker.z }, title: document.getElementById('missionTitle').textContent, ped: !!N.taxiPed };
   N.teleport(4, 37, true); N.step(.2);
   N.teleport(started.marker.x, started.marker.z, true); N.step(.2);
