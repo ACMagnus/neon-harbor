@@ -111,28 +111,36 @@
 - 本批代码 commit `0da3a0d` 已推送；GitHub Pages built、HTTP 200；线上已包含 `taxi` / `playerRim` / `MISSION_FAIL_FEE`；PC 离线包已同步到 1067.6 KiB。
 - 电脑版 commit `1bda096` 已推送；Pages built、HTTP 200；`/neon-harbor-desktop.html` 与 `/neon-harbor-pc.zip` 均可访问。
 - 本轮代码 commit `187d05f` 已推送；GitHub Pages built、HTTP 200，线上已包含 `MISSION_FAIL_FEE` / `missionStreak` / `shotCount` / `mobile.lookId`。
-- GitHub Pages 已创建并首次上线：https://acmagnus.github.io/neon-harbor/
+- H12 已部署（代码 commit `33d87af`）：西侧 NIGHT MARKET 变成可步行进入的室内夜市，入口 12m，3 个摊位可买热食/防弹衣/能量饮料，地图有「夜市」图钉，桌面 E、手机右侧「进入/买」按钮均可用。
+- H12 街头 NPC：平民 60 HP、拳手 90 HP、武装路人 110 HP；玩家单发 34 伤害，分别 2 / 3 / 4 枪倒下。枪声会激怒附近拳手和武装路人，武装路人保持距离开枪，拳手近身出拳，都有视线检测。
+- H12 视觉：桌面软阴影、256×512 带凹凸立面（窗框/窗台/百叶/雨渍）、楼体基座/檐口/腰线/角柱、屋顶水箱/楼梯间、消防梯（桌面）、街树/长椅/垃圾桶/消防栓/花箱/报刊箱、更大更柔的路灯光池和水洼、更近的默认镜头；角色去掉发光面罩，改为皮肤/头发/深色夹克。
+- H12 本地验收：`test/market.mjs` 通过（入口 prompt、E 进入、物理走入、$500→$430 购买护甲 +50、手机 `#touchMarket` 48×48 可见）；`test/pedcombat.mjs` 通过（武装路人 2.4s 内打掉 100→88.58 HP、平民 60 HP 两枪倒下、拳手近身掉血）；`test/desktop.mjs` 18.22 m/s / 66 km/h；`test/perf.mjs` 手机步行 95 calls / 62,040 triangles，车内 88 calls / 65,496 triangles，无 pageerror。
+- 构建 **1,157.6 KiB（1,185,428 bytes）**；PC 单文件同步；PC zip 重新打包为 **227,093 bytes**，包含 H12。
+- GitHub Pages 已上线：主站/PC 直开/zip 三者 HTTP 200，线上主文件 1,185,428 bytes，zip 227,093 bytes；`gh api pages` 状态 `built`。
 
 ## 正在做
 
-- H11 音频分轨与声音设置已完成并部署。
-- H12 转向视觉近景：处理用户提到的手机“猎奇”观感，优先检查第三人称近景遮挡、角色材质/补光、镜头距离与 NOVA 塔顶可读性。
+- H12 已部署，线上用户现在能看到可进入夜市、NPC 反击和第一轮立面/街道细节。
+- H13 继续补可感知的真实感：给临街立面增加真实阳台/窗台/空调外机细节，减少重复店招，继续检查出生点构图和角色近景。
+- 回归：`test/map.mjs` 在 1280×900 headless 截图阶段会卡住（世界逻辑不报错）；后续把截图验收降到 1280×800 或移动视口，避免 SwiftShader 读回超时。
 
 ## 阻塞 / 风险
 
 - 音频实际听感无法在 headless 下验收；已用 WebAudio 参数、增益曲线和声道状态代替，真机仍需用户试听。
-- 手机真实 GPU 帧率未测；headless SwiftShader 约 0.8fps，不代表真机。
+- 手机真实 GPU 帧率未测；headless SwiftShader 约 0.8fps，不代表真机；当前移动端 95 calls / 约 62k triangles，仍有优化空间。
+- 视觉仍是低多边形风格，不是写实 3A；H12 解决“平面盒子/发光机器人/市场进不去/一枪死”，但没有达到照片级真实世界。
 - 设置已本地持久化，但游戏进度（现金/任务/位置）尚未存档。
 - 地图/车库/声音设置打开时冻结世界是临时设计；后续可能改成安全区。
 - 声音设置使用 localStorage，换浏览器/清缓存会丢失。
 
 ## 下一小时
 
-- H12 视觉近景：复查手机竖屏出生点与驾驶近景，处理角色/道具遮挡和“猎奇”观感；给 NOVA 塔顶一个可读的街道视角或夜间补光。
-- 继续保留 `test/audio.mjs` 与地图/车库/核心循环回归，防止音频设置影响暂停和世界更新。
+- H13 视觉：临街立面加阳台/窗台/外机/雨棚支撑，减少重复店招；补一张 1440×900 和一张手机竖屏的出生点验收图。
+- 回归 `map`（改用 1280×800）、`garage`、`audio`、`mobile4`、`mobile5`，确认 H12 新增几何没有破坏暂停/地图/车库/手机触控。
+- 观察武装路人反击强度：如果玩家在人群中开枪被集火过重，下一轮把 armed 的仇恨半径从 30m 收到 24m，或降低单发伤害下限。
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （H10 代码 commit `6e8b664`，H11 待部署；主文件 1,145,557 bytes）
-- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,145,557 bytes）
-- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （216,127 bytes）
+- https://acmagnus.github.io/neon-harbor/ （H12 代码 commit `33d87af`，主文件 1,185,428 bytes）
+- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,185,428 bytes）
+- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （227,093 bytes）
