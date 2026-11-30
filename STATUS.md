@@ -1,9 +1,25 @@
 # STATUS
 
-更新时间：2026-12-01 03:32（Asia/Shanghai）
-当前阶段：H8 车辆系统 / 连续开发批次
+更新时间：2026-12-01 04:27（Asia/Shanghai）
+当前阶段：H9 车辆细节与车库 / 连续开发批次
 
 ## 已完成
+
+### H9 最新批次（04:00–04:27）
+
+- 新增西侧人行道 `GARAGE` 换车点（x=-11.6, z=23.4）：发光地垫、青色边框/圆环、双立柱、`GARAGE` 招牌和「换车点」副牌；场景对象 `garage-pad` / `garage-trim` / `garage-ring` / `garage-sign` / `garage-sub-sign` / `garage-posts` 共 6 个。
+- 步行靠近显示「E 打开车库 · 换车」，按 E 打开 4 车型面板（轿车/跑车/面包车/出租车），支持鼠标点击和 1–4 快捷选择；面板会暂停世界更新，避免看菜单时被警车击杀。
+- 选择后直接在 `(-6.2, 23.4)` 生成对应车型并上车；旧车库车辆自动从数组和场景回收。取车库车不增加通缉，toast 为「车库车辆 跑车 · 极速 187 km/h」。
+- 手机新增「车库」浮动按钮（步行靠近时显示）和「喇叭」按钮（驾驶时显示）；车库面板在 390×844 下实测 359×264，完整落在视口内。
+- 喇叭：键鼠 G / 手机按钮触发双音 WebAudio；`hornCount` 和 speedo 内「♪」指示同步，附近 24m 内交通车 `yieldT` 1.1s 减速让行。
+- 尾灯反馈：当前驾驶车辆挂一个复用刹车光斑，刹车/手刹高亮红 `#ff243f`、倒车切白 `#fff3cf`、普通状态暗红 0.26；不增加交通车 draw call。真实测试刹车 15.52 m/s 时红色 0.95、倒车 -4.51 m/s 时白色 0.95。
+- 新增 `test/garage.mjs`：6 个场景对象、提示、E 打开、4 选项、选跑车 `wanted=0`、HUD「跑车 · 85」、喇叭、刹车/倒车灯、旧车回收换面包车全部通过，`errors []`。
+- 新增 `test/garage-mobile.mjs`：390×844 下触摸车库按钮 `display:flex`、面板不溢出、跑车 HUD、手机速度条、喇叭按钮与 `hornCount=1` 全部通过，`errors []`。
+- 回归：`vehicles` 通过（轿车/跑车/面包车 2 秒速度 24.59/35.94/19.86，撞墙 85→41.448、玩家 38.063→10.843）；`taxi` 现金 1590；`allmissions` 现金 420→8405；`economy` 2040→3720→3600；`landmarks` 新增 garage 数据/对象通过；`perf` 步行 92 calls / 34,594 triangles、车内 85 calls / 36,278 triangles；`mobile5`、`desktop` 通过。
+- 构建 `index.html` 1092.1 KiB（1,118,300 bytes，JS 1066.6 KiB）；`neon-harbor-desktop.html` 同步 1,118,300 bytes；`neon-harbor-pc.zip` 209,957 bytes（约 205K，含更新后的 README-PC）。
+- 新增截图 `shots/garage-pad.png`、`shots/garage-panel.png`、`shots/garage-car.png`、`shots/garage-panel-mobile.png`、`shots/garage-car-mobile.png`、`shots/online-garage.png`。
+- 代码 commit `de2f81c` 已推送；Pages built、HTTP 200；主站/PC 直开均为 1,118,300 bytes，PC zip 209,957 bytes。
+- 线上实测：远程 1440×900 打开后提示「E 打开车库 · 换车」，面板 620×319；选跑车后 `type=sports`、`isGarage=true`、`wanted=0`、HUD「跑车 · 85」，按喇叭 `hornCount=1`、`pageerror []`。
 
 ### H8 最新批次（03:00–03:32）
 
@@ -66,24 +82,25 @@
 
 ## 正在做
 
-- H8 车辆系统：车型差异、车损、耐久 HUD、抢车提示已完成；继续补车灯细节、喇叭和车库/换车入口。
-- H9 内容量：准备支线任务、跳台/收集点；先把车辆相关回归稳定住。
-- H5 手机性能：低帧率自适应与窄屏 HUD 回归。
+- H9 车辆细节已完成：车库换车、喇叭、刹车/倒车灯、手机车库/喇叭按钮均已上线。
+- H10 声音与 UI：准备把当前音效骨架补成可辨识的引擎/警笛/枪声/碰撞/拾取层次，并补全屏地图或设置面板。
+- H5 手机性能：真实 GPU 帧率仍未测，继续用 draw call/三角形预算兜底。
 
 ## 阻塞 / 风险
 
-- 手机真实帧率未测；headless SwiftShader 约 0.8fps，不代表真机。
-- 音频在 headless 下无法验收，需要用户手势后才能启动。
+- 手机真实 GPU 帧率未测；headless SwiftShader 约 0.8fps，不代表真机。
+- 音频在 headless 下无法验收，喇叭/引擎/警笛只能验证状态和 WebAudio 分支，不能验证实际听感。
+- 车库面板打开时世界暂停，这是为避免看菜单被警车击杀的临时设计；后续可改成安全区并保持世界运行。
 - 尚无存档/设置持久化。
 
 ## 下一小时
 
-- H8：实现轿车/跑车/面包/出租的加速、极速、耐久差异，并补车辆受损表现和抢车提示。
-- H7 回归：门楼/NOVA 从出生点和南港两个视角检查遮挡与霓虹曝光。
-- 线上回归：GitHub Pages 手机布局与桌面 5 类任务各跑一次。
+- H10：补引擎/警笛/枪声/碰撞/拾取的可辨识音层，并新增全屏地图或设置面板（优先全屏地图）。
+- H9 回归：把车库/喇叭/尾灯测试纳入固定回归，线上再跑一次手机车库流程。
+- 视觉：检查 GARAGE 招牌在雨雾/远景下的可读性，必要时加一盏局部补光。
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （代码 commit `dfcb438`，Pages built，HTTP 200；线上主文件 1,102,486 bytes）
-- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html
-- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip
+- https://acmagnus.github.io/neon-harbor/ （代码 commit `de2f81c`，Pages built，HTTP 200；线上主文件 1,118,300 bytes）
+- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,118,300 bytes）
+- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （209,957 bytes）
