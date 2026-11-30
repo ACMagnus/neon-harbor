@@ -1,9 +1,20 @@
 # STATUS
 
-更新时间：2026-12-01 02:20（Asia/Shanghai）
-当前阶段：H7 城市视觉 / 连续开发批次
+更新时间：2026-12-01 03:32（Asia/Shanghai）
+当前阶段：H8 车辆系统 / 连续开发批次
 
 ## 已完成
+
+### H8 最新批次（03:00–03:32）
+
+- 新增 5 种车型真实差异：轿车 40 m/s / 144 km/h / 耐久 110；跑车 52 / 187 / 85；面包车 31 / 112 / 165；出租车 38 / 137 / 115；警车 44 / 158 / 150。加速、刹车、转向和抓地也分车型。
+- 抢车提示升级：靠近车辆显示「F 抢 跑车 · 极速 187 km/h」，上车 toast 显示车型和极速；车内 HUD 新增车型名 + 耐久条（`vhp` / `vname` / `vhpFill`）。
+- 车损闭环：撞墙/撞车按冲击扣车辆耐久，低于 35% 冒烟；耐久归零爆炸、强制把玩家甩出车外并造成 62 伤害；生命拾取在车内额外修车 +45。
+- 新增 `test/vehicles.mjs`：轿车/跑车/面包车极速对比通过（跑车 > 轿车 > 面包车），HUD 名称/耐久条显示正确；真实撞墙后车耐久 85→41.45、玩家 HP 38.06→10.84；`smashCar(999)` 后 `inCar=false`、玩家 HP 100→38.035、toast「车辆损毁 · 你被甩出车外」、车辆 HUD 隐藏；无 pageerror。
+- 回归：`test/taxi.mjs` 现金 1590、送达 toast 通过（并修掉随机拾取物污染现金断言的 flaky）；`test/allmissions.mjs` 5 类任务现金 420→8405；`landmarks`、`economy`、`wanted`、`police`、`mobile5`、`desktop`、`perf` 全部通过。
+- 性能：390×844 步行 97 calls / 35,622 triangles，车内 87 calls / 37,260 triangles；仍低于 120 calls 预算。
+- 构建 1076.6 KiB（JS 1055.5 KiB），PC 离线包约 204K；新增截图 `shots/vehicles-hud-mobile.png`（手机车内车型/耐久 HUD）。
+- 代码 commit `dfcb438` 已推送；Pages 构建后确认。
 
 - Three.js 0.160 + esbuild 单文件构建：`index.html` 1073.0 KiB（JS 1052.7 KiB）。
 - 7×7 路网、36 街区、中央公园、店招、路灯、霓虹、远景天际线、星空。
@@ -54,8 +65,8 @@
 
 ## 正在做
 
-- H7 城市视觉：南侧门楼、NOVA 塔顶信标已落地，继续补公园/海滨小地标。
-- H8 车辆系统：车型差异、车损、车灯/喇叭、抢车提示。
+- H8 车辆系统：车型差异、车损、耐久 HUD、抢车提示已完成；继续补车灯细节、喇叭和车库/换车入口。
+- H9 内容量：准备支线任务、跳台/收集点；先把车辆相关回归稳定住。
 - H5 手机性能：低帧率自适应与窄屏 HUD 回归。
 
 ## 阻塞 / 风险
@@ -72,6 +83,6 @@
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （代码 commit `5457234`，Pages built，HTTP 200）
+- https://acmagnus.github.io/neon-harbor/ （代码 commit `dfcb438`，Pages 构建后确认）
 - 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html
 - 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip
