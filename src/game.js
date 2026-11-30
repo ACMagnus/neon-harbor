@@ -1260,6 +1260,7 @@ let gameStarted = false, paused = false, manualMode = false;
 const MISSION_PO = new THREE.Vector3(0, .28, 60);
 const GARAGE = { x: -11.6, z: 23.4, spawnX: -6.2, spawnZ: 23.4, r: 5.2 };
 let garageOpen = false, garageLoaner = null;
+let mapOpen = false, mapTimer = 0;
 let hornT = 0, hornCount = 0;
 let beacon = null, beaconRing = null, beaconBeam = null;
 let headlightOn = false;
@@ -2236,6 +2237,13 @@ function setupHUD() {
   const stars = $('stars');
   for (let i = 0; i < 5; i++) { const s = document.createElement('i'); stars.appendChild(s); }
 }
+function districtName(x, z) {
+  if (z < -150) return '北岸 · NORTHSHORE';
+  if (z > 150) return '南港 · SOUTH DOCK';
+  if (x < -150) return '西区 · WEST END';
+  if (x > 150) return '东区 · EAST SIDE';
+  return '中区 · DOWNTOWN';
+}
 function updateHUD(dt) {
   const hp = clamp(player.hp / 100, 0, 1), ar = clamp(player.armor / 100, 0, 1);
   $('hpFill').style.width = (hp * 100).toFixed(1) + '%';
@@ -2304,12 +2312,7 @@ function updateHUD(dt) {
   const mins = 22 * 60 + 41 + Math.floor(gameTime / 2.4);
   setText('clock', String(Math.floor(mins / 60) % 24).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0'));
   const dx = player.pos.x, dz = player.pos.z;
-  let district = '中区 · DOWNTOWN';
-  if (dz < -150) district = '北岸 · NORTHSHORE';
-  else if (dz > 150) district = '南港 · SOUTH DOCK';
-  else if (dx < -150) district = '西区 · WEST END';
-  else if (dx > 150) district = '东区 · EAST SIDE';
-  setText('district', district);
+  setText('district', districtName(dx, dz));
   // damage flash
   const grade = $('grade');
   if (player.hurtFlash > 0) {
@@ -2321,6 +2324,10 @@ function updateHUD(dt) {
   // crosshair
   $('crosshair').hidden = player.dead || !!player.inCar;
   updateRadar(dt);
+  if (mapOpen) {
+    mapTimer -= dt;
+    if (mapTimer <= 0) { mapTimer = .18; drawMap(); }
+  }
 }
 
 let radarTimer = 0;
@@ -2375,6 +2382,188 @@ function updateRadar(dt) {
   c.save(); c.translate(cx, cy); c.fillStyle = '#e8fdff'; c.shadowColor = '#57f4ff'; c.shadowBlur = 8;
   c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 7); c.lineTo(0, 4); c.lineTo(-6, 7); c.closePath(); c.fill(); c.restore();
 }
+/* ---------------- full-screen city map ---------------- */
+const MAP_MIN = -300, MAP_MAX = 400, MAP_SIZE = 900, MAP_PAD = 48;
+const MAP_SPAN = MAP_MAX - MAP_MIN;
+function mapPoint(x, z) {
+  return [
+    MAP_PAD + (x - MAP_MIN) / MAP_SPAN * (MAP_SIZE - MAP_PAD * 2),
+    MAP_PAD + (z - MAP_MIN) / MAP_SPAN * (MAP_SIZE - MAP_PAD * 2)
+  ];
+}
+function mapLabel(g, px, py, text, color, ox = 9, oy = -20, align = 'left') {
+  g.save();
+  g.font = '700 15px ui-monospace, monospace';
+  const tw = g.measureText(text).width;
+  let bx = align === 'right' ? px + ox - tw - 12 : px + ox;
+  bx = clamp(bx, 8, MAP_SIZE - tw - 20);
+  const by = clamp(py + oy - 10, 7, MAP_SIZE - 25);
+  g.fillStyle = 'rgba(3,9,15,.88)';
+  g.fillRect(bx, by, tw + 12, 20);
+  g.strokeStyle = color; g.lineWidth = 1; g.globalAlpha = .55;
+  g.strokeRect(bx + .5, by + .5, tw + 11, 19);
+  g.globalAlpha = 1;
+  g.fillStyle = color;
+  g.fillText(text, bx + 6, by + 14);
+  g.restore();
+}
+function mapPin(g, x, z, text, color, ox = 9, oy = -20, align = 'left') {
+  const [px, py] = mapPoint(x, z);
+  g.save();
+  g.shadowColor = color; g.shadowBlur = 10;
+  g.fillStyle = color;
+  g.translate(px, py); g.rotate(Math.PI / 4); g.fillRect(-4, -4, 8, 8);
+  g.restore();
+  mapLabel(g, px, py, text, color, ox, oy, align);
+}
+function drawMap() {
+  const cv = $('mapCanvas'); if (!cv) return;
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const s = (W - MAP_PAD * 2) / MAP_SPAN;
+  g.clearRect(0, 0, W, H);
+  // ocean / backdrop
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#06111c'); bg.addColorStop(.62, '#071520'); bg.addColorStop(1, '#020b13');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  // faint world grid
+  g.strokeStyle = 'rgba(54,112,136,.11)'; g.lineWidth = 1;
+  for (let x = MAP_MIN; x <= MAP_MAX; x += 50) {
+    const [px] = mapPoint(x, 0); g.beginPath(); g.moveTo(px, MAP_PAD); g.lineTo(px, H - MAP_PAD); g.stroke();
+  }
+  for (let z = MAP_MIN; z <= MAP_MAX; z += 50) {
+    const [, py] = mapPoint(0, z); g.beginPath(); g.moveTo(MAP_PAD, py); g.lineTo(W - MAP_PAD, py); g.stroke();
+  }
+  // city land + south quay
+  const [lx, ly] = mapPoint(-HALF, -HALF), [lx2, ly2] = mapPoint(HALF, 380);
+  g.fillStyle = '#0b1a24'; g.fillRect(lx, ly, lx2 - lx, ly2 - ly);
+  g.strokeStyle = 'rgba(87,244,255,.25)'; g.lineWidth = 2; g.strokeRect(lx, ly, lx2 - lx, ly2 - ly);
+  // roads
+  g.strokeStyle = '#172a38'; g.lineWidth = ROAD * s;
+  for (let i = 0; i < N; i++) {
+    const [px, py] = mapPoint(GRID[i], -262), [, py2] = mapPoint(GRID[i], 262);
+    g.beginPath(); g.moveTo(px, py); g.lineTo(px, py2); g.stroke();
+    const [qx, qy] = mapPoint(-262, GRID[i]), [qx2] = mapPoint(262, GRID[i]);
+    g.beginPath(); g.moveTo(qx, qy); g.lineTo(qx2, qy); g.stroke();
+  }
+  // lane dashes
+  g.strokeStyle = 'rgba(157,196,214,.28)'; g.lineWidth = 1; g.setLineDash([6, 11]);
+  for (let i = 0; i < N; i++) {
+    const [px, py] = mapPoint(GRID[i], -262), [, py2] = mapPoint(GRID[i], 262);
+    g.beginPath(); g.moveTo(px, py); g.lineTo(px, py2); g.stroke();
+    const [qx, qy] = mapPoint(-262, GRID[i]), [qx2] = mapPoint(262, GRID[i]);
+    g.beginPath(); g.moveTo(qx, qy); g.lineTo(qx2, qy); g.stroke();
+  }
+  g.setLineDash([]);
+  // actual building footprints
+  for (const b of buildings) {
+    const [bx, by] = mapPoint(b.x - b.w / 2, b.z - b.d / 2);
+    const bw = b.w * s, bd = b.d * s;
+    g.fillStyle = b.h > 55 ? '#1a3848' : '#122633';
+    g.fillRect(bx, by, bw, bd);
+    g.strokeStyle = 'rgba(87,244,255,.10)'; g.lineWidth = 1; g.strokeRect(bx, by, bw, bd);
+  }
+  // park and paths
+  const [px0, py0] = mapPoint(PARK.x - 29, PARK.z - 29);
+  g.fillStyle = '#0b2b1f'; g.fillRect(px0, py0, 58 * s, 58 * s);
+  g.strokeStyle = 'rgba(67,245,160,.25)'; g.lineWidth = 1; g.strokeRect(px0, py0, 58 * s, 58 * s);
+  g.strokeStyle = 'rgba(140,180,190,.3)'; g.lineWidth = 5;
+  const [pcx, pcy] = mapPoint(PARK.x, PARK.z);
+  g.beginPath(); g.moveTo(pcx, py0); g.lineTo(pcx, py0 + 58 * s); g.stroke();
+  g.beginPath(); g.moveTo(px0, pcy); g.lineTo(px0 + 58 * s, pcy); g.stroke();
+  // south dock containers
+  const cols = ['#6e2430', '#1d5540', '#1d456e', '#6e5420', '#3a2a58', '#244a5c'];
+  g.globalAlpha = .72;
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 12; i++) {
+    const x = -225 + i * 32, z = 312 + r * 13;
+    if (Math.abs(x) < 42) continue;
+    const [cx, cy] = mapPoint(x - 10, z - 5);
+    g.fillStyle = cols[(i + r) % cols.length]; g.fillRect(cx, cy, 20 * s, 9 * s);
+  }
+  g.globalAlpha = 1;
+  g.strokeStyle = 'rgba(87,244,255,.35)'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(lx, mapPoint(0, 252)[1]); g.lineTo(lx2, mapPoint(0, 252)[1]); g.stroke();
+  // district annotations
+  g.save(); g.font = '700 11px ui-monospace,monospace'; g.fillStyle = 'rgba(126,164,184,.55)';
+  const districts = [['NORTHSHORE', 0, -218], ['WEST END', -214, 12], ['EAST SIDE', 214, 12], ['SOUTH DOCK', 0, 302]];
+  for (const [t, x, z] of districts) { const [tx, ty] = mapPoint(x, z); g.textAlign = 'center'; g.fillText(t, tx, ty); }
+  g.restore();
+  // wanted escape ring
+  if (wanted > 0) {
+    const [wx, wy] = mapPoint(player.pos.x, player.pos.z);
+    g.save(); g.strokeStyle = 'rgba(255,77,109,.42)'; g.lineWidth = 2; g.setLineDash([5, 8]);
+    g.beginPath(); g.arc(wx, wy, ESCAPE_RANGE * s, 0, TAU); g.stroke(); g.restore();
+  }
+  // traffic / pickups / police
+  for (const car of traffic) {
+    if (!car.isTraffic) continue;
+    const [cx, cy] = mapPoint(car.pos.x, car.pos.z);
+    g.fillStyle = 'rgba(143,166,186,.7)'; g.beginPath(); g.arc(cx, cy, 2.2, 0, TAU); g.fill();
+  }
+  for (const p of pickupData) {
+    if (!p.active) continue;
+    const [cx, cy] = mapPoint(p.x, p.z);
+    g.fillStyle = p.type === 'cash' ? '#43f5a0' : p.type === 'health' ? '#ff4d6d' : '#57b6ff';
+    g.fillRect(cx - 2, cy - 2, 4, 4);
+  }
+  for (const c of cops) {
+    const [cx, cy] = mapPoint(c.pos.x, c.pos.z);
+    g.save(); g.shadowColor = '#ff4d6d'; g.shadowBlur = 9; g.fillStyle = '#ff4d6d';
+    g.beginPath(); g.arc(cx, cy, 4.2, 0, TAU); g.fill(); g.restore();
+  }
+  // mission marker
+  if (mission && mission.marker) {
+    const [mx, my] = mapPoint(mission.marker.x, mission.marker.z);
+    g.save(); g.strokeStyle = 'rgba(255,209,102,.55)'; g.lineWidth = 2;
+    g.beginPath(); g.arc(mx, my, 15, 0, TAU); g.stroke();
+    g.translate(mx, my); g.rotate(Math.PI / 4); g.fillStyle = '#ffd166'; g.shadowColor = '#ffd166'; g.shadowBlur = 12;
+    g.fillRect(-5, -5, 10, 10); g.restore();
+    mapLabel(g, mx, my, 'MISSION', '#ffd166', 13, -21);
+  } else if (!mission && missionCooldown <= 0) {
+    mapPin(g, MISSION_PO.x, MISSION_PO.z, '任务点', '#ffd166', 10, -20);
+  }
+  // landmarks
+  mapPin(g, -109.5, -25.5, 'NOVA', '#ff3f9a', -11, -22, 'right');
+  mapPin(g, 0, 231, 'GATE', '#57f4ff', 11, -22);
+  mapPin(g, GARAGE.x, GARAGE.z, 'GARAGE', '#43f5a0', -13, 27, 'right');
+  // player arrow
+  const [plx, ply] = mapPoint(player.pos.x, player.pos.z);
+  const heading = player.inCar ? player.inCar.heading : player.heading;
+  const fx = Math.sin(heading), fy = Math.cos(heading);
+  const rx = -fy, ry = fx;
+  g.save(); g.translate(plx, ply); g.shadowColor = '#57f4ff'; g.shadowBlur = 16;
+  g.fillStyle = '#effeff'; g.beginPath();
+  g.moveTo(fx * 13, fy * 13);
+  g.lineTo(-fx * 5 - rx * 7, -fy * 5 - ry * 7);
+  g.lineTo(-fx * 5 + rx * 7, -fy * 5 + ry * 7);
+  g.closePath(); g.fill(); g.restore();
+  g.strokeStyle = 'rgba(87,244,255,.5)'; g.lineWidth = 1.5;
+  g.beginPath(); g.arc(plx, ply, 18, 0, TAU); g.stroke();
+  // header readout
+  setText('mapDistrict', districtName(player.pos.x, player.pos.z));
+  setText('mapCoords', 'X ' + Math.round(player.pos.x) + ' · Z ' + Math.round(player.pos.z));
+}
+function openMap() {
+  if (mapOpen) return true;
+  if (!gameStarted || garageOpen || paused || player.dead) return false;
+  mapOpen = true; $('mapPanel').hidden = false;
+  document.body.classList.add('map-open');
+  clearDriveInput();
+  mapTimer = 0;
+  if (document.pointerLockElement) document.exitPointerLock && document.exitPointerLock();
+  if (audio && audio.ctx.state === 'running') { try { audio.ctx.suspend(); } catch (e) { } }
+  drawMap();
+  return true;
+}
+function closeMap() {
+  if (!mapOpen) return false;
+  mapOpen = false; $('mapPanel').hidden = true;
+  document.body.classList.remove('map-open');
+  clearDriveInput();
+  if (audio) { try { audio.ctx.resume(); } catch (e) { } }
+  return true;
+}
+function toggleMap() { return mapOpen ? closeMap() : openMap(); }
+
 let toastTimer = null;
 function toast(msg) {
   const el = $('toast'); if (!el) return;
@@ -2456,19 +2645,20 @@ function updateAudio(dt) {
 
 /* ---------------- input ---------------- */
 function togglePause() {
-  if (garageOpen || !gameStarted || player.dead) return;
+  if (garageOpen || mapOpen || !gameStarted || player.dead) return;
   paused = !paused;
   $('pause').hidden = !paused;
   if (paused) document.exitPointerLock && document.exitPointerLock();
   if (audio) { if (paused) audio.ctx.suspend(); else audio.ctx.resume(); }
 }
 function toggleHelp() {
+  if (mapOpen) return;
   const h = $('helpPanel'); h.hidden = !h.hidden;
   if (!h.hidden) document.exitPointerLock && document.exitPointerLock();
 }
 document.addEventListener('keydown', (e) => {
   keys[e.code] = true;
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
   if (garageOpen) {
     if (e.code === 'Escape' || e.code === 'KeyG') closeGarage();
@@ -2478,6 +2668,11 @@ document.addEventListener('keydown', (e) => {
     else if (e.code === 'Digit4') chooseGarageCar('taxi');
     return;
   }
+  if (mapOpen) {
+    if (e.code === 'Escape' || e.code === 'Tab') closeMap();
+    return;
+  }
+  if (e.code === 'Tab') { toggleMap(); return; }
   if (e.code === 'KeyF') { if (player.inCar) exitCar(); else enterCar(nearestCar(4.8)); }
   if (e.code === 'KeyE') {
     if (nearGarage()) openGarage();
@@ -2510,7 +2705,7 @@ document.addEventListener('mousemove', (e) => {
   }
 });
 canvas.addEventListener('mousedown', (e) => {
-  if (!gameStarted || paused) return;
+  if (!gameStarted || paused || mapOpen) return;
   if (IS_MOBILE) return;
   if (e.button === 0) {
     if (!pointerLocked) { canvas.requestPointerLock && canvas.requestPointerLock(); }
@@ -2568,7 +2763,7 @@ if (hasTouch) {
   // look drag anywhere on the canvas (right side preferred)
   let lookId = null, lx = 0, ly = 0;
   canvas.addEventListener('pointerdown', (e) => {
-    if (!gameStarted || paused || e.pointerType !== 'touch') return;
+    if (!gameStarted || paused || mapOpen || e.pointerType !== 'touch') return;
     if (e.clientX < innerWidth * .33) return;
     e.preventDefault();
     lookId = e.pointerId; mobile.lookId = e.pointerId; lx = e.clientX; ly = e.clientY;
@@ -2697,6 +2892,9 @@ document.querySelectorAll('[data-car]').forEach(btn => btn.addEventListener('cli
 $('garageClose').addEventListener('click', closeGarage);
 $('touchGarage').addEventListener('click', () => openGarage());
 $('touchHorn').addEventListener('click', () => honk());
+$('mapClose').addEventListener('click', closeMap);
+$('radarWrap').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleMap(); });
+$('mapPanel').addEventListener('click', (e) => { if (e.target === $('mapPanel')) closeMap(); });
 
 /* main loop */
 let last = 0;
@@ -2707,7 +2905,7 @@ function setPixelRatio(pr) {
   if (composer) composer.setPixelRatio(pixelRatio);
 }
 function updatePerformance(rawDt) {
-  if (!gameStarted || paused || garageOpen || player.dead || manualMode) return;
+  if (!gameStarted || paused || garageOpen || mapOpen || player.dead || manualMode) return;
   perfAccum += Math.min(.5, Math.max(.001, rawDt)); perfFrames++;
   if (perfAccum < 2) return;
   fps = perfFrames / perfAccum; fpsAvg = fpsAvg * .65 + fps * .35;
@@ -2722,7 +2920,7 @@ function loop(ts) {
   if (gameStarted) {
     if (!manualMode) {
       gameTime += dt;
-      if (!paused && !garageOpen && !player.dead) {
+      if (!paused && !garageOpen && !mapOpen && !player.dead) {
       if (player.inCar) { playerCar = player.inCar; updatePlayerCar(dt); }
       else { playerCar = null; updatePlayerOnFoot(dt); }
       if (mobile.shooting) shoot();
@@ -2785,6 +2983,7 @@ window.__NH = {
   get landmarks() { return landmarks; },
   get garage() { return { ...GARAGE, open: garageOpen, loaner: garageLoaner }; },
   get garageOpen() { return garageOpen; },
+  get mapOpen() { return mapOpen; },
   get hornCount() { return hornCount; },
   get brakeLightColor() { return '#' + brakeGlowMat.color.getHexString(); },
   get brakeLightOpacity() { return brakeGlowMat.opacity; },
@@ -2798,7 +2997,7 @@ __NH.step = (seconds) => {
   while (t > 0.0001) {
     const dt = Math.min(.033, t); t -= dt;
     gameTime += dt;
-    if (!paused && !garageOpen && !player.dead) {
+    if (!paused && !garageOpen && !mapOpen && !player.dead) {
       if (player.inCar) { playerCar = player.inCar; updatePlayerCar(dt); } else { playerCar = null; updatePlayerOnFoot(dt); }
       if (mobile.shooting) shoot();
       updateTraffic(dt); updatePolice(dt); updatePeds(dt); updateBulletsAndPickups(dt); updateMission(dt); updateAudio(dt);
@@ -2825,6 +3024,10 @@ __NH.honk = () => honk();
 __NH.openGarage = (force = true) => openGarage(force);
 __NH.closeGarage = () => closeGarage();
 __NH.chooseGarageCar = (type) => chooseGarageCar(type);
+__NH.openMap = () => openMap();
+__NH.closeMap = () => closeMap();
+__NH.toggleMap = () => toggleMap();
+__NH.drawMap = () => drawMap();
 __NH.setWanted = (n) => { wanted = clamp(n | 0, 0, 5); heat = 0; heatGrace = n ? ESCAPE_GRACE : 0; };
 __NH.teleport = (x, z, inCar = false) => {
   if (inCar) {

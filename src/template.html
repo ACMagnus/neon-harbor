@@ -38,10 +38,11 @@
       <div class="mission-timer" id="missionTimer"></div>
     </div>
 
-    <div class="radar-wrap">
+    <div class="radar-wrap" id="radarWrap" title="打开城市地图" role="button" aria-label="打开城市地图">
       <canvas id="radar" width="360" height="360"></canvas>
       <div class="radar-ring"></div>
       <div class="district" id="district">中区 · DOWNTOWN</div>
+      <div class="radar-tag" id="radarTag">TAB · 地图</div>
     </div>
 
     <div class="speedo" id="speedo" hidden>
@@ -60,7 +61,7 @@
     <div id="toast"></div>
 
     <div class="help-mini" id="helpMini">
-      <b>WASD</b> 移动 / 驾驶　<b>F</b> 上下车　<b>Shift</b> 冲刺 / 手刹　<b>空格</b> 跳 / 手刹　<b>鼠标</b> 视角　<b>左键</b> 开枪　<b>G</b> 喇叭　<b>E</b> 互动　<b>M</b> 静音　<b>H</b> 帮助
+      <b>WASD</b> 移动 / 驾驶　<b>F</b> 上下车　<b>Shift</b> 冲刺 / 手刹　<b>空格</b> 跳 / 手刹　<b>鼠标</b> 视角　<b>左键</b> 开枪　<b>G</b> 喇叭　<b>E</b> 互动　<b>Tab</b> 地图　<b>M</b> 静音　<b>H</b> 帮助
     </div>
 
     <div class="help-panel" id="helpPanel" hidden>
@@ -79,9 +80,10 @@
           <div><b>G</b><span>按喇叭</span></div>
           <div><b>M</b><span>静音</span></div>
           <div><b>H</b><span>打开 / 关闭帮助</span></div>
+          <div><b>Tab</b><span>打开 / 关闭全屏地图</span></div>
           <div><b>Esc</b><span>暂停</span></div>
         </div>
-        <p class="help-tip">提示：街上任何一辆车都能抢，跑车快而脆、面包车慢但耐撞，车损会冒烟、撞毁会把你甩出车外；生命拾取也能修车。撞人、开枪都会提升通缉星级；甩掉警车后星级会慢慢消退。连续完成任务有连击奖金，任务失败损失 $120。按 G 按喇叭，南侧人行道的 GARAGE 光圈可以领取车库车辆。</p>
+        <p class="help-tip">提示：街上任何一辆车都能抢，跑车快而脆、面包车慢但耐撞，车损会冒烟、撞毁会把你甩出车外；生命拾取也能修车。撞人、开枪都会提升通缉星级；甩掉警车后星级会慢慢消退。连续完成任务有连击奖金，任务失败损失 $120。按 G 按喇叭，南侧人行道的 GARAGE 光圈可以领取车库车辆。按 Tab 或点击左下雷达打开全屏地图，地图会标出任务点、车库、NOVA 和南港。</p>
         <button class="btn" id="helpClose" type="button">知道了</button>
       </div>
     </div>
@@ -99,6 +101,31 @@
         </div>
         <div class="garage-foot"><span>1–4 快速选择 · Esc 关闭</span><button class="btn ghost" id="garageClose" type="button">关闭</button></div>
       </div>
+    </div>
+  </div>
+
+  <div class="map-panel" id="mapPanel" hidden>
+    <div class="map-card">
+      <div class="map-head">
+        <div>
+          <div class="map-kicker">NEON HARBOR / CITY GRID</div>
+          <h2>城市地图</h2>
+        </div>
+        <div class="map-loc"><span id="mapDistrict">中区 · DOWNTOWN</span><b id="mapCoords">0 / 24</b></div>
+      </div>
+      <div class="map-stage">
+        <canvas id="mapCanvas" width="900" height="900"></canvas>
+        <div class="map-north">N</div>
+        <div class="map-scan"></div>
+      </div>
+      <div class="map-legend">
+        <span><i class="dot dot-player"></i>你</span>
+        <span><i class="dot dot-mission"></i>任务</span>
+        <span><i class="dot dot-police"></i>警察</span>
+        <span><i class="dot dot-garage"></i>车库</span>
+        <span><i class="dot dot-landmark"></i>地标</span>
+      </div>
+      <div class="map-foot"><span>Tab / 点击雷达打开 · Esc 关闭</span><button class="btn ghost" id="mapClose" type="button">关闭地图</button></div>
     </div>
   </div>
 

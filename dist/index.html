@@ -113,6 +113,32 @@ body.garage-open #touch{opacity:0;pointer-events:none}
 body.driving #touchHorn{display:flex}
 body.driving #touchGarage{display:none!important}
 
+.radar-wrap{pointer-events:auto;cursor:pointer}
+.radar-tag{position:absolute;right:-2px;top:-17px;font:700 7px/1 ui-monospace,monospace;letter-spacing:.12em;color:rgba(87,244,255,.72);text-shadow:0 0 8px rgba(87,244,255,.35);white-space:nowrap}
+.map-panel{position:absolute;inset:0;z-index:66;background:rgba(2,5,10,.96);display:flex;align-items:center;justify-content:center;pointer-events:auto;backdrop-filter:blur(10px);padding:18px}
+.map-card{width:min(680px,92vw);max-height:94vh;padding:20px 24px 16px;background:linear-gradient(160deg,rgba(8,17,28,.98),rgba(3,7,13,.99));border:1px solid rgba(87,244,255,.3);border-top:2px solid var(--cyan);box-shadow:0 0 80px rgba(0,0,0,.78),0 0 34px rgba(87,244,255,.06);display:flex;flex-direction:column}
+.map-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:12px}
+.map-kicker{font:700 8px/1 ui-monospace,monospace;letter-spacing:.28em;color:var(--cyan);opacity:.78}
+.map-head h2{margin:6px 0 0;font:900 24px/1 system-ui;letter-spacing:.14em;color:#effdff}
+.map-loc{text-align:right;display:flex;flex-direction:column;gap:5px}
+.map-loc span{font:700 9px/1 ui-monospace,monospace;letter-spacing:.12em;color:var(--amber)}
+.map-loc b{font:700 10px/1 ui-monospace,monospace;letter-spacing:.1em;color:#7f9db2}
+.map-stage{position:relative;width:min(100%,68vh);max-width:100%;aspect-ratio:1/1;margin:0 auto;background:#040b14;border:1px solid rgba(87,244,255,.22);overflow:hidden;box-shadow:inset 0 0 40px rgba(0,0,0,.6)}
+#mapCanvas{display:block;width:100%;height:100%}
+.map-north{position:absolute;right:12px;top:10px;font:900 16px/1 ui-monospace,monospace;color:var(--cyan);text-shadow:0 0 14px rgba(87,244,255,.65)}
+.map-scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(80,220,255,.025) 0 1px,transparent 1px 4px);mix-blend-mode:screen}
+.map-legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 15px;margin:11px 0 0;font:600 9px/1 ui-monospace,monospace;letter-spacing:.08em;color:#9fb8ca}
+.map-legend span{display:flex;align-items:center;gap:5px}
+.map-legend .dot{display:block;width:7px;height:7px;border-radius:50%}
+.dot.dot-player{background:#e8fdff;box-shadow:0 0 7px #57f4ff}
+.dot.dot-mission{background:#ffd166;box-shadow:0 0 7px rgba(255,209,102,.6)}
+.dot.dot-police{background:#ff4d6d;box-shadow:0 0 7px rgba(255,77,109,.6)}
+.dot.dot-garage{background:#43f5a0;box-shadow:0 0 7px rgba(67,245,160,.6)}
+.dot.dot-landmark{background:#ff3f9a;box-shadow:0 0 7px rgba(255,63,154,.6)}
+.map-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:11px;padding-top:11px;border-top:1px solid rgba(87,244,255,.1)}
+.map-foot span{font:600 9px/1 ui-monospace,monospace;letter-spacing:.08em;color:#6f8da8}
+.map-foot .btn{padding:9px 18px;font-size:11px}
+body.map-open #touch{opacity:0;pointer-events:none}
 #touch{position:absolute;inset:0;z-index:20;pointer-events:none}
 .stick{position:absolute;left:22px;bottom:calc(24px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;border:1px solid rgba(87,244,255,.35);background:radial-gradient(circle,rgba(15,42,64,.4),rgba(6,12,22,.18));pointer-events:auto;touch-action:none}
 .stick i{position:absolute;left:35px;top:35px;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c8fbff,#27b8d8);box-shadow:0 0 20px rgba(60,220,255,.65);pointer-events:none}
@@ -191,6 +217,17 @@ body.mobile .mspeed{display:flex}
   .garage-opt span{font-size:8px;margin-top:5px}
   .garage-foot{margin-top:13px}
   .garage-foot span{display:none}
+  .radar-tag{font-size:6px;top:-15px;right:0}
+  .map-panel{padding:10px}
+  .map-card{width:min(680px,94vw);padding:14px 14px 12px;max-height:96vh}
+  .map-head{margin-bottom:9px}
+  .map-head h2{font-size:20px}
+  .map-loc span{font-size:8px}.map-loc b{font-size:9px}
+  .map-stage{width:min(100%,54vh)}
+  .map-legend{gap:7px 11px;font-size:8px;margin-top:8px}
+  .map-foot{margin-top:8px;padding-top:8px}
+  .map-foot span{display:none}
+  .map-foot .btn{padding:8px 14px;font-size:10px;margin-left:auto}
   #toast{top:148px;font-size:11px;max-width:88vw;white-space:normal;text-align:center}
   .load-foot{font-size:8px;padding:0 14px}
   .load-foot span:last-child{display:none}
@@ -202,6 +239,11 @@ body.mobile .mspeed{display:flex}
   .stick{width:104px;height:104px}.stick i{left:29px;top:29px;width:46px;height:46px}
   .tbtns{grid-template-columns:54px 54px}.tbtn{width:54px;height:54px}.tbtn.big{width:58px;height:58px}
   .help-mini{display:none}
+  .map-card{width:min(620px,86vw);padding:10px 14px 9px}
+  .map-head{margin-bottom:6px}.map-head h2{font-size:17px;margin-top:3px}
+  .map-stage{width:min(100%,48vh)}
+  .map-legend{margin-top:6px;font-size:7px}.map-foot{margin-top:6px;padding-top:6px}
+  .map-foot .btn{padding:7px 12px;font-size:9px}
 }
 </style>
 </head>
@@ -235,10 +277,11 @@ body.mobile .mspeed{display:flex}
       <div class="mission-timer" id="missionTimer"></div>
     </div>
 
-    <div class="radar-wrap">
+    <div class="radar-wrap" id="radarWrap" title="打开城市地图" role="button" aria-label="打开城市地图">
       <canvas id="radar" width="360" height="360"></canvas>
       <div class="radar-ring"></div>
       <div class="district" id="district">中区 · DOWNTOWN</div>
+      <div class="radar-tag" id="radarTag">TAB · 地图</div>
     </div>
 
     <div class="speedo" id="speedo" hidden>
@@ -257,7 +300,7 @@ body.mobile .mspeed{display:flex}
     <div id="toast"></div>
 
     <div class="help-mini" id="helpMini">
-      <b>WASD</b> 移动 / 驾驶　<b>F</b> 上下车　<b>Shift</b> 冲刺 / 手刹　<b>空格</b> 跳 / 手刹　<b>鼠标</b> 视角　<b>左键</b> 开枪　<b>G</b> 喇叭　<b>E</b> 互动　<b>M</b> 静音　<b>H</b> 帮助
+      <b>WASD</b> 移动 / 驾驶　<b>F</b> 上下车　<b>Shift</b> 冲刺 / 手刹　<b>空格</b> 跳 / 手刹　<b>鼠标</b> 视角　<b>左键</b> 开枪　<b>G</b> 喇叭　<b>E</b> 互动　<b>Tab</b> 地图　<b>M</b> 静音　<b>H</b> 帮助
     </div>
 
     <div class="help-panel" id="helpPanel" hidden>
@@ -276,9 +319,10 @@ body.mobile .mspeed{display:flex}
           <div><b>G</b><span>按喇叭</span></div>
           <div><b>M</b><span>静音</span></div>
           <div><b>H</b><span>打开 / 关闭帮助</span></div>
+          <div><b>Tab</b><span>打开 / 关闭全屏地图</span></div>
           <div><b>Esc</b><span>暂停</span></div>
         </div>
-        <p class="help-tip">提示：街上任何一辆车都能抢，跑车快而脆、面包车慢但耐撞，车损会冒烟、撞毁会把你甩出车外；生命拾取也能修车。撞人、开枪都会提升通缉星级；甩掉警车后星级会慢慢消退。连续完成任务有连击奖金，任务失败损失 $120。按 G 按喇叭，南侧人行道的 GARAGE 光圈可以领取车库车辆。</p>
+        <p class="help-tip">提示：街上任何一辆车都能抢，跑车快而脆、面包车慢但耐撞，车损会冒烟、撞毁会把你甩出车外；生命拾取也能修车。撞人、开枪都会提升通缉星级；甩掉警车后星级会慢慢消退。连续完成任务有连击奖金，任务失败损失 $120。按 G 按喇叭，南侧人行道的 GARAGE 光圈可以领取车库车辆。按 Tab 或点击左下雷达打开全屏地图，地图会标出任务点、车库、NOVA 和南港。</p>
         <button class="btn" id="helpClose" type="button">知道了</button>
       </div>
     </div>
@@ -296,6 +340,31 @@ body.mobile .mspeed{display:flex}
         </div>
         <div class="garage-foot"><span>1–4 快速选择 · Esc 关闭</span><button class="btn ghost" id="garageClose" type="button">关闭</button></div>
       </div>
+    </div>
+  </div>
+
+  <div class="map-panel" id="mapPanel" hidden>
+    <div class="map-card">
+      <div class="map-head">
+        <div>
+          <div class="map-kicker">NEON HARBOR / CITY GRID</div>
+          <h2>城市地图</h2>
+        </div>
+        <div class="map-loc"><span id="mapDistrict">中区 · DOWNTOWN</span><b id="mapCoords">0 / 24</b></div>
+      </div>
+      <div class="map-stage">
+        <canvas id="mapCanvas" width="900" height="900"></canvas>
+        <div class="map-north">N</div>
+        <div class="map-scan"></div>
+      </div>
+      <div class="map-legend">
+        <span><i class="dot dot-player"></i>你</span>
+        <span><i class="dot dot-mission"></i>任务</span>
+        <span><i class="dot dot-police"></i>警察</span>
+        <span><i class="dot dot-garage"></i>车库</span>
+        <span><i class="dot dot-landmark"></i>地标</span>
+      </div>
+      <div class="map-foot"><span>Tab / 点击雷达打开 · Esc 关闭</span><button class="btn ghost" id="mapClose" type="button">关闭地图</button></div>
     </div>
   </div>
 
@@ -23456,6 +23525,8 @@ body.mobile .mspeed{display:flex}
   var GARAGE = { x: -11.6, z: 23.4, spawnX: -6.2, spawnZ: 23.4, r: 5.2 };
   var garageOpen = false;
   var garageLoaner = null;
+  var mapOpen = false;
+  var mapTimer = 0;
   var hornT = 0;
   var hornCount = 0;
   var beacon = null;
@@ -24691,6 +24762,13 @@ body.mobile .mspeed{display:flex}
       stars.appendChild(s);
     }
   }
+  function districtName(x, z) {
+    if (z < -150) return "\u5317\u5CB8 \xB7 NORTHSHORE";
+    if (z > 150) return "\u5357\u6E2F \xB7 SOUTH DOCK";
+    if (x < -150) return "\u897F\u533A \xB7 WEST END";
+    if (x > 150) return "\u4E1C\u533A \xB7 EAST SIDE";
+    return "\u4E2D\u533A \xB7 DOWNTOWN";
+  }
   function updateHUD(dt) {
     const hp = clamp2(player.hp / 100, 0, 1), ar = clamp2(player.armor / 100, 0, 1);
     $("hpFill").style.width = (hp * 100).toFixed(1) + "%";
@@ -24762,12 +24840,7 @@ body.mobile .mspeed{display:flex}
     const mins = 22 * 60 + 41 + Math.floor(gameTime / 2.4);
     setText("clock", String(Math.floor(mins / 60) % 24).padStart(2, "0") + ":" + String(mins % 60).padStart(2, "0"));
     const dx = player.pos.x, dz = player.pos.z;
-    let district = "\u4E2D\u533A \xB7 DOWNTOWN";
-    if (dz < -150) district = "\u5317\u5CB8 \xB7 NORTHSHORE";
-    else if (dz > 150) district = "\u5357\u6E2F \xB7 SOUTH DOCK";
-    else if (dx < -150) district = "\u897F\u533A \xB7 WEST END";
-    else if (dx > 150) district = "\u4E1C\u533A \xB7 EAST SIDE";
-    setText("district", district);
+    setText("district", districtName(dx, dz));
     const grade = $("grade");
     if (player.hurtFlash > 0) {
       player.hurtFlash -= dt;
@@ -24777,6 +24850,13 @@ body.mobile .mspeed{display:flex}
     }
     $("crosshair").hidden = player.dead || !!player.inCar;
     updateRadar(dt);
+    if (mapOpen) {
+      mapTimer -= dt;
+      if (mapTimer <= 0) {
+        mapTimer = 0.18;
+        drawMap();
+      }
+    }
   }
   var radarTimer = 0;
   function updateRadar(dt) {
@@ -24872,6 +24952,280 @@ body.mobile .mspeed{display:flex}
     c.closePath();
     c.fill();
     c.restore();
+  }
+  var MAP_MIN = -300;
+  var MAP_MAX = 400;
+  var MAP_SIZE = 900;
+  var MAP_PAD = 48;
+  var MAP_SPAN = MAP_MAX - MAP_MIN;
+  function mapPoint(x, z) {
+    return [
+      MAP_PAD + (x - MAP_MIN) / MAP_SPAN * (MAP_SIZE - MAP_PAD * 2),
+      MAP_PAD + (z - MAP_MIN) / MAP_SPAN * (MAP_SIZE - MAP_PAD * 2)
+    ];
+  }
+  function mapLabel(g, px, py, text, color, ox = 9, oy = -20, align = "left") {
+    g.save();
+    g.font = "700 15px ui-monospace, monospace";
+    const tw = g.measureText(text).width;
+    let bx = align === "right" ? px + ox - tw - 12 : px + ox;
+    bx = clamp2(bx, 8, MAP_SIZE - tw - 20);
+    const by = clamp2(py + oy - 10, 7, MAP_SIZE - 25);
+    g.fillStyle = "rgba(3,9,15,.88)";
+    g.fillRect(bx, by, tw + 12, 20);
+    g.strokeStyle = color;
+    g.lineWidth = 1;
+    g.globalAlpha = 0.55;
+    g.strokeRect(bx + 0.5, by + 0.5, tw + 11, 19);
+    g.globalAlpha = 1;
+    g.fillStyle = color;
+    g.fillText(text, bx + 6, by + 14);
+    g.restore();
+  }
+  function mapPin(g, x, z, text, color, ox = 9, oy = -20, align = "left") {
+    const [px, py] = mapPoint(x, z);
+    g.save();
+    g.shadowColor = color;
+    g.shadowBlur = 10;
+    g.fillStyle = color;
+    g.translate(px, py);
+    g.rotate(Math.PI / 4);
+    g.fillRect(-4, -4, 8, 8);
+    g.restore();
+    mapLabel(g, px, py, text, color, ox, oy, align);
+  }
+  function drawMap() {
+    const cv = $("mapCanvas");
+    if (!cv) return;
+    const g = cv.getContext("2d"), W = cv.width, H = cv.height;
+    const s = (W - MAP_PAD * 2) / MAP_SPAN;
+    g.clearRect(0, 0, W, H);
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#06111c");
+    bg.addColorStop(0.62, "#071520");
+    bg.addColorStop(1, "#020b13");
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = "rgba(54,112,136,.11)";
+    g.lineWidth = 1;
+    for (let x = MAP_MIN; x <= MAP_MAX; x += 50) {
+      const [px] = mapPoint(x, 0);
+      g.beginPath();
+      g.moveTo(px, MAP_PAD);
+      g.lineTo(px, H - MAP_PAD);
+      g.stroke();
+    }
+    for (let z = MAP_MIN; z <= MAP_MAX; z += 50) {
+      const [, py] = mapPoint(0, z);
+      g.beginPath();
+      g.moveTo(MAP_PAD, py);
+      g.lineTo(W - MAP_PAD, py);
+      g.stroke();
+    }
+    const [lx, ly] = mapPoint(-HALF, -HALF), [lx2, ly2] = mapPoint(HALF, 380);
+    g.fillStyle = "#0b1a24";
+    g.fillRect(lx, ly, lx2 - lx, ly2 - ly);
+    g.strokeStyle = "rgba(87,244,255,.25)";
+    g.lineWidth = 2;
+    g.strokeRect(lx, ly, lx2 - lx, ly2 - ly);
+    g.strokeStyle = "#172a38";
+    g.lineWidth = ROAD * s;
+    for (let i = 0; i < N; i++) {
+      const [px, py] = mapPoint(GRID[i], -262), [, py2] = mapPoint(GRID[i], 262);
+      g.beginPath();
+      g.moveTo(px, py);
+      g.lineTo(px, py2);
+      g.stroke();
+      const [qx, qy] = mapPoint(-262, GRID[i]), [qx2] = mapPoint(262, GRID[i]);
+      g.beginPath();
+      g.moveTo(qx, qy);
+      g.lineTo(qx2, qy);
+      g.stroke();
+    }
+    g.strokeStyle = "rgba(157,196,214,.28)";
+    g.lineWidth = 1;
+    g.setLineDash([6, 11]);
+    for (let i = 0; i < N; i++) {
+      const [px, py] = mapPoint(GRID[i], -262), [, py2] = mapPoint(GRID[i], 262);
+      g.beginPath();
+      g.moveTo(px, py);
+      g.lineTo(px, py2);
+      g.stroke();
+      const [qx, qy] = mapPoint(-262, GRID[i]), [qx2] = mapPoint(262, GRID[i]);
+      g.beginPath();
+      g.moveTo(qx, qy);
+      g.lineTo(qx2, qy);
+      g.stroke();
+    }
+    g.setLineDash([]);
+    for (const b of buildings) {
+      const [bx, by] = mapPoint(b.x - b.w / 2, b.z - b.d / 2);
+      const bw = b.w * s, bd = b.d * s;
+      g.fillStyle = b.h > 55 ? "#1a3848" : "#122633";
+      g.fillRect(bx, by, bw, bd);
+      g.strokeStyle = "rgba(87,244,255,.10)";
+      g.lineWidth = 1;
+      g.strokeRect(bx, by, bw, bd);
+    }
+    const [px0, py0] = mapPoint(PARK.x - 29, PARK.z - 29);
+    g.fillStyle = "#0b2b1f";
+    g.fillRect(px0, py0, 58 * s, 58 * s);
+    g.strokeStyle = "rgba(67,245,160,.25)";
+    g.lineWidth = 1;
+    g.strokeRect(px0, py0, 58 * s, 58 * s);
+    g.strokeStyle = "rgba(140,180,190,.3)";
+    g.lineWidth = 5;
+    const [pcx, pcy] = mapPoint(PARK.x, PARK.z);
+    g.beginPath();
+    g.moveTo(pcx, py0);
+    g.lineTo(pcx, py0 + 58 * s);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(px0, pcy);
+    g.lineTo(px0 + 58 * s, pcy);
+    g.stroke();
+    const cols = ["#6e2430", "#1d5540", "#1d456e", "#6e5420", "#3a2a58", "#244a5c"];
+    g.globalAlpha = 0.72;
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 12; i++) {
+      const x = -225 + i * 32, z = 312 + r * 13;
+      if (Math.abs(x) < 42) continue;
+      const [cx, cy] = mapPoint(x - 10, z - 5);
+      g.fillStyle = cols[(i + r) % cols.length];
+      g.fillRect(cx, cy, 20 * s, 9 * s);
+    }
+    g.globalAlpha = 1;
+    g.strokeStyle = "rgba(87,244,255,.35)";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(lx, mapPoint(0, 252)[1]);
+    g.lineTo(lx2, mapPoint(0, 252)[1]);
+    g.stroke();
+    g.save();
+    g.font = "700 11px ui-monospace,monospace";
+    g.fillStyle = "rgba(126,164,184,.55)";
+    const districts = [["NORTHSHORE", 0, -218], ["WEST END", -214, 12], ["EAST SIDE", 214, 12], ["SOUTH DOCK", 0, 302]];
+    for (const [t, x, z] of districts) {
+      const [tx, ty] = mapPoint(x, z);
+      g.textAlign = "center";
+      g.fillText(t, tx, ty);
+    }
+    g.restore();
+    if (wanted > 0) {
+      const [wx, wy] = mapPoint(player.pos.x, player.pos.z);
+      g.save();
+      g.strokeStyle = "rgba(255,77,109,.42)";
+      g.lineWidth = 2;
+      g.setLineDash([5, 8]);
+      g.beginPath();
+      g.arc(wx, wy, ESCAPE_RANGE * s, 0, TAU);
+      g.stroke();
+      g.restore();
+    }
+    for (const car of traffic) {
+      if (!car.isTraffic) continue;
+      const [cx, cy] = mapPoint(car.pos.x, car.pos.z);
+      g.fillStyle = "rgba(143,166,186,.7)";
+      g.beginPath();
+      g.arc(cx, cy, 2.2, 0, TAU);
+      g.fill();
+    }
+    for (const p of pickupData) {
+      if (!p.active) continue;
+      const [cx, cy] = mapPoint(p.x, p.z);
+      g.fillStyle = p.type === "cash" ? "#43f5a0" : p.type === "health" ? "#ff4d6d" : "#57b6ff";
+      g.fillRect(cx - 2, cy - 2, 4, 4);
+    }
+    for (const c of cops) {
+      const [cx, cy] = mapPoint(c.pos.x, c.pos.z);
+      g.save();
+      g.shadowColor = "#ff4d6d";
+      g.shadowBlur = 9;
+      g.fillStyle = "#ff4d6d";
+      g.beginPath();
+      g.arc(cx, cy, 4.2, 0, TAU);
+      g.fill();
+      g.restore();
+    }
+    if (mission && mission.marker) {
+      const [mx, my] = mapPoint(mission.marker.x, mission.marker.z);
+      g.save();
+      g.strokeStyle = "rgba(255,209,102,.55)";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(mx, my, 15, 0, TAU);
+      g.stroke();
+      g.translate(mx, my);
+      g.rotate(Math.PI / 4);
+      g.fillStyle = "#ffd166";
+      g.shadowColor = "#ffd166";
+      g.shadowBlur = 12;
+      g.fillRect(-5, -5, 10, 10);
+      g.restore();
+      mapLabel(g, mx, my, "MISSION", "#ffd166", 13, -21);
+    } else if (!mission && missionCooldown <= 0) {
+      mapPin(g, MISSION_PO.x, MISSION_PO.z, "\u4EFB\u52A1\u70B9", "#ffd166", 10, -20);
+    }
+    mapPin(g, -109.5, -25.5, "NOVA", "#ff3f9a", -11, -22, "right");
+    mapPin(g, 0, 231, "GATE", "#57f4ff", 11, -22);
+    mapPin(g, GARAGE.x, GARAGE.z, "GARAGE", "#43f5a0", -13, 27, "right");
+    const [plx, ply] = mapPoint(player.pos.x, player.pos.z);
+    const heading = player.inCar ? player.inCar.heading : player.heading;
+    const fx = Math.sin(heading), fy = Math.cos(heading);
+    const rx = -fy, ry = fx;
+    g.save();
+    g.translate(plx, ply);
+    g.shadowColor = "#57f4ff";
+    g.shadowBlur = 16;
+    g.fillStyle = "#effeff";
+    g.beginPath();
+    g.moveTo(fx * 13, fy * 13);
+    g.lineTo(-fx * 5 - rx * 7, -fy * 5 - ry * 7);
+    g.lineTo(-fx * 5 + rx * 7, -fy * 5 + ry * 7);
+    g.closePath();
+    g.fill();
+    g.restore();
+    g.strokeStyle = "rgba(87,244,255,.5)";
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.arc(plx, ply, 18, 0, TAU);
+    g.stroke();
+    setText("mapDistrict", districtName(player.pos.x, player.pos.z));
+    setText("mapCoords", "X " + Math.round(player.pos.x) + " \xB7 Z " + Math.round(player.pos.z));
+  }
+  function openMap() {
+    if (mapOpen) return true;
+    if (!gameStarted || garageOpen || paused || player.dead) return false;
+    mapOpen = true;
+    $("mapPanel").hidden = false;
+    document.body.classList.add("map-open");
+    clearDriveInput();
+    mapTimer = 0;
+    if (document.pointerLockElement) document.exitPointerLock && document.exitPointerLock();
+    if (audio && audio.ctx.state === "running") {
+      try {
+        audio.ctx.suspend();
+      } catch (e) {
+      }
+    }
+    drawMap();
+    return true;
+  }
+  function closeMap() {
+    if (!mapOpen) return false;
+    mapOpen = false;
+    $("mapPanel").hidden = true;
+    document.body.classList.remove("map-open");
+    clearDriveInput();
+    if (audio) {
+      try {
+        audio.ctx.resume();
+      } catch (e) {
+      }
+    }
+    return true;
+  }
+  function toggleMap() {
+    return mapOpen ? closeMap() : openMap();
   }
   var toastTimer = null;
   function toast(msg) {
@@ -25025,7 +25379,7 @@ body.mobile .mspeed{display:flex}
     if (wanted > 0) audio.siren.frequency.value = Math.sin(performance.now() / 210) > 0 ? 880 : 620;
   }
   function togglePause() {
-    if (garageOpen || !gameStarted || player.dead) return;
+    if (garageOpen || mapOpen || !gameStarted || player.dead) return;
     paused = !paused;
     $("pause").hidden = !paused;
     if (paused) document.exitPointerLock && document.exitPointerLock();
@@ -25035,13 +25389,14 @@ body.mobile .mspeed{display:flex}
     }
   }
   function toggleHelp() {
+    if (mapOpen) return;
     const h = $("helpPanel");
     h.hidden = !h.hidden;
     if (!h.hidden) document.exitPointerLock && document.exitPointerLock();
   }
   document.addEventListener("keydown", (e) => {
     keys[e.code] = true;
-    if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
+    if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(e.code)) e.preventDefault();
     if (e.repeat) return;
     if (garageOpen) {
       if (e.code === "Escape" || e.code === "KeyG") closeGarage();
@@ -25049,6 +25404,14 @@ body.mobile .mspeed{display:flex}
       else if (e.code === "Digit2") chooseGarageCar("sports");
       else if (e.code === "Digit3") chooseGarageCar("van");
       else if (e.code === "Digit4") chooseGarageCar("taxi");
+      return;
+    }
+    if (mapOpen) {
+      if (e.code === "Escape" || e.code === "Tab") closeMap();
+      return;
+    }
+    if (e.code === "Tab") {
+      toggleMap();
       return;
     }
     if (e.code === "KeyF") {
@@ -25100,7 +25463,7 @@ body.mobile .mspeed{display:flex}
     }
   });
   canvas.addEventListener("mousedown", (e) => {
-    if (!gameStarted || paused) return;
+    if (!gameStarted || paused || mapOpen) return;
     if (IS_MOBILE) return;
     if (e.button === 0) {
       if (!pointerLocked) {
@@ -25196,7 +25559,7 @@ body.mobile .mspeed{display:flex}
     });
     let lookId = null, lx = 0, ly = 0;
     canvas.addEventListener("pointerdown", (e) => {
-      if (!gameStarted || paused || e.pointerType !== "touch") return;
+      if (!gameStarted || paused || mapOpen || e.pointerType !== "touch") return;
       if (e.clientX < innerWidth * 0.33) return;
       e.preventDefault();
       lookId = e.pointerId;
@@ -25392,6 +25755,15 @@ body.mobile .mspeed{display:flex}
   $("garageClose").addEventListener("click", closeGarage);
   $("touchGarage").addEventListener("click", () => openGarage());
   $("touchHorn").addEventListener("click", () => honk());
+  $("mapClose").addEventListener("click", closeMap);
+  $("radarWrap").addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleMap();
+  });
+  $("mapPanel").addEventListener("click", (e) => {
+    if (e.target === $("mapPanel")) closeMap();
+  });
   var last = 0;
   var fps = 60;
   var fpsAvg = 60;
@@ -25403,7 +25775,7 @@ body.mobile .mspeed{display:flex}
     if (composer) composer.setPixelRatio(pixelRatio);
   }
   function updatePerformance(rawDt) {
-    if (!gameStarted || paused || garageOpen || player.dead || manualMode) return;
+    if (!gameStarted || paused || garageOpen || mapOpen || player.dead || manualMode) return;
     perfAccum += Math.min(0.5, Math.max(1e-3, rawDt));
     perfFrames++;
     if (perfAccum < 2) return;
@@ -25422,7 +25794,7 @@ body.mobile .mspeed{display:flex}
     if (gameStarted) {
       if (!manualMode) {
         gameTime += dt;
-        if (!paused && !garageOpen && !player.dead) {
+        if (!paused && !garageOpen && !mapOpen && !player.dead) {
           if (player.inCar) {
             playerCar = player.inCar;
             updatePlayerCar(dt);
@@ -25555,6 +25927,9 @@ body.mobile .mspeed{display:flex}
     get garageOpen() {
       return garageOpen;
     },
+    get mapOpen() {
+      return mapOpen;
+    },
     get hornCount() {
       return hornCount;
     },
@@ -25578,7 +25953,7 @@ body.mobile .mspeed{display:flex}
       const dt = Math.min(0.033, t);
       t -= dt;
       gameTime += dt;
-      if (!paused && !garageOpen && !player.dead) {
+      if (!paused && !garageOpen && !mapOpen && !player.dead) {
         if (player.inCar) {
           playerCar = player.inCar;
           updatePlayerCar(dt);
@@ -25637,6 +26012,10 @@ body.mobile .mspeed{display:flex}
   __NH.openGarage = (force = true) => openGarage(force);
   __NH.closeGarage = () => closeGarage();
   __NH.chooseGarageCar = (type) => chooseGarageCar(type);
+  __NH.openMap = () => openMap();
+  __NH.closeMap = () => closeMap();
+  __NH.toggleMap = () => toggleMap();
+  __NH.drawMap = () => drawMap();
   __NH.setWanted = (n) => {
     wanted = clamp2(n | 0, 0, 5);
     heat = 0;
