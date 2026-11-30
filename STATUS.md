@@ -1,9 +1,25 @@
 # STATUS
 
-更新时间：2026-12-01 04:27（Asia/Shanghai）
-当前阶段：H9 车辆细节与车库 / 连续开发批次
+更新时间：2026-12-01 05:30（Asia/Shanghai）
+当前阶段：H10 全屏地图 / 连续开发批次
 
 ## 已完成
+
+### H10 最新批次（05:00–05:30）
+
+- 新增全屏城市地图：Tab 打开/关闭，或点击左下雷达；Esc 或「关闭地图」返回。地图打开时世界更新与音频暂停，关闭后恢复，避免看地图时被警车击杀。
+- 地图画布 900×900，绘制 7×7 路网、实际楼体 footprint、中央公园、南港集装箱与码头岸线，以及 NORTHSHORE / WEST END / EAST SIDE / SOUTH DOCK 分区标注。
+- 地图标记：玩家朝向箭头、任务目标（MISSION / 任务点）、NOVA、GATE、GARAGE、警察红点、交通灰点、现金/生命/护甲拾取点；通缉时显示 `ESCAPE_RANGE=90` 的甩警虚线圆。
+- 桌面 HUD 增加「TAB · 地图」提示，帮助面板和 README 已补地图操作；手机可直接点左下雷达打开。
+- 修复一个真实 CSS 类名冲突：地图图例的 `<i class="dot mission">` / `dot garage` 误继承了 HUD `.mission` 与车库 `.garage` 的全屏定位样式，导致地图顶部出现巨大黄色椭圆、左上角出现绿色块；图例类改为 `dot-mission` / `dot-garage` / `dot-police` / `dot-player` / `dot-landmark` 后消失。
+- 新增 `test/map.mjs`：
+  - 桌面 1280×900：Tab 打开成功，地图 **610×610**，画布 900×900；速度 **8.984→8.984 m/s**，证明地图打开时世界暂停；Esc 关闭、点击雷达重开、关闭按钮均通过；活动任务有 marker。
+  - 手机 390×844：点击雷达打开，地图卡片 **367×470**、画布 **335×335**，完整落在视口内，关闭按钮可见，`errors []`。
+- 回归全部退出 0：`garage`、`garage-mobile`、`vehicles`、`taxi`、`allmissions`、`economy`、`landmarks`、`perf`、`desktop`、`mobile5`。
+- 性能：390×844 步行 **92 calls / 35,196 triangles**，车内 **80 calls / 36,244 triangles**；仍低于 120 calls 预算。
+- 构建 **1,133,233 bytes（1106.7 KiB，JS 1076.3 KiB）**；PC 离线包 **213,534 bytes**，含更新后的 README-PC（Tab 地图）。
+- 新增截图 `shots/map.png`（桌面 1280×900）、`shots/map-mobile.png`（手机 390×844），已目视检查地图标记、图例、按钮和移动端布局。
+- 代码 commit `6e8b664`（`Add full-screen city map with live markers and mobile radar entry`）。
 
 ### H9 最新批次（04:00–04:27）
 
@@ -82,25 +98,25 @@
 
 ## 正在做
 
-- H9 车辆细节已完成：车库换车、喇叭、刹车/倒车灯、手机车库/喇叭按钮均已上线。
-- H10 声音与 UI：准备把当前音效骨架补成可辨识的引擎/警笛/枪声/碰撞/拾取层次，并补全屏地图或设置面板。
+- H10 全屏地图已完成并纳入测试；下一批进入 H11 音频层与设置面板。
+- H11 音频：把现有引擎/警笛/枪声/碰撞/拾取骨架补成随速度、距离和事件变化的层次，并补音量/静音设置入口。
 - H5 手机性能：真实 GPU 帧率仍未测，继续用 draw call/三角形预算兜底。
 
 ## 阻塞 / 风险
 
 - 手机真实 GPU 帧率未测；headless SwiftShader 约 0.8fps，不代表真机。
 - 音频在 headless 下无法验收，喇叭/引擎/警笛只能验证状态和 WebAudio 分支，不能验证实际听感。
-- 车库面板打开时世界暂停，这是为避免看菜单被警车击杀的临时设计；后续可改成安全区并保持世界运行。
+- 地图和车库面板打开时世界暂停，这是为避免看菜单被击杀的临时设计；后续可改成安全区并保持世界运行。
 - 尚无存档/设置持久化。
 
 ## 下一小时
 
-- H10：补引擎/警笛/枪声/碰撞/拾取的可辨识音层，并新增全屏地图或设置面板（优先全屏地图）。
-- H9 回归：把车库/喇叭/尾灯测试纳入固定回归，线上再跑一次手机车库流程。
-- 视觉：检查 GARAGE 招牌在雨雾/远景下的可读性，必要时加一盏局部补光。
+- H11：补引擎音高/音量随车速变化、警笛距离衰减、枪声/碰撞/拾取分层，并新增音量/静音设置面板。
+- 地图回归：线上 1440×900 与 390×844 各跑一次 Tab/雷达打开、任务标记、Esc 关闭。
+- 视觉：检查 GARAGE 招牌与地图在雨雾/远景下的可读性，必要时加局部补光。
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （代码 commit `de2f81c`，Pages built，HTTP 200；线上主文件 1,118,300 bytes）
-- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,118,300 bytes）
-- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （209,957 bytes）
+- https://acmagnus.github.io/neon-harbor/ （代码 commit `6e8b664`，Pages 部署中；主文件 1,133,233 bytes）
+- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,133,233 bytes）
+- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （213,534 bytes）
