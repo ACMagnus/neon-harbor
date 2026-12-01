@@ -75,8 +75,8 @@ const before = await mobile.evaluate(() => {
 });
 await mobile.screenshot({ path: 'shots/online-h24-mobile-barber.png' });
 await mobile.tap('#touchMarket');
-await mobile.evaluate(() => window.__NH.step(.2));
-const after = await mobile.evaluate(() => ({ x: +window.__NH.player.pos.x.toFixed(2), y: +window.__NH.player.pos.y.toFixed(2) }));
+await mobile.evaluate(() => { for (let i = 0; i < 8; i++) window.__NH.step(.2); });
+const after = await mobile.evaluate(() => ({ x: +window.__NH.player.pos.x.toFixed(2), y: +window.__NH.player.pos.y.toFixed(2), camX: +window.__NH.camera.position.x.toFixed(2), camY: +window.__NH.camera.position.y.toFixed(2) }));
 assert.equal(mResp.status(), 200);
 assert.equal(before.peds, 20);
 assert.equal(before.traffic, 9);
@@ -88,6 +88,8 @@ assert.ok(before.button.w >= 48 && before.button.h >= 48);
 assert.match(before.prompt, /BARBER/);
 assert.ok(after.x < -19.5, 'mobile enter failed x=' + after.x);
 assert.equal(after.y, .34);
+assert.ok(after.camX < -17.5, 'online indoor camera outside shop: ' + after.camX);
+assert.ok(after.camY < 4.3, 'online indoor camera above ceiling: ' + after.camY);
 await mobile.screenshot({ path: 'shots/online-h24-mobile-inside.png' });
 
 assert.deepEqual(errors, []);

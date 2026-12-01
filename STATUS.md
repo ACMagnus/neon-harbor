@@ -1,9 +1,21 @@
 # STATUS
 
-更新时间：2026-12-01 18:34（Asia/Shanghai）
-当前阶段：H22 六店雨棚/台阶/门把手已部署；H23 收尾，准备 H24 最终交付
+更新时间：2026-12-01 19:06（Asia/Shanghai）
+当前阶段：H24 最终交付完成；H22 内容 + 手机进店相机修复已上线
 
 ## 已完成
+
+### H24 最终交付（18:30–19:06）
+
+- **手机进店相机修复（本轮唯一代码改动）**：此前第三人称相机在进店后仍停在店外，视线穿过雨棚/店招，390×844 手机上进 BARBER 时店招占掉上半屏。新增 `indoorZone()`，按玩家所在商店/夜市的 `frontX/backX/z0/z1/ceil` 夹取相机：`x` 限制在 `backX+.55 ~ frontX-.55`，`z` 限制在左右墙内 `.5m`，`y` 限制在天花下 `.28m`。实测手机进 BARBER：玩家 `x=-20.2 / y=.34 / z=-38`，相机 `x=-17.55 / y=3.21`，已落在门内侧，店招不再遮屏；`test/h24-camera.mjs` 通过，`errors []`。
+- 构建 **1,256,208 bytes（1226.8 KiB，js 1190.9 KiB）**，比 H22 的 1,255,244 增加 **964 bytes**；`index.html` / `dist/index.html` / `neon-harbor-desktop.html` 三份完全一致，SHA-256 **`e6276965…e32576`**。
+- **完整回归**：`test/h22.mjs`、`test/h24-camera.mjs`、`test/perf.mjs`、`test/economy.mjs`、`test/taxi.mjs`、`test/vehicles.mjs`、`test/landmarks.mjs`、`test/desktop.mjs`、`test/mobile5.mjs`、`test/allmissions.mjs`、`test/police.mjs` 全部通过。
+  - `allmissions`：五类主线现金 **420 → 8405**，`logs []`；`economy`：1000→2040→3720→3600；`taxi`：现金 **1590**、提示「乘客已送达 · 任务完成 +$1170 · 时间奖励 $270」；`desktop`：按 W 后 **18.22 m/s / 66 km/h**；`mobile5` 横屏 844×390 摇杆 **104px**、上车/射击 **54×54**、无重叠；`police`：4 星、死亡/重生 HP 100。
+  - `perf` 连续 3 次通过：手机步行 **119 calls / 70,526–70,550 triangles**，车内 **107–110 calls / 71,578–72,424 triangles**。冷启动有一次 **121 calls**，仅超 120 硬预算 1 个 draw call；同构建重跑 3 次均为 119。这是当前唯一性能毛刺。
+  - `h22` 仍为 6 雨棚/18 面板/12 支架/12 台阶/12 门把手、`shop-street-dressing` **720 triangles / 1 call**、手机门口 **104 calls / 68,934 triangles**。
+- **线上最终验收**：Pages `built`，主站 / PC 直开 / zip 均 HTTP 200；主站与 PC 直开 **1,256,208 bytes**、zip **245,693 bytes**，下载 SHA-256 与本地完全一致（HTML `e6276965…`、zip `bc6d151c…`）。`test/online-h24.mjs` 通过：桌面 50 行人、26 交通、BARBER 门口 prompt；手机 390×844 为 **20 行人 / 9 交通 / 104 calls / 68,934 triangles**、48×48「进入」、点击后玩家 `x=-20.2 / y=.34`、相机 `x=-17.55`、`errors []`、`failed []`、`mErrors []`、`mFailed []`。
+- **PC 离线包**：重打 **245,693 bytes**，`unzip -t` 三文件无错误；包内 HTML 同样 **1,256,208 bytes**、SHA-256 与线上一致；`README-PC.txt` 已更新到 H24。
+- 代码/构建/README/zip/测试 commit **`094509a`** 已推送；STATUS 紧随提交。截图：`shots/h24-mobile-inside-fixed.png`、`shots/online-h24-desktop-barber.png`、`shots/online-h24-mobile-barber.png`、`shots/online-h24-mobile-inside.png`。
 
 ### H22 最新批次（17:00–18:32，含 H23 收尾部署）
 
@@ -235,31 +247,30 @@
 - 构建 **1,157.6 KiB（1,185,428 bytes）**；PC 单文件同步；PC zip 重新打包为 **227,093 bytes**，包含 H12。
 - GitHub Pages 已上线：主站/PC 直开/zip 三者 HTTP 200，线上主文件 1,185,428 bytes，zip 227,093 bytes；`gh api pages` 状态 `built`。
 
-## 正在做
+## 交付状态（最终）
 
-- H22 已完整提交并部署，线上已从 H21 切到 H22；本小时没有留下半成品代码。
-- H23 只做收尾验证：检查线上桌面/手机冒烟、确认 6 家店雨棚与店招没有遮挡门洞，准备 H24 最终交付文案和链接。
+- **主站**：https://acmagnus.github.io/neon-harbor/ （1,256,208 bytes，HTTP 200）
+- **电脑版直开**：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,256,208 bytes，HTTP 200）
+- **电脑离线包**：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （245,693 bytes，HTTP 200，`unzip -t` 无错误）
+- GitHub Pages `status=built`；H24 代码 commit `094509a`。
+- 线上/离线包 SHA-256：HTML `e627696534fe0b6ab72b6ed5c84eaa9ead831c26dd0041e05e7ad48d56e32576`；zip `bc6d151c078cacffe9540dbdd165b66ec634c0c76880563fe2d3edefb219b3cd`。
 
 ## 阻塞 / 风险
 
-- 手机步行预算 70,370 triangles，距离 71k 软预算只剩约 **630 triangles**；再加街面物件必须先裁现有移动端几何。
-- 雨棚是 1 个合批 mesh，外观仍是低多边形平板帆布，不是布料模拟；近看能看出边缘硬。
-- 全城可进入室内仍为 7 处（夜市 + 6 店），西侧商业街之外绝大多数临街店面仍是贴图；用户“商店能进去”的诉求仍只覆盖一条街。
-- 新店仍是低多边形室内，五金店从街上看仍偏空；离写实 3A 有明显距离。
+- 手机步行 **119 calls / 70,526–70,550 triangles**，距 120 calls 只剩 **1 个 draw call**，距 71k 软预算约 **450 triangles**；一次冷启动出现 121 calls，重跑 3 次均 119，属于边界毛刺而非稳定超预算。后续再加移动端内容必须先裁几何。
+- 进店相机采用包围盒夹取，门口过渡时相机距角色最近约 **2.65m**，会有一次明显拉近；不再穿店招，但近景角色头部偏大。
+- 雨棚仍是低多边形平板帆布，不是布料模拟；近看边缘硬。
+- 全城可进入室内仍为 **7 处**（夜市 + 6 店），西侧商业街之外绝大多数临街店面仍是贴图；用户“商店能进去”的诉求只覆盖一条街。
+- 新店仍是低多边形室内，五金店从街上看偏空；离写实 3A 有明显距离。
 - 真实手机 GPU 帧率仍未实测；headless SwiftShader 只验证逻辑、三角形和 draw call 预算。
 - 游戏进度（现金/任务/位置）仍未存档；只有音频设置写 localStorage。
 - `test/shopjobs.mjs` 仍偶发随机送达点过近的测试 flake，重跑可通过。
-- H22 未重跑 `economy`、`taxi`、`vehicles`、`landmarks`；`allmissions` 上一次 H21 已覆盖五类主线与出租结算（现金 8525）。
+- 用户理想中的“像真实世界/写实 3A”仍未达到；目前是原创低多边形风格，是否接受该风格尚未明确拍板。
 
-## 下一小时（H24 最终交付）
+## 窗口结束后建议
 
-- 不再加新几何；只做最终线上冒烟：桌面主站、PC 直开、zip、手机 390×844。
-- 核对 H22 线上 `__H22`、`shop-street-dressing` 720 triangles、favicon、`pageerror []`。
-- 补一张最终在线理发店/五金店截图，整理交付链接和已知限制。
-- 若发现店招/雨棚遮挡门洞或手机按钮回归，只做小修，不再扩内容。
-
-## 可玩地址
-
-- https://acmagnus.github.io/neon-harbor/ （H22，1,255,244 bytes）
-- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,255,244 bytes）
-- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （245,312 bytes）
+- 先做真实 Android/iPhone Chrome 帧率与触控实测，再决定是否继续压移动端几何。
+- 把“可进入商店”扩展到第二条街，优先复用现有 6 店模板，不再增加独立 draw call。
+- 加入现金/任务/位置存档（localStorage 或 IndexedDB），解决刷新即重置。
+- 若继续追写实感：优先做布质雨棚、店面 PBR 材质和室内灯光，而不是继续堆低模盒子。
+- 修复 `test/shopjobs.mjs` 随机落点 flake，把送达点最小距离断言改为基于取餐柜台。
