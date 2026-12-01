@@ -620,6 +620,8 @@ function buildBuildings() {
   buildTrafficLights();
   buildRain();
   if (!IS_MOBILE) buildFireEscapes();
+  buildFacadeDetails();
+  buildShopShutters();
   makeSigns();
   makeSkyline();
 }
@@ -749,6 +751,63 @@ function buildStreetProps() {
   const vendInst = new THREE.InstancedMesh(new THREE.BoxGeometry(.82, 1.65, .62), new THREE.MeshStandardMaterial({ color: 0x1a2638, roughness: .4, metalness: .3, emissive: 0x0a2030, emissiveIntensity: .7 }), vend.length);
   vend.forEach(([x, z], i) => { p.set(x, 1.1, z); m.compose(p,q,sc); vendInst.setMatrixAt(i,m); });
   vendInst.instanceMatrix.needsUpdate = true; cityGroup.add(vendInst);
+}
+
+/* ---------------- closed shop shutters at street level ---------------- */
+// Ground floors were still painted storefronts. A few real roll-down shutters,
+// frames, steps and security lamps make the sidewalk read as a working street
+// after hours without pretending every shop is enterable.
+function buildShopShutters() {
+  const parts = [], glowParts = [];
+  let shutters = 0;
+  const near = buildings
+    .filter(b => b.h > 10 && Math.abs(b.x) < 96 && b.z > -110 && b.z < 112)
+    .sort((a, b) => Math.hypot(a.x, a.z - 24) - Math.hypot(b.x, b.z - 24))
+    .slice(0, IS_MOBILE ? 4 : 6);
+  near.forEach((b) => {
+    const towardX = -b.x, towardZ = 24 - b.z;
+    let axis, dir;
+    if (b.d >= b.w) { axis = 'x'; dir = towardX >= 0 ? 1 : -1; }
+    else { axis = 'z'; dir = towardZ >= 0 ? 1 : -1; }
+    const faceX = b.x + dir * (b.w / 2 + .02);
+    const faceZ = b.z + dir * (b.d / 2 + .02);
+    const frontage = axis === 'x' ? b.d : b.w;
+    const fbox = (along, y, out, wa, h, dep, color) => {
+      if (axis === 'x') return box(dep, h, wa, faceX + dir * out, y, b.z + along, color);
+      return box(wa, h, dep, b.x + along, y, faceZ + dir * out, color);
+    };
+    const sw = Math.min(3.15, frontage * .31);
+    const n = frontage > 30 ? 2 : 1;
+    for (let i = 0; i < n; i++) {
+      const along = (n === 2 ? (i ? 1 : -1) : 1) * frontage * .21;
+      const cy = 1.58, hgt = 2.62;
+      parts.push(fbox(along, cy, .075, sw, hgt, .055, '#47525e'));
+      // corrugated slats
+      for (let k = 0; k < 8; k++) {
+        parts.push(fbox(along, cy - hgt / 2 + .18 + k * .29, .105, sw * .94, .032, .035, '#65717d'));
+      }
+      // frame and header
+      for (const a of [-sw / 2 - .10, sw / 2 + .10]) parts.push(fbox(along + a, cy, .11, .14, 3.02, .16, '#202831'));
+      parts.push(fbox(along, 3.01, .11, sw + .36, .18, .18, '#2b343e'));
+      // two concrete steps
+      parts.push(fbox(along, .10, .38, sw + .55, .18, .62, '#5c6269'));
+      parts.push(fbox(along, .27, .26, sw + .38, .14, .38, '#686e75'));
+      // small security lamp above the shutter
+      const lamp = fbox(along, 2.92, .20, .52, .075, .05, '#ffffff');
+      colorize(lamp, '#ffc37a'); glowParts.push(lamp);
+      shutters++;
+    }
+  });
+  if (!parts.length) return;
+  const geo = mergeGeometries(parts, false);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .42 }));
+  mesh.name = 'shop-shutters'; mesh.castShadow = false; mesh.receiveShadow = !IS_MOBILE;
+  cityGroup.add(mesh);
+  if (glowParts.length) {
+    const gm = new THREE.Mesh(mergeGeometries(glowParts, false), new THREE.MeshBasicMaterial({ color: 0xffc37a, transparent: true, opacity: .7, toneMapped: false, depthWrite: false }));
+    gm.name = 'shop-security-glow'; cityGroup.add(gm);
+  }
+  globalThis.__H14 = Object.assign(globalThis.__H14 || {}, { shutters, shutterTriangles: (geo.index ? geo.index.count : geo.attributes.position.count) / 3 });
 }
 
 /* ---------------- neon signs ---------------- */
@@ -1429,12 +1488,113 @@ function buildFireEscapes() {
   mesh.name = 'fire-escapes'; mesh.castShadow = false; mesh.receiveShadow = !IS_MOBILE; cityGroup.add(mesh);
 }
 
+/* ---------------- balconies / AC units / drainpipes ---------------- */
+// The facade texture gives windows their rhythm, but a flat wall still reads as
+// cardboard up close. These are real protruding balconies and service clutter,
+// merged into one vertex-colored mesh and limited to the blocks around spawn.
+function buildFacadeDetails() {
+  const parts = [], glowParts = [];
+  let balconies = 0, acUnits = 0, drains = 0;
+  const near = buildings
+    .filter(b => b.h > 10 && Math.abs(b.x) < 96 && b.z > -110 && b.z < 112)
+    .sort((a, b) => Math.hypot(a.x, a.z - 24) - Math.hypot(b.x, b.z - 24))
+    .slice(0, IS_MOBILE ? 4 : 14);
+  near.forEach((b) => {
+    // Long facades face the avenue; end walls face the cross street. Choose
+    // between the two long faces using the spawn direction so the balconies
+    // land on the wall the player sees, not a hidden courtyard or gable.
+    const towardX = -b.x, towardZ = 24 - b.z;
+    let axis, dir;
+    if (b.d >= b.w) { axis = 'x'; dir = towardX >= 0 ? 1 : -1; }
+    else { axis = 'z'; dir = towardZ >= 0 ? 1 : -1; }
+    const faceX = b.x + dir * (b.w / 2 + .02);
+    const faceZ = b.z + dir * (b.d / 2 + .02);
+    const frontage = axis === 'x' ? b.d : b.w;
+    const fbox = (along, y, out, wa, h, dep, color) => {
+      if (axis === 'x') return box(dep, h, wa, faceX + dir * out, y, b.z + along, color);
+      return box(wa, h, dep, b.x + along, y, faceZ + dir * out, color);
+    };
+    const depth = .92, width = Math.min(2.7, frontage - 3.2);
+    if (width < 1.8) return;
+    const cols = frontage > 22 ? 2 : 1;
+    const span = Math.min(frontage - 4.2, 12.5);
+    const alongs = cols === 2 ? [-span * .27, span * .27] : [0];
+    const levels = b.h > 27 ? 3 : b.h > 15 ? 2 : 1;
+    for (let li = 0; li < levels; li++) {
+      const y = 5.55 + li * 3.35;
+      if (y > b.y1 - 1.9) continue;
+      alongs.forEach((along) => {
+        // concrete slab and its dark underside lip
+        parts.push(fbox(along, y, depth / 2, width, .11, depth, '#6e747d'));
+        parts.push(fbox(along, y - .075, depth / 2, width + .06, .08, depth + .06, '#171d25'));
+        // front and side railings
+        parts.push(fbox(along, y + .91, depth - .04, width, .05, .05, '#52616e'));
+        parts.push(fbox(along, y + .50, depth - .04, width, .04, .04, '#37434f'));
+        for (const a of [-width / 2 + .04, width / 2 - .04]) {
+          parts.push(fbox(along + a, y + .47, depth - .04, .045, .94, .045, '#45525f'));
+          parts.push(fbox(along + a, y + .91, depth / 2, .045, .045, depth, '#52616e'));
+        }
+        // one solid privacy divider gives the balcony a readable side profile
+        parts.push(fbox(along - width / 2 + .03, y + .52, depth / 2, .055, 1.0, depth, '#35424e'));
+        // two L-brackets under the slab
+        for (const a of [-width * .32, width * .32]) {
+          parts.push(fbox(along + a, y - .23, depth * .34, .055, .055, depth * .68, '#151b22'));
+        }
+        // recessed balcony door behind the railing, with a warm interior panel
+        parts.push(fbox(along, y + 1.12, .035, 1.02, 2.06, .04, '#0a1017'));
+        const gp = fbox(along, y + 1.12, .055, .74, 1.72, .012, '#ffffff');
+        colorize(gp, '#ffb06a');
+        glowParts.push(gp);
+        // small warm strip under the slab edge, like a service light
+        const us = fbox(along, y - .105, depth - .08, width * .74, .022, .03, '#ffffff');
+        colorize(us, '#ffa858');
+        glowParts.push(us);
+        // a few flats hang laundry; keep it sparse so it reads as a home, not bunting
+        if (schance(.34)) {
+          const cc = spick(['#a65a5c', '#c8b894', '#55758c', '#8d6d9b']);
+          parts.push(fbox(along - .22, y + 1.20, depth - .02, .26, .58, .035, cc));
+          parts.push(fbox(along + .16, y + 1.26, depth - .02, .22, .48, .035, cc));
+        }
+        balconies++;
+      });
+    }
+    // AC boxes on the same street face, with a darker louver strip
+    for (let ai = 0; ai < 2; ai++) {
+      const along = (ai ? 1 : -1) * (frontage * .30);
+      const y = 5.0 + ((b.h * .19 + ai * 3.1) % Math.max(2.4, b.h - 7.5));
+      parts.push(fbox(along, y, .23, .54, .38, .42, '#8d98a3'));
+      parts.push(fbox(along, y, .445, .38, .22, .025, '#56616c'));
+      acUnits++;
+    }
+    // one drainpipe at a facade edge, with two wall brackets
+    const edge = frontage / 2 - .55;
+    parts.push(fbox(edge, b.y1 / 2 + .1, .12, .12, b.y1 - .5, .12, '#28333d'));
+    for (const yy of [2.0, Math.min(b.y1 - 1, 8.5)]) parts.push(fbox(edge, yy, .21, .22, .07, .19, '#1b242c'));
+    drains++;
+  });
+  if (!parts.length) return;
+  const geo = mergeGeometries(parts, false);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .79, metalness: .24, emissive: 0x111820, emissiveIntensity: .55 }));
+  mesh.name = 'facade-details'; mesh.castShadow = false; mesh.receiveShadow = !IS_MOBILE;
+  cityGroup.add(mesh);
+  if (glowParts.length) {
+    const gg = mergeGeometries(glowParts, false);
+    const glow = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ color: 0xffb06a, transparent: true, opacity: IS_MOBILE ? .34 : .44, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    glow.name = 'facade-balcony-glow';
+    cityGroup.add(glow);
+  }
+  globalThis.__H14 = { buildings: near.length, balconies, acUnits, drains, triangles: (geo.index ? geo.index.count : geo.attributes.position.count) / 3 };
+}
+
 
 /* ---------------- intersection traffic signals ---------------- */
 function buildTrafficLights() {
   const metal = [], lens = [], glowPts = [], glowCols = [];
   const poleCol = '#202a35', armCol = '#2a3542', headCol = '#0f161e';
   for (let i = 1; i < N - 1; i++) for (let j = 1; j < N - 1; j++) {
+    // Mobile only keeps the 3x3 downtown junctions signalized: the other 16
+    // are outside the narrow phone view and cost ~4k triangles.
+    if (IS_MOBILE && (i % 2 === 0 || j % 2 === 0)) continue;
     const x = GRID[i], z = GRID[j];
     // two diagonal corners per intersection are enough to read as a signalized junction
     for (const [sx, sz] of [[1, 1], [-1, -1]]) {
