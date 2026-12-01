@@ -18876,6 +18876,32 @@ body.mobile .mspeed{display:flex}
       }
     }
   };
+  var _start = /* @__PURE__ */ new Vector3();
+  var _end = /* @__PURE__ */ new Vector3();
+  var LineSegments = class extends Line {
+    constructor(geometry, material) {
+      super(geometry, material);
+      this.isLineSegments = true;
+      this.type = "LineSegments";
+    }
+    computeLineDistances() {
+      const geometry = this.geometry;
+      if (geometry.index === null) {
+        const positionAttribute = geometry.attributes.position;
+        const lineDistances = [];
+        for (let i = 0, l = positionAttribute.count; i < l; i += 2) {
+          _start.fromBufferAttribute(positionAttribute, i);
+          _end.fromBufferAttribute(positionAttribute, i + 1);
+          lineDistances[i] = i === 0 ? 0 : lineDistances[i - 1];
+          lineDistances[i + 1] = lineDistances[i] + _start.distanceTo(_end);
+        }
+        geometry.setAttribute("lineDistance", new Float32BufferAttribute(lineDistances, 1));
+      } else {
+        console.warn("THREE.LineSegments.computeLineDistances(): Computation only possible with non-indexed BufferGeometry.");
+      }
+      return this;
+    }
+  };
   var PointsMaterial = class extends Material {
     constructor(parameters) {
       super();
@@ -22188,6 +22214,47 @@ body.mobile .mspeed{display:flex}
   scene.fog = new Fog(329745, 78, 380);
   var camera = new PerspectiveCamera(58, innerWidth / innerHeight, 0.08, 800);
   camera.position.set(118, 92, 142);
+  var rain = null;
+  function buildRain() {
+    const count = IS_MOBILE ? 260 : 620;
+    const geo = new BufferGeometry();
+    const pos = new Float32Array(count * 6);
+    for (let i = 0; i < count; i++) {
+      const x = rand(-20, 20), y = rand(-7, 15), z = rand(-32, -2), l = rand(0.32, 0.86);
+      pos[i * 6] = x;
+      pos[i * 6 + 1] = y;
+      pos[i * 6 + 2] = z;
+      pos[i * 6 + 3] = x + 0.025;
+      pos[i * 6 + 4] = y - l;
+      pos[i * 6 + 5] = z;
+    }
+    geo.setAttribute("position", new BufferAttribute(pos, 3));
+    rain = new LineSegments(geo, new LineBasicMaterial({ color: 11128808, transparent: true, opacity: IS_MOBILE ? 0.12 : 0.18, depthWrite: false, fog: true }));
+    rain.frustumCulled = false;
+    rain.visible = false;
+    camera.add(rain);
+  }
+  function updateRain(dt) {
+    if (!rain || !rain.visible) return;
+    const a = rain.geometry.attributes.position.array;
+    const n = a.length / 6;
+    for (let i = 0; i < n; i++) {
+      const k = i * 6;
+      const fall = (22 + i % 11 * 1.8) * dt;
+      a[k + 1] -= fall;
+      a[k + 4] -= fall;
+      if (a[k + 1] < -8) {
+        const x = rand(-20, 20), y = rand(13, 18), z = rand(-32, -2), l = rand(0.32, 0.86);
+        a[k] = x;
+        a[k + 1] = y;
+        a[k + 2] = z;
+        a[k + 3] = x + 0.025;
+        a[k + 4] = y - l;
+        a[k + 5] = z;
+      }
+    }
+    rain.geometry.attributes.position.needsUpdate = true;
+  }
   var composer = null;
   if (!IS_MOBILE) {
     composer = new EffectComposer(renderer);
@@ -22834,6 +22901,8 @@ body.mobile .mspeed{display:flex}
     buildStorefronts();
     buildRoofDetails();
     buildSidewalkDetails();
+    buildTrafficLights();
+    buildRain();
     if (!IS_MOBILE) buildFireEscapes();
     makeSigns();
     makeSkyline();
@@ -23057,7 +23126,7 @@ body.mobile .mspeed{display:flex}
       const vertical = i % 5 === 0;
       const tex = signTexture(text, color, vertical);
       const w = vertical ? 1.5 : 6.4, h = vertical ? 6.2 : 2;
-      const mat = new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, side: DoubleSide });
+      const mat = new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, side: FrontSide });
       const mesh = new Mesh(new PlaneGeometry(w, h), mat);
       let x, z, ry;
       if (face === 0) {
@@ -23828,6 +23897,55 @@ body.mobile .mspeed{display:flex}
     mesh.castShadow = false;
     mesh.receiveShadow = !IS_MOBILE;
     cityGroup.add(mesh);
+  }
+  function buildTrafficLights() {
+    const metal = [], lens = [], glowPts = [], glowCols = [];
+    const poleCol = "#202a35", armCol = "#2a3542", headCol = "#0f161e";
+    for (let i = 1; i < N - 1; i++) for (let j = 1; j < N - 1; j++) {
+      const x = GRID[i], z = GRID[j];
+      for (const [sx, sz] of [[1, 1], [-1, -1]]) {
+        const px = x + sx * 10.7, pz = z + sz * 10.7;
+        metal.push(cylGeo(0.075, 0.11, 5.2, 6, px, 2.6, pz, poleCol));
+        metal.push(box(0.42, 0.2, 0.42, px, 0.1, pz, "#111923"));
+        metal.push(box(0.14, 0.72, 0.14, px, 5.02, pz, poleCol));
+        const ax = px - sx * 3.1;
+        metal.push(box(3.4, 0.1, 0.1, ax, 5.3, pz, armCol));
+        metal.push(box(0.1, 0.1, 0.7, px - sx * 0.38, 5.18, pz, armCol));
+        const hx = px - sx * 5.7, hy = 4.78;
+        metal.push(box(0.38, 1.18, 0.36, hx, hy, pz, headCol));
+        metal.push(box(0.46, 0.08, 0.44, hx, hy + 0.62, pz, "#070b10"));
+        const phaseGreen = (i + j + (sx > 0 ? 0 : 1)) % 2 === 0;
+        const faces = pz + (sz > 0 ? -0.2 : 0.2);
+        const cols = phaseGreen ? ["#3a1115", "#3a2a10", "#43f5a0"] : ["#ff3344", "#3a2a10", "#123a20"];
+        for (let k = 0; k < 3; k++) {
+          const col = cols[k];
+          lens.push(box(0.2, 0.16, 0.035, hx, hy + 0.34 - k * 0.34, faces, col));
+        }
+        const bright = phaseGreen ? 2 : 0;
+        glowPts.push(hx, hy + 0.34 - bright * 0.34, faces);
+        glowCols.push(new Color(cols[bright]).r, new Color(cols[bright]).g, new Color(cols[bright]).b);
+      }
+    }
+    if (metal.length) {
+      const m = new Mesh(mergeGeometries(metal, false), new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.55 }));
+      m.name = "traffic-signals";
+      m.castShadow = !IS_MOBILE;
+      m.receiveShadow = !IS_MOBILE;
+      cityGroup.add(m);
+    }
+    if (lens.length) {
+      const l = new Mesh(mergeGeometries(lens, false), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+      l.name = "traffic-signal-lenses";
+      cityGroup.add(l);
+    }
+    if (glowPts.length) {
+      const g = new BufferGeometry();
+      g.setAttribute("position", new Float32BufferAttribute(glowPts, 3));
+      g.setAttribute("color", new Float32BufferAttribute(glowCols, 3));
+      const p = new Points(g, new PointsMaterial({ map: GLOW, size: 2.4, vertexColors: true, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
+      p.name = "traffic-signal-glow";
+      cityGroup.add(p);
+    }
   }
   function buildCityLights() {
     const allSpots = [[0, 0], [84, 0], [-84, 0], [0, 84], [0, -84], [84, 84], [-84, -84], [0, 168], [0, -168], [168, 0], [-168, 0]];
@@ -26703,7 +26821,7 @@ body.mobile .mspeed{display:flex}
     sign.name = "garage-sign";
     cityGroup.add(sign);
     const subTex = signTexture("\u6362\u8F66\u70B9", "#57f4ff", false);
-    const sub = new Mesh(new PlaneGeometry(2.1, 0.6), new MeshBasicMaterial({ map: subTex, transparent: true, depthWrite: false, toneMapped: false, side: DoubleSide }));
+    const sub = new Mesh(new PlaneGeometry(2.1, 0.6), new MeshBasicMaterial({ map: subTex, transparent: true, depthWrite: false, toneMapped: false, side: FrontSide }));
     sub.position.set(-13.18, y + 2.42, GARAGE.z);
     sub.rotation.y = Math.PI / 2;
     sub.name = "garage-sub-sign";
@@ -26794,6 +26912,7 @@ body.mobile .mspeed{display:flex}
       }
     }
     toast("\u6B22\u8FCE\u6765\u5230\u9713\u8679\u6E2F \xB7 \u84DD\u5708\u63A5\u4EFB\u52A1 \xB7 \u897F\u4FA7\u591C\u5E02\u53EF\u8FDB\u5165");
+    if (rain) rain.visible = true;
     camYaw = player.heading + Math.PI;
     camPitch = 0.3;
     camDist = 6.6;
@@ -26901,6 +27020,7 @@ body.mobile .mspeed{display:flex}
     } else {
       updateCamera(dt);
     }
+    updateRain(dt);
     updatePerformance(rawDt);
     if (composer) composer.render();
     else renderer.render(scene, camera);

@@ -3,11 +3,11 @@ import { strict as assert } from 'node:assert';
 
 const browser = await puppeteer.launch({
   executablePath: '/usr/local/bin/chromium', headless: 'new',
-  args: ['--no-sandbox', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader', '--window-size=1280,900']
+  args: ['--no-sandbox', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader', '--window-size=1280,800']
 });
 const errors = [];
 const page = await browser.newPage();
-await page.setViewport({ width: 1280, height: 900 });
+await page.setViewport({ width: 1280, height: 800 });
 page.on('pageerror', e => errors.push(e.message));
 await page.goto('file:///home/user/Doubao/chats/38450328460759042/neon-harbor/index.html', { waitUntil: 'load', timeout: 120000 });
 await page.waitForFunction(() => { const b = document.getElementById('startBtn'); return b && !b.hidden; }, { timeout: 120000 });

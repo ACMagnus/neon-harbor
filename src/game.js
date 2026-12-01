@@ -63,6 +63,38 @@ scene.fog = new THREE.Fog(0x050811, 78, 380);
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.08, 800);
 camera.position.set(118, 92, 142);
 
+/* thin rain streaks anchored to the camera: cheap atmosphere and wet-road cue */
+let rain = null, rainSpeed = 0, rainLen = 0;
+function buildRain() {
+  const count = IS_MOBILE ? 260 : 620;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(count * 6);
+  for (let i = 0; i < count; i++) {
+    const x = rand(-20, 20), y = rand(-7, 15), z = rand(-32, -2), l = rand(.32, .86);
+    pos[i * 6] = x; pos[i * 6 + 1] = y; pos[i * 6 + 2] = z;
+    pos[i * 6 + 3] = x + .025; pos[i * 6 + 4] = y - l; pos[i * 6 + 5] = z;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  rain = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xa9cfe8, transparent: true, opacity: IS_MOBILE ? .12 : .18, depthWrite: false, fog: true }));
+  rain.frustumCulled = false; rain.visible = false; camera.add(rain);
+}
+function updateRain(dt) {
+  if (!rain || !rain.visible) return;
+  const a = rain.geometry.attributes.position.array;
+  const n = a.length / 6;
+  for (let i = 0; i < n; i++) {
+    const k = i * 6;
+    const fall = (22 + (i % 11) * 1.8) * dt;
+    a[k + 1] -= fall; a[k + 4] -= fall;
+    if (a[k + 1] < -8) {
+      const x = rand(-20, 20), y = rand(13, 18), z = rand(-32, -2), l = rand(.32, .86);
+      a[k] = x; a[k + 1] = y; a[k + 2] = z;
+      a[k + 3] = x + .025; a[k + 4] = y - l; a[k + 5] = z;
+    }
+  }
+  rain.geometry.attributes.position.needsUpdate = true;
+}
+
 let composer = null;
 if (!IS_MOBILE) {
   composer = new EffectComposer(renderer);
@@ -585,6 +617,8 @@ function buildBuildings() {
   buildStorefronts();
   buildRoofDetails();
   buildSidewalkDetails();
+  buildTrafficLights();
+  buildRain();
   if (!IS_MOBILE) buildFireEscapes();
   makeSigns();
   makeSkyline();
@@ -751,7 +785,7 @@ function makeSigns() {
     const vertical = i % 5 === 0;
     const tex = signTexture(text, color, vertical);
     const w = vertical ? 1.5 : 6.4, h = vertical ? 6.2 : 2.0;
-    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.FrontSide });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
     let x, z, ry;
     if (face === 0) { x = b.x + srr(-b.w * .25, b.w * .25); z = b.z + b.d / 2 + .12; ry = 0; }
@@ -1393,6 +1427,56 @@ function buildFireEscapes() {
   if (!parts.length) return;
   const mesh = new THREE.Mesh(mergeGeometries(parts, false), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, metalness: .38 }));
   mesh.name = 'fire-escapes'; mesh.castShadow = false; mesh.receiveShadow = !IS_MOBILE; cityGroup.add(mesh);
+}
+
+
+/* ---------------- intersection traffic signals ---------------- */
+function buildTrafficLights() {
+  const metal = [], lens = [], glowPts = [], glowCols = [];
+  const poleCol = '#202a35', armCol = '#2a3542', headCol = '#0f161e';
+  for (let i = 1; i < N - 1; i++) for (let j = 1; j < N - 1; j++) {
+    const x = GRID[i], z = GRID[j];
+    // two diagonal corners per intersection are enough to read as a signalized junction
+    for (const [sx, sz] of [[1, 1], [-1, -1]]) {
+      const px = x + sx * 10.7, pz = z + sz * 10.7;
+      metal.push(cylGeo(.075, .11, 5.2, 6, px, 2.6, pz, poleCol));
+      metal.push(box(.42, .20, .42, px, .10, pz, '#111923'));
+      metal.push(box(.14, .72, .14, px, 5.02, pz, poleCol));
+      // arm reaches over the near lane
+      const ax = px - sx * 3.1;
+      metal.push(box(3.4, .10, .10, ax, 5.30, pz, armCol));
+      metal.push(box(.10, .10, .70, px - sx * .38, 5.18, pz, armCol));
+      const hx = px - sx * 5.7, hy = 4.78;
+      metal.push(box(.38, 1.18, .36, hx, hy, pz, headCol));
+      metal.push(box(.46, .08, .44, hx, hy + .62, pz, '#070b10'));
+      // signal faces point toward the junction; the opposite corner carries the other phase
+      const phaseGreen = ((i + j + (sx > 0 ? 0 : 1)) % 2 === 0);
+      const faces = pz + (sz > 0 ? -.20 : .20);
+      const cols = phaseGreen ? ['#3a1115', '#3a2a10', '#43f5a0'] : ['#ff3344', '#3a2a10', '#123a20'];
+      for (let k = 0; k < 3; k++) {
+        const col = cols[k];
+        lens.push(box(.20, .16, .035, hx, hy + .34 - k * .34, faces, col));
+      }
+      const bright = phaseGreen ? 2 : 0;
+      glowPts.push(hx, hy + .34 - bright * .34, faces);
+      glowCols.push(new THREE.Color(cols[bright]).r, new THREE.Color(cols[bright]).g, new THREE.Color(cols[bright]).b);
+    }
+  }
+  if (metal.length) {
+    const m = new THREE.Mesh(mergeGeometries(metal, false), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .55 }));
+    m.name = 'traffic-signals'; m.castShadow = !IS_MOBILE; m.receiveShadow = !IS_MOBILE; cityGroup.add(m);
+  }
+  if (lens.length) {
+    const l = new THREE.Mesh(mergeGeometries(lens, false), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+    l.name = 'traffic-signal-lenses'; cityGroup.add(l);
+  }
+  if (glowPts.length) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(glowPts, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(glowCols, 3));
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ map: GLOW, size: 2.4, vertexColors: true, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    p.name = 'traffic-signal-glow'; cityGroup.add(p);
+  }
 }
 
 /* key street pools of light */
@@ -3527,7 +3611,7 @@ function buildGarage() {
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.24), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
   sign.position.set(-13.19, y + 3.28, GARAGE.z); sign.rotation.y = Math.PI / 2; sign.name = 'garage-sign'; cityGroup.add(sign);
   const subTex = signTexture('换车点', '#57f4ff', false);
-  const sub = new THREE.Mesh(new THREE.PlaneGeometry(2.1, .6), new THREE.MeshBasicMaterial({ map: subTex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+  const sub = new THREE.Mesh(new THREE.PlaneGeometry(2.1, .6), new THREE.MeshBasicMaterial({ map: subTex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.FrontSide }));
   sub.position.set(-13.18, y + 2.42, GARAGE.z); sub.rotation.y = Math.PI / 2; sub.name = 'garage-sub-sign'; cityGroup.add(sub);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0x43f5a0, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false }));
   glow.position.set(-12.9, y + 3.3, GARAGE.z); glow.scale.set(7, 4, 1); cityGroup.add(glow);
@@ -3589,6 +3673,7 @@ function startGame() {
   document.body.classList.add('started');
   if (!IS_MOBILE) { try { canvas.requestPointerLock && canvas.requestPointerLock(); } catch (e) { } }
   toast('欢迎来到霓虹港 · 蓝圈接任务 · 西侧夜市可进入');
+  if (rain) rain.visible = true;
   camYaw = player.heading + Math.PI; camPitch = .30; camDist = 6.6;
   camTarget.copy(player.pos).add(new THREE.Vector3(0, 1.45, 0));
   camera.position.set(0, 8, 16);
@@ -3656,6 +3741,7 @@ function loop(ts) {
   } else {
     updateCamera(dt);
   }
+  updateRain(dt);
   updatePerformance(rawDt);
   if (composer) composer.render(); else renderer.render(scene, camera);
   requestAnimationFrame(loop);
