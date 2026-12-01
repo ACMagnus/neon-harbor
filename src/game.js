@@ -2455,55 +2455,128 @@ function buildFacadeDetails() {
 
 
 /* ---------------- intersection traffic signals ---------------- */
+// H25: signals are no longer painted. Two heads per junction (one for each
+// travel axis) share one instanced lens mesh, so the whole city still costs
+// one draw call for the lamps while their colours update every frame.
+const SIGNAL_CYCLE = 36, SIGNAL_GREEN = 14, SIGNAL_AMBER = 3, SIGNAL_OFFSET = 18;
+let signalClock = 0;
+const signalHeads = [];
+let signalLensMesh = null, signalGlow = null;
+const signalTmpColor = new THREE.Color();
+const SIGNAL_LAMPS = {
+  red: ['#ff3344', '#3a1115', '#123a20'],
+  amber: ['#3a1115', '#ffb347', '#123a20'],
+  green: ['#3a1115', '#3a2a10', '#43f5a0']
+};
+const SIGNAL_BRIGHT = { red: '#ff3344', amber: '#ffb347', green: '#43f5a0' };
+function signalStateAt(i, j) {
+  const raw = signalClock + (((i + j) & 1) ? SIGNAL_OFFSET : 0);
+  const t = ((raw % SIGNAL_CYCLE) + SIGNAL_CYCLE) % SIGNAL_CYCLE;
+  const z = t < SIGNAL_GREEN ? 'green' : t < SIGNAL_GREEN + SIGNAL_AMBER ? 'amber' : 'red';
+  const x = t >= SIGNAL_OFFSET && t < SIGNAL_OFFSET + SIGNAL_GREEN ? 'green'
+    : t >= SIGNAL_OFFSET + SIGNAL_GREEN && t < SIGNAL_OFFSET + SIGNAL_GREEN + SIGNAL_AMBER ? 'amber' : 'red';
+  return { x, z };
+}
+function updateSignals(dt) {
+  if (dt) signalClock = (signalClock + dt) % SIGNAL_CYCLE;
+  if (!signalLensMesh) return;
+  let lensDirty = false, glowDirty = false;
+  for (const h of signalHeads) {
+    const level = signalStateAt(h.i, h.j)[h.axis];
+    const cols = SIGNAL_LAMPS[level];
+    for (let k = 0; k < 3; k++) {
+      signalLensMesh.setColorAt(h.lensBase + k, signalTmpColor.set(cols[k]));
+    }
+    lensDirty = true;
+    const gy = 4.78 + .34 - (level === 'green' ? 2 : level === 'amber' ? 1 : 0) * .34;
+    const ga = signalGlow.geometry.attributes;
+    ga.position.array[h.glowIndex * 3 + 1] = gy;
+    const bright = signalTmpColor.set(SIGNAL_BRIGHT[level]);
+    ga.color.array[h.glowIndex * 3] = bright.r;
+    ga.color.array[h.glowIndex * 3 + 1] = bright.g;
+    ga.color.array[h.glowIndex * 3 + 2] = bright.b;
+    glowDirty = true;
+  }
+  if (lensDirty && signalLensMesh.instanceColor) signalLensMesh.instanceColor.needsUpdate = true;
+  if (glowDirty) {
+    signalGlow.geometry.attributes.position.needsUpdate = true;
+    signalGlow.geometry.attributes.color.needsUpdate = true;
+  }
+}
 function buildTrafficLights() {
-  const metal = [], lens = [], glowPts = [], glowCols = [];
+  const metal = [], lensData = [], glowData = [];
   const poleCol = '#202a35', armCol = '#2a3542', headCol = '#0f161e';
   for (let i = 1; i < N - 1; i++) for (let j = 1; j < N - 1; j++) {
     // Mobile only keeps the 3x3 downtown junctions signalized: the other 16
     // are outside the narrow phone view and cost ~4k triangles.
     if (IS_MOBILE && (i % 2 === 0 || j % 2 === 0)) continue;
     const x = GRID[i], z = GRID[j];
-    // two diagonal corners per intersection are enough to read as a signalized junction
-    for (const [sx, sz] of [[1, 1], [-1, -1]]) {
-      const px = x + sx * 10.7, pz = z + sz * 10.7;
+    // One z-facing head and one x-facing head per junction. The z head sits on
+    // the south-east corner, the x head on the north-west corner; each arm
+    // reaches over the near lane, so the pair reads as a real four-way signal.
+    const heads = [
+      { sx: 1, sz: 1, axis: 'z' },
+      { sx: -1, sz: -1, axis: 'x' }
+    ];
+    for (const H of heads) {
+      const px = x + H.sx * 10.7, pz = z + H.sz * 10.7;
       metal.push(cylGeo(.075, .11, 5.2, 6, px, 2.6, pz, poleCol));
       metal.push(box(.42, .20, .42, px, .10, pz, '#111923'));
       metal.push(box(.14, .72, .14, px, 5.02, pz, poleCol));
-      // arm reaches over the near lane
-      const ax = px - sx * 3.1;
+      // both arms reach inward along X; the head turns to face the junction
+      const ax = px - H.sx * 3.1;
       metal.push(box(3.4, .10, .10, ax, 5.30, pz, armCol));
-      metal.push(box(.10, .10, .70, px - sx * .38, 5.18, pz, armCol));
-      const hx = px - sx * 5.7, hy = 4.78;
-      metal.push(box(.38, 1.18, .36, hx, hy, pz, headCol));
-      metal.push(box(.46, .08, .44, hx, hy + .62, pz, '#070b10'));
-      // signal faces point toward the junction; the opposite corner carries the other phase
-      const phaseGreen = ((i + j + (sx > 0 ? 0 : 1)) % 2 === 0);
-      const faces = pz + (sz > 0 ? -.20 : .20);
-      const cols = phaseGreen ? ['#3a1115', '#3a2a10', '#43f5a0'] : ['#ff3344', '#3a2a10', '#123a20'];
-      for (let k = 0; k < 3; k++) {
-        const col = cols[k];
-        lens.push(box(.20, .16, .035, hx, hy + .34 - k * .34, faces, col));
+      metal.push(box(.10, .10, .70, px - H.sx * .38, 5.18, pz, armCol));
+      const hx = px - H.sx * 5.7, hy = 4.78;
+      if (H.axis === 'z') {
+        metal.push(box(.38, 1.18, .36, hx, hy, pz, headCol));
+        metal.push(box(.46, .08, .44, hx, hy + .62, pz, '#070b10'));
+      } else {
+        metal.push(box(.36, 1.18, .38, hx, hy, pz, headCol));
+        metal.push(box(.44, .08, .46, hx, hy + .62, pz, '#070b10'));
       }
-      const bright = phaseGreen ? 2 : 0;
-      glowPts.push(hx, hy + .34 - bright * .34, faces);
-      glowCols.push(new THREE.Color(cols[bright]).r, new THREE.Color(cols[bright]).g, new THREE.Color(cols[bright]).b);
+      const face = H.axis === 'z' ? pz + (H.sz > 0 ? -.20 : .20) : hx + (H.sx < 0 ? .20 : -.20);
+      const base = lensData.length;
+      for (let k = 0; k < 3; k++) {
+        lensData.push({
+          x: H.axis === 'z' ? hx : face,
+          y: hy + .34 - k * .34,
+          z: H.axis === 'z' ? face : pz,
+          ry: H.axis === 'z' ? 0 : Math.PI / 2
+        });
+      }
+      signalHeads.push({ i, j, axis: H.axis, lensBase: base, glowIndex: glowData.length });
+      glowData.push({ x: H.axis === 'z' ? hx : face, y: hy + .34, z: H.axis === 'z' ? face : pz });
     }
   }
   if (metal.length) {
     const m = new THREE.Mesh(mergeGeometries(metal, false), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .55 }));
     m.name = 'traffic-signals'; m.castShadow = !IS_MOBILE; m.receiveShadow = !IS_MOBILE; cityGroup.add(m);
   }
-  if (lens.length) {
-    const l = new THREE.Mesh(mergeGeometries(lens, false), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
-    l.name = 'traffic-signal-lenses'; cityGroup.add(l);
+  if (lensData.length) {
+    const geo = new THREE.BoxGeometry(.20, .16, .035);
+    signalLensMesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), lensData.length);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
+    const yAxis = new THREE.Vector3(0, 1, 0);
+    lensData.forEach((d, idx) => {
+      p.set(d.x, d.y, d.z); q.setFromAxisAngle(yAxis, d.ry);
+      m4.compose(p, q, s); signalLensMesh.setMatrixAt(idx, m4);
+      signalLensMesh.setColorAt(idx, signalTmpColor.set('#3a1115'));
+    });
+    signalLensMesh.instanceMatrix.needsUpdate = true;
+    signalLensMesh.name = 'traffic-signal-lenses';
+    cityGroup.add(signalLensMesh);
   }
-  if (glowPts.length) {
+  if (glowData.length) {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(glowPts, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(glowCols, 3));
-    const p = new THREE.Points(g, new THREE.PointsMaterial({ map: GLOW, size: 2.4, vertexColors: true, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-    p.name = 'traffic-signal-glow'; cityGroup.add(p);
+    const pos = [], col = [];
+    for (const d of glowData) { pos.push(d.x, d.y, d.z); col.push(1, 0, 0); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    signalGlow = new THREE.Points(g, new THREE.PointsMaterial({ map: GLOW, size: 2.4, vertexColors: true, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    signalGlow.name = 'traffic-signal-glow'; cityGroup.add(signalGlow);
   }
+  updateSignals(0);
 }
 
 /* key street pools of light */
@@ -2640,7 +2713,7 @@ function createVehicle(type, color, opts = {}) {
   scene.add(group);
   const vs = VEHICLE_STATS[type] || VEHICLE_STATS.sedan;
   return {
-    group, bodyMesh, lightMesh, barMat, type, color: color || t.colors[0], l: t.l, w: t.w, h: t.h,
+    group, bodyMesh, lightMesh, shadowMesh: sh, barMat, type, color: color || t.colors[0], l: t.l, w: t.w, h: t.h,
     pos: new THREE.Vector3(), heading: 0, speed: 0, steer: 0, hp: vs.hp, maxHp: vs.hp, stats: vs, smokeT: 0, destroyed: false,
     isTraffic: false, isParked: true, isCop: false, isPlayer: false, node: { i: 0, j: 0 }, dir: 0,
     target: new THREE.Vector3(), stuck: 0, cool: 1, bob: rand(0, TAU)
@@ -2657,18 +2730,36 @@ function setTrafficTarget(car, i, j, dir) {
   const ni = clamp(i + (dir === 0 ? 1 : dir === 2 ? -1 : 0), 0, N - 1);
   const nj = clamp(j + (dir === 1 ? 1 : dir === 3 ? -1 : 0), 0, N - 1);
   const o = laneOffset(dir);
+  car.toNode = { i: ni, j: nj };
   car.target.set(GRID[ni] + o.x, .02, GRID[nj] + o.z);
 }
-function spawnTrafficCar() {
+function validTrafficDirs(i, j) {
+  const dirs = [];
+  for (let k = 0; k < 4; k++) {
+    const ni = clamp(i + (k === 0 ? 1 : k === 2 ? -1 : 0), 0, N - 1);
+    const nj = clamp(j + (k === 1 ? 1 : k === 3 ? -1 : 0), 0, N - 1);
+    if (ni !== i || nj !== j) dirs.push(k);
+  }
+  return dirs;
+}
+function spawnTrafficCar(initI, initJ, initDir) {
   const car = createVehicle(pick(['sedan', 'sedan', 'taxi', 'van', 'sports']), null);
   car.isTraffic = true; car.isParked = false;
-  const i = randi(0, N - 1), j = randi(0, N - 1), dir = randi(0, 3);
+  // H25 mobile: nine moving cars can put nine fake-shadow quads into the
+  // frame. Hide them on phones so signal-aware queues stay inside 120 calls.
+  if (IS_MOBILE) car.shadowMesh.visible = false;
+  const i = initI === undefined ? randi(0, N - 1) : clamp(initI | 0, 0, N - 1);
+  const j = initJ === undefined ? randi(0, N - 1) : clamp(initJ | 0, 0, N - 1);
+  const allowed = validTrafficDirs(i, j);
+  let dir = initDir === undefined ? pick(allowed.length ? allowed : [0]) : ((initDir | 0) % 4 + 4) % 4;
+  if (allowed.length && !allowed.includes(dir)) dir = pick(allowed);
   const o = laneOffset(dir);
   car.pos.set(GRID[i] + o.x, .02, GRID[j] + o.z);
   car.heading = Math.atan2((dir === 0 ? 1 : dir === 2 ? -1 : 0), (dir === 1 ? 1 : dir === 3 ? -1 : 0));
   setTrafficTarget(car, i, j, dir);
   car.speed = rand(6, 11); car.baseSpeed = rand(8, 14);
   traffic.push(car);
+  return car;
 }
 function spawnParkedCar(x, z, heading, type, color) {
   const car = createVehicle(type || pick(['sedan', 'sedan', 'sports', 'van']), color || null);
@@ -2896,6 +2987,35 @@ function updateTraffic(dt) {
     const da = Math.abs(angleWrap(want - car.heading));
     let sp = car.baseSpeed * (da > .8 ? .48 : da > .35 ? .72 : 1);
     if (car.yieldT > 0) sp = Math.min(sp, 1.4);
+
+    // H25: obey the junction the car is approaching. Stop 11.2m before the
+    // centre (outside the crosswalk); amber is treated as red unless the car
+    // is already too close to stop safely.
+    const tn = car.toNode || car.node;
+    const cx = GRID[tn.i], cz = GRID[tn.j];
+    const dCenter = Math.hypot(cx - car.pos.x, cz - car.pos.z);
+    const sigAxis = (car.dir % 2 === 0) ? 'x' : 'z';
+    const sig = signalStateAt(tn.i, tn.j)[sigAxis];
+    car.sigHold = false;
+    if (dCenter > 9.2 && (sig === 'red' || (sig === 'amber' && dCenter > 14))) {
+      sp = Math.min(sp, Math.max(0, (dCenter - 11.2) * 1.15));
+      car.sigHold = dCenter < 18;
+    }
+
+    // Keep a gap to the car ahead in the same lane. This turns a red light
+    // into an actual queue instead of overlapping stopped cars.
+    let gap = Infinity;
+    const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
+    for (const other of traffic) {
+      if (other === car || !other.isTraffic || other === playerCar) continue;
+      const ox = other.pos.x - car.pos.x, oz = other.pos.z - car.pos.z;
+      const ahead = ox * fx + oz * fz;
+      if (ahead <= 0 || ahead > 20) continue;
+      if (Math.abs(ox * fz - oz * fx) < 3.1) gap = Math.min(gap, ahead);
+    }
+    if (gap < 20) sp = Math.min(sp, Math.max(0, (gap - 7) * 1.15));
+    car.queueHold = gap < 10;
+
     const toPlayer = player.pos;
     const pdx = toPlayer.x - car.pos.x, pdz = toPlayer.z - car.pos.z;
     const pd = Math.hypot(pdx, pdz);
@@ -2908,23 +3028,22 @@ function updateTraffic(dt) {
     car.pos.z += Math.cos(car.heading) * car.speed * dt;
     car.pos.y = groundAt(car.pos.x, car.pos.z) + .02;
     if (d < 3.5) {
-      const i = car.node.i, j = car.node.j;
-      const opts = [];
-      for (let k = 0; k < 4; k++) {
-        if (k === (car.dir + 2) % 4) continue;
-        const ni = clamp(i + (k === 0 ? 1 : k === 2 ? -1 : 0), 0, N - 1);
-        const nj = clamp(j + (k === 1 ? 1 : k === 3 ? -1 : 0), 0, N - 1);
-        if (ni !== i || nj !== j) opts.push(k);
-      }
+      const ti = car.toNode ? car.toNode.i : car.node.i;
+      const tj = car.toNode ? car.toNode.j : car.node.j;
+      let opts = validTrafficDirs(ti, tj).filter(k => k !== (car.dir + 2) % 4);
+      if (!opts.length) opts = validTrafficDirs(ti, tj);
       if (opts.length) {
         car.dir = (opts.includes(car.dir) && Math.random() < .55) ? car.dir : pick(opts);
-        setTrafficTarget(car, i, j, car.dir);
+        setTrafficTarget(car, ti, tj, car.dir);
       }
     }
-    if (car.speed < .4) car.stuck += dt; else car.stuck = 0;
+    if (car.speed < .4 && !car.sigHold && !car.queueHold) car.stuck += dt; else car.stuck = 0;
     if (car.stuck > 6) {
-      const i = randi(0, N - 1), j = randi(0, N - 1), dir = randi(0, 3), o = laneOffset(dir);
-      car.pos.set(GRID[i] + o.x, .02, GRID[j] + o.z); setTrafficTarget(car, i, j, dir); car.speed = 0; car.stuck = 0;
+      const i = randi(0, N - 1), j = randi(0, N - 1), allowed = validTrafficDirs(i, j);
+      if (allowed.length) {
+        const dir = pick(allowed), o = laneOffset(dir);
+        car.pos.set(GRID[i] + o.x, .02, GRID[j] + o.z); setTrafficTarget(car, i, j, dir); car.speed = 0; car.stuck = 0;
+      }
     }
     syncVehicle(car);
   }
@@ -4965,7 +5084,7 @@ function loop(ts) {
       if (player.inCar) { playerCar = player.inCar; updatePlayerCar(dt); }
       else { playerCar = null; updatePlayerOnFoot(dt); }
       if (mobile.shooting) shoot();
-      updateTraffic(dt); updatePolice(dt); updatePeds(dt); updateBulletsAndPickups(dt); updateMission(dt);
+      updateSignals(dt); updateTraffic(dt); updatePolice(dt); updatePeds(dt); updateBulletsAndPickups(dt); updateMission(dt);
       updateAudio(dt);
       }
     }
@@ -5057,6 +5176,21 @@ window.__NH = {
   get vehicleStats() { return VEHICLE_STATS; }
 };
 globalThis.__H17 = { stunMin: .25, stunMax: .45, stats: hitReactStats };
+globalThis.__H25 = {
+  cycle: SIGNAL_CYCLE, green: SIGNAL_GREEN, amber: SIGNAL_AMBER, offset: SIGNAL_OFFSET,
+  get heads() { return signalHeads.length; },
+  get lenses() { return signalLensMesh ? signalLensMesh.count : 0; },
+  mobile: IS_MOBILE
+};
+__NH.signals = {
+  get clock() { return +signalClock.toFixed(3); },
+  get heads() { return signalHeads.length; },
+  get lenses() { return signalLensMesh ? signalLensMesh.count : 0; },
+  stateAt: (i, j) => signalStateAt(i, j),
+  setClock: (v) => { signalClock = ((v % SIGNAL_CYCLE) + SIGNAL_CYCLE) % SIGNAL_CYCLE; updateSignals(0); },
+  setTraffic: (i, j, dir) => spawnTrafficCar(i, j, dir),
+  clearTraffic: () => { for (const c of traffic) removeCar(c); traffic.length = 0; }
+};
 __NH.completeMission = () => completeMission();
 __NH.failMission = () => failMission();
 __NH.step = (seconds) => {
@@ -5068,7 +5202,7 @@ __NH.step = (seconds) => {
     if (!paused && !garageOpen && !mapOpen && !settingsOpen && !player.dead) {
       if (player.inCar) { playerCar = player.inCar; updatePlayerCar(dt); } else { playerCar = null; updatePlayerOnFoot(dt); }
       if (mobile.shooting) shoot();
-      updateTraffic(dt); updatePolice(dt); updatePeds(dt); updateBulletsAndPickups(dt); updateMission(dt); updateAudio(dt);
+      updateSignals(dt); updateTraffic(dt); updatePolice(dt); updatePeds(dt); updateBulletsAndPickups(dt); updateMission(dt); updateAudio(dt);
     }
     updateCamera(dt); updateHUD(dt); updateEffects(dt); updateTracers(dt);
   }

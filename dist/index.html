@@ -25036,33 +25036,92 @@ body.mobile .mspeed{display:flex}
     }
     globalThis.__H14 = { buildings: near.length, balconies, acUnits, drains, triangles: (geo.index ? geo.index.count : geo.attributes.position.count) / 3 };
   }
+  var SIGNAL_CYCLE = 36;
+  var SIGNAL_GREEN = 14;
+  var SIGNAL_AMBER = 3;
+  var SIGNAL_OFFSET = 18;
+  var signalClock = 0;
+  var signalHeads = [];
+  var signalLensMesh = null;
+  var signalGlow = null;
+  var signalTmpColor = new Color();
+  var SIGNAL_LAMPS = {
+    red: ["#ff3344", "#3a1115", "#123a20"],
+    amber: ["#3a1115", "#ffb347", "#123a20"],
+    green: ["#3a1115", "#3a2a10", "#43f5a0"]
+  };
+  var SIGNAL_BRIGHT = { red: "#ff3344", amber: "#ffb347", green: "#43f5a0" };
+  function signalStateAt(i, j) {
+    const raw = signalClock + (i + j & 1 ? SIGNAL_OFFSET : 0);
+    const t = (raw % SIGNAL_CYCLE + SIGNAL_CYCLE) % SIGNAL_CYCLE;
+    const z = t < SIGNAL_GREEN ? "green" : t < SIGNAL_GREEN + SIGNAL_AMBER ? "amber" : "red";
+    const x = t >= SIGNAL_OFFSET && t < SIGNAL_OFFSET + SIGNAL_GREEN ? "green" : t >= SIGNAL_OFFSET + SIGNAL_GREEN && t < SIGNAL_OFFSET + SIGNAL_GREEN + SIGNAL_AMBER ? "amber" : "red";
+    return { x, z };
+  }
+  function updateSignals(dt) {
+    if (dt) signalClock = (signalClock + dt) % SIGNAL_CYCLE;
+    if (!signalLensMesh) return;
+    let lensDirty = false, glowDirty = false;
+    for (const h of signalHeads) {
+      const level = signalStateAt(h.i, h.j)[h.axis];
+      const cols = SIGNAL_LAMPS[level];
+      for (let k = 0; k < 3; k++) {
+        signalLensMesh.setColorAt(h.lensBase + k, signalTmpColor.set(cols[k]));
+      }
+      lensDirty = true;
+      const gy = 4.78 + 0.34 - (level === "green" ? 2 : level === "amber" ? 1 : 0) * 0.34;
+      const ga = signalGlow.geometry.attributes;
+      ga.position.array[h.glowIndex * 3 + 1] = gy;
+      const bright = signalTmpColor.set(SIGNAL_BRIGHT[level]);
+      ga.color.array[h.glowIndex * 3] = bright.r;
+      ga.color.array[h.glowIndex * 3 + 1] = bright.g;
+      ga.color.array[h.glowIndex * 3 + 2] = bright.b;
+      glowDirty = true;
+    }
+    if (lensDirty && signalLensMesh.instanceColor) signalLensMesh.instanceColor.needsUpdate = true;
+    if (glowDirty) {
+      signalGlow.geometry.attributes.position.needsUpdate = true;
+      signalGlow.geometry.attributes.color.needsUpdate = true;
+    }
+  }
   function buildTrafficLights() {
-    const metal = [], lens = [], glowPts = [], glowCols = [];
+    const metal = [], lensData = [], glowData = [];
     const poleCol = "#202a35", armCol = "#2a3542", headCol = "#0f161e";
     for (let i = 1; i < N - 1; i++) for (let j = 1; j < N - 1; j++) {
       if (IS_MOBILE && (i % 2 === 0 || j % 2 === 0)) continue;
       const x = GRID[i], z = GRID[j];
-      for (const [sx, sz] of [[1, 1], [-1, -1]]) {
-        const px = x + sx * 10.7, pz = z + sz * 10.7;
+      const heads = [
+        { sx: 1, sz: 1, axis: "z" },
+        { sx: -1, sz: -1, axis: "x" }
+      ];
+      for (const H of heads) {
+        const px = x + H.sx * 10.7, pz = z + H.sz * 10.7;
         metal.push(cylGeo(0.075, 0.11, 5.2, 6, px, 2.6, pz, poleCol));
         metal.push(box(0.42, 0.2, 0.42, px, 0.1, pz, "#111923"));
         metal.push(box(0.14, 0.72, 0.14, px, 5.02, pz, poleCol));
-        const ax = px - sx * 3.1;
+        const ax = px - H.sx * 3.1;
         metal.push(box(3.4, 0.1, 0.1, ax, 5.3, pz, armCol));
-        metal.push(box(0.1, 0.1, 0.7, px - sx * 0.38, 5.18, pz, armCol));
-        const hx = px - sx * 5.7, hy = 4.78;
-        metal.push(box(0.38, 1.18, 0.36, hx, hy, pz, headCol));
-        metal.push(box(0.46, 0.08, 0.44, hx, hy + 0.62, pz, "#070b10"));
-        const phaseGreen = (i + j + (sx > 0 ? 0 : 1)) % 2 === 0;
-        const faces = pz + (sz > 0 ? -0.2 : 0.2);
-        const cols = phaseGreen ? ["#3a1115", "#3a2a10", "#43f5a0"] : ["#ff3344", "#3a2a10", "#123a20"];
-        for (let k = 0; k < 3; k++) {
-          const col = cols[k];
-          lens.push(box(0.2, 0.16, 0.035, hx, hy + 0.34 - k * 0.34, faces, col));
+        metal.push(box(0.1, 0.1, 0.7, px - H.sx * 0.38, 5.18, pz, armCol));
+        const hx = px - H.sx * 5.7, hy = 4.78;
+        if (H.axis === "z") {
+          metal.push(box(0.38, 1.18, 0.36, hx, hy, pz, headCol));
+          metal.push(box(0.46, 0.08, 0.44, hx, hy + 0.62, pz, "#070b10"));
+        } else {
+          metal.push(box(0.36, 1.18, 0.38, hx, hy, pz, headCol));
+          metal.push(box(0.44, 0.08, 0.46, hx, hy + 0.62, pz, "#070b10"));
         }
-        const bright = phaseGreen ? 2 : 0;
-        glowPts.push(hx, hy + 0.34 - bright * 0.34, faces);
-        glowCols.push(new Color(cols[bright]).r, new Color(cols[bright]).g, new Color(cols[bright]).b);
+        const face = H.axis === "z" ? pz + (H.sz > 0 ? -0.2 : 0.2) : hx + (H.sx < 0 ? 0.2 : -0.2);
+        const base = lensData.length;
+        for (let k = 0; k < 3; k++) {
+          lensData.push({
+            x: H.axis === "z" ? hx : face,
+            y: hy + 0.34 - k * 0.34,
+            z: H.axis === "z" ? face : pz,
+            ry: H.axis === "z" ? 0 : Math.PI / 2
+          });
+        }
+        signalHeads.push({ i, j, axis: H.axis, lensBase: base, glowIndex: glowData.length });
+        glowData.push({ x: H.axis === "z" ? hx : face, y: hy + 0.34, z: H.axis === "z" ? face : pz });
       }
     }
     if (metal.length) {
@@ -25072,19 +25131,36 @@ body.mobile .mspeed{display:flex}
       m.receiveShadow = !IS_MOBILE;
       cityGroup.add(m);
     }
-    if (lens.length) {
-      const l = new Mesh(mergeGeometries(lens, false), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
-      l.name = "traffic-signal-lenses";
-      cityGroup.add(l);
+    if (lensData.length) {
+      const geo = new BoxGeometry(0.2, 0.16, 0.035);
+      signalLensMesh = new InstancedMesh(geo, new MeshBasicMaterial({ color: 16777215, toneMapped: false }), lensData.length);
+      const m4 = new Matrix4(), q = new Quaternion(), p = new Vector3(), s = new Vector3(1, 1, 1);
+      const yAxis = new Vector3(0, 1, 0);
+      lensData.forEach((d, idx) => {
+        p.set(d.x, d.y, d.z);
+        q.setFromAxisAngle(yAxis, d.ry);
+        m4.compose(p, q, s);
+        signalLensMesh.setMatrixAt(idx, m4);
+        signalLensMesh.setColorAt(idx, signalTmpColor.set("#3a1115"));
+      });
+      signalLensMesh.instanceMatrix.needsUpdate = true;
+      signalLensMesh.name = "traffic-signal-lenses";
+      cityGroup.add(signalLensMesh);
     }
-    if (glowPts.length) {
+    if (glowData.length) {
       const g = new BufferGeometry();
-      g.setAttribute("position", new Float32BufferAttribute(glowPts, 3));
-      g.setAttribute("color", new Float32BufferAttribute(glowCols, 3));
-      const p = new Points(g, new PointsMaterial({ map: GLOW, size: 2.4, vertexColors: true, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
-      p.name = "traffic-signal-glow";
-      cityGroup.add(p);
+      const pos = [], col = [];
+      for (const d of glowData) {
+        pos.push(d.x, d.y, d.z);
+        col.push(1, 0, 0);
+      }
+      g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+      g.setAttribute("color", new Float32BufferAttribute(col, 3));
+      signalGlow = new Points(g, new PointsMaterial({ map: GLOW, size: 2.4, vertexColors: true, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
+      signalGlow.name = "traffic-signal-glow";
+      cityGroup.add(signalGlow);
     }
+    updateSignals(0);
   }
   function buildCityLights() {
     const allSpots = [[0, 0], [84, 0], [-84, 0], [0, 84], [0, -84], [84, 84], [-84, -84], [0, 168], [0, -168], [168, 0], [-168, 0]];
@@ -25221,6 +25297,7 @@ body.mobile .mspeed{display:flex}
       group,
       bodyMesh,
       lightMesh,
+      shadowMesh: sh,
       barMat,
       type,
       color: color || t.colors[0],
@@ -25261,13 +25338,28 @@ body.mobile .mspeed{display:flex}
     const ni = clamp2(i + (dir === 0 ? 1 : dir === 2 ? -1 : 0), 0, N - 1);
     const nj = clamp2(j + (dir === 1 ? 1 : dir === 3 ? -1 : 0), 0, N - 1);
     const o = laneOffset(dir);
+    car.toNode = { i: ni, j: nj };
     car.target.set(GRID[ni] + o.x, 0.02, GRID[nj] + o.z);
   }
-  function spawnTrafficCar() {
+  function validTrafficDirs(i, j) {
+    const dirs = [];
+    for (let k = 0; k < 4; k++) {
+      const ni = clamp2(i + (k === 0 ? 1 : k === 2 ? -1 : 0), 0, N - 1);
+      const nj = clamp2(j + (k === 1 ? 1 : k === 3 ? -1 : 0), 0, N - 1);
+      if (ni !== i || nj !== j) dirs.push(k);
+    }
+    return dirs;
+  }
+  function spawnTrafficCar(initI, initJ, initDir) {
     const car = createVehicle(pick(["sedan", "sedan", "taxi", "van", "sports"]), null);
     car.isTraffic = true;
     car.isParked = false;
-    const i = randi(0, N - 1), j = randi(0, N - 1), dir = randi(0, 3);
+    if (IS_MOBILE) car.shadowMesh.visible = false;
+    const i = initI === void 0 ? randi(0, N - 1) : clamp2(initI | 0, 0, N - 1);
+    const j = initJ === void 0 ? randi(0, N - 1) : clamp2(initJ | 0, 0, N - 1);
+    const allowed = validTrafficDirs(i, j);
+    let dir = initDir === void 0 ? pick(allowed.length ? allowed : [0]) : ((initDir | 0) % 4 + 4) % 4;
+    if (allowed.length && !allowed.includes(dir)) dir = pick(allowed);
     const o = laneOffset(dir);
     car.pos.set(GRID[i] + o.x, 0.02, GRID[j] + o.z);
     car.heading = Math.atan2(dir === 0 ? 1 : dir === 2 ? -1 : 0, dir === 1 ? 1 : dir === 3 ? -1 : 0);
@@ -25275,6 +25367,7 @@ body.mobile .mspeed{display:flex}
     car.speed = rand(6, 11);
     car.baseSpeed = rand(8, 14);
     traffic.push(car);
+    return car;
   }
   function spawnParkedCar(x, z, heading, type, color) {
     const car = createVehicle(type || pick(["sedan", "sedan", "sports", "van"]), color || null);
@@ -25578,6 +25671,27 @@ body.mobile .mspeed{display:flex}
       const da = Math.abs(angleWrap(want - car.heading));
       let sp = car.baseSpeed * (da > 0.8 ? 0.48 : da > 0.35 ? 0.72 : 1);
       if (car.yieldT > 0) sp = Math.min(sp, 1.4);
+      const tn = car.toNode || car.node;
+      const cx = GRID[tn.i], cz = GRID[tn.j];
+      const dCenter = Math.hypot(cx - car.pos.x, cz - car.pos.z);
+      const sigAxis = car.dir % 2 === 0 ? "x" : "z";
+      const sig = signalStateAt(tn.i, tn.j)[sigAxis];
+      car.sigHold = false;
+      if (dCenter > 9.2 && (sig === "red" || sig === "amber" && dCenter > 14)) {
+        sp = Math.min(sp, Math.max(0, (dCenter - 11.2) * 1.15));
+        car.sigHold = dCenter < 18;
+      }
+      let gap = Infinity;
+      const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
+      for (const other of traffic) {
+        if (other === car || !other.isTraffic || other === playerCar) continue;
+        const ox = other.pos.x - car.pos.x, oz = other.pos.z - car.pos.z;
+        const ahead = ox * fx + oz * fz;
+        if (ahead <= 0 || ahead > 20) continue;
+        if (Math.abs(ox * fz - oz * fx) < 3.1) gap = Math.min(gap, ahead);
+      }
+      if (gap < 20) sp = Math.min(sp, Math.max(0, (gap - 7) * 1.15));
+      car.queueHold = gap < 10;
       const toPlayer = player.pos;
       const pdx = toPlayer.x - car.pos.x, pdz = toPlayer.z - car.pos.z;
       const pd = Math.hypot(pdx, pdz);
@@ -25590,27 +25704,26 @@ body.mobile .mspeed{display:flex}
       car.pos.z += Math.cos(car.heading) * car.speed * dt;
       car.pos.y = groundAt(car.pos.x, car.pos.z) + 0.02;
       if (d < 3.5) {
-        const i = car.node.i, j = car.node.j;
-        const opts = [];
-        for (let k = 0; k < 4; k++) {
-          if (k === (car.dir + 2) % 4) continue;
-          const ni = clamp2(i + (k === 0 ? 1 : k === 2 ? -1 : 0), 0, N - 1);
-          const nj = clamp2(j + (k === 1 ? 1 : k === 3 ? -1 : 0), 0, N - 1);
-          if (ni !== i || nj !== j) opts.push(k);
-        }
+        const ti = car.toNode ? car.toNode.i : car.node.i;
+        const tj = car.toNode ? car.toNode.j : car.node.j;
+        let opts = validTrafficDirs(ti, tj).filter((k) => k !== (car.dir + 2) % 4);
+        if (!opts.length) opts = validTrafficDirs(ti, tj);
         if (opts.length) {
           car.dir = opts.includes(car.dir) && Math.random() < 0.55 ? car.dir : pick(opts);
-          setTrafficTarget(car, i, j, car.dir);
+          setTrafficTarget(car, ti, tj, car.dir);
         }
       }
-      if (car.speed < 0.4) car.stuck += dt;
+      if (car.speed < 0.4 && !car.sigHold && !car.queueHold) car.stuck += dt;
       else car.stuck = 0;
       if (car.stuck > 6) {
-        const i = randi(0, N - 1), j = randi(0, N - 1), dir = randi(0, 3), o = laneOffset(dir);
-        car.pos.set(GRID[i] + o.x, 0.02, GRID[j] + o.z);
-        setTrafficTarget(car, i, j, dir);
-        car.speed = 0;
-        car.stuck = 0;
+        const i = randi(0, N - 1), j = randi(0, N - 1), allowed = validTrafficDirs(i, j);
+        if (allowed.length) {
+          const dir = pick(allowed), o = laneOffset(dir);
+          car.pos.set(GRID[i] + o.x, 0.02, GRID[j] + o.z);
+          setTrafficTarget(car, i, j, dir);
+          car.speed = 0;
+          car.stuck = 0;
+        }
       }
       syncVehicle(car);
     }
@@ -28374,6 +28487,7 @@ body.mobile .mspeed{display:flex}
             updatePlayerOnFoot(dt);
           }
           if (mobile.shooting) shoot();
+          updateSignals(dt);
           updateTraffic(dt);
           updatePolice(dt);
           updatePeds(dt);
@@ -28555,6 +28669,40 @@ body.mobile .mspeed{display:flex}
     }
   };
   globalThis.__H17 = { stunMin: 0.25, stunMax: 0.45, stats: hitReactStats };
+  globalThis.__H25 = {
+    cycle: SIGNAL_CYCLE,
+    green: SIGNAL_GREEN,
+    amber: SIGNAL_AMBER,
+    offset: SIGNAL_OFFSET,
+    get heads() {
+      return signalHeads.length;
+    },
+    get lenses() {
+      return signalLensMesh ? signalLensMesh.count : 0;
+    },
+    mobile: IS_MOBILE
+  };
+  __NH.signals = {
+    get clock() {
+      return +signalClock.toFixed(3);
+    },
+    get heads() {
+      return signalHeads.length;
+    },
+    get lenses() {
+      return signalLensMesh ? signalLensMesh.count : 0;
+    },
+    stateAt: (i, j) => signalStateAt(i, j),
+    setClock: (v) => {
+      signalClock = (v % SIGNAL_CYCLE + SIGNAL_CYCLE) % SIGNAL_CYCLE;
+      updateSignals(0);
+    },
+    setTraffic: (i, j, dir) => spawnTrafficCar(i, j, dir),
+    clearTraffic: () => {
+      for (const c of traffic) removeCar(c);
+      traffic.length = 0;
+    }
+  };
   __NH.completeMission = () => completeMission();
   __NH.failMission = () => failMission();
   __NH.step = (seconds) => {
@@ -28574,6 +28722,7 @@ body.mobile .mspeed{display:flex}
           updatePlayerOnFoot(dt);
         }
         if (mobile.shooting) shoot();
+        updateSignals(dt);
         updateTraffic(dt);
         updatePolice(dt);
         updatePeds(dt);
