@@ -120,27 +120,27 @@
 
 ## 正在做
 
-- H12 已部署，线上用户现在能看到可进入夜市、NPC 反击和第一轮立面/街道细节。
-- H13 继续补可感知的真实感：给临街立面增加真实阳台/窗台/空调外机细节，减少重复店招，继续检查出生点构图和角色近景。
-- 回归：`test/map.mjs` 在 1280×900 headless 截图阶段会卡住（世界逻辑不报错）；后续把截图验收降到 1280×800 或移动视口，避免 SwiftShader 读回超时。
+- H13 已部署（代码 commit `3e991a5`）：25 个路口各 2 组交通信号灯，共 50 组；红/绿相位灯面和发光点可见；跟随镜头的雨丝桌面 620 条 / 手机 260 条；车库招牌改成单面，避免从背后看到镜像文字。
+- H13 已完成回归：`test/check.mjs`、`test/desktop.mjs`（18.22 m/s / 66 km/h）、`test/perf.mjs`（手机步行 101 calls / 67,132 triangles，车内 102 calls / 69,580 triangles）、`test/market.mjs`、`test/pedcombat.mjs`、`test/mobile4.mjs`、`test/mobile5.mjs`、`test/map.mjs`（改 1280×800 后通过）、`test/garage.mjs`、`test/audio.mjs` 均通过，无 pageerror。
+- H13 构建 **1,190,558 bytes（约 1,162.7 KiB）**；PC 单文件同步，PC zip 重新打包为 **228,234 bytes**。
+- GitHub Pages 已上线：主站/PC 直开/zip 均 HTTP 200，Pages 状态 `built`；远程抽验 `traffic-signals=1`、`rain=1`、`marketVendors=3`、`peds=50`。
 
 ## 阻塞 / 风险
 
-- 音频实际听感无法在 headless 下验收；已用 WebAudio 参数、增益曲线和声道状态代替，真机仍需用户试听。
-- 手机真实 GPU 帧率未测；headless SwiftShader 约 0.8fps，不代表真机；当前移动端 95 calls / 约 62k triangles，仍有优化空间。
-- 视觉仍是低多边形风格，不是写实 3A；H12 解决“平面盒子/发光机器人/市场进不去/一枪死”，但没有达到照片级真实世界。
-- 设置已本地持久化，但游戏进度（现金/任务/位置）尚未存档。
-- 地图/车库/声音设置打开时冻结世界是临时设计；后续可能改成安全区。
-- 声音设置使用 localStorage，换浏览器/清缓存会丢失。
+- 移动端约 **101 draw calls / 67k triangles**，已接近之前设的 70k 安全线；下一步如果继续加立面细节，必须同步做移动端裁剪或实例合并。
+- 交通灯目前是静态红/绿相位，不会随时间切换；视觉上已经能读出“路口”，但还不算完整交通系统。
+- 雨丝是跟随相机的低成本 LineSegments，不是真实天气/积水反射；手机端更淡。
+- 视觉仍是低多边形风格，不是写实 3A；H13 增加的是城市氛围和街道识别度，不是照片级材质。
+- 音频实际听感无法在 headless 下验收；地图/车库/声音设置打开时冻结世界仍是临时设计；游戏进度尚未存档。
 
 ## 下一小时
 
-- H13 视觉：临街立面加阳台/窗台/外机/雨棚支撑，减少重复店招；补一张 1440×900 和一张手机竖屏的出生点验收图。
-- 回归 `map`（改用 1280×800）、`garage`、`audio`、`mobile4`、`mobile5`，确认 H12 新增几何没有破坏暂停/地图/车库/手机触控。
-- 观察武装路人反击强度：如果玩家在人群中开枪被集火过重，下一轮把 armed 的仇恨半径从 30m 收到 24m，或降低单发伤害下限。
+- H14 视觉：给临街立面补真实阳台/窗台/空调外机/雨棚支撑，优先做出生点可见的两三个街区，避免全城均匀加三角形。
+- 性能：把新增立面细节合并进现有 draw call；手机端只保留近景 1–2 个街区，目标压回 60k triangles 以内。
+- 回归：保持 `market` / `pedcombat` / `mobile5` / `map`，并补一张 1440×900 和一张 390×844 的 H14 出生点截图。
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （H12 代码 commit `33d87af`，主文件 1,185,428 bytes）
-- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,185,428 bytes）
-- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （227,093 bytes）
+- https://acmagnus.github.io/neon-harbor/ （H13 代码 commit `3e991a5`，主文件 1,190,558 bytes）
+- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,190,558 bytes）
+- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （228,234 bytes）
