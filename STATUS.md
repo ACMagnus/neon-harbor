@@ -1,11 +1,20 @@
 # STATUS
 
-更新时间：2026-12-01 11:52（Asia/Shanghai）
-当前阶段：H16 店内兼职与全量回归 / 连续开发批次
+更新时间：2026-12-01 12:28（Asia/Shanghai）
+当前阶段：H17 受击硬直/敌人血条与兼职冷却提示 / 连续开发批次
 
 ## 已完成
 
-### H16 最新批次（11:00–11:52）
+### H17 最新批次（12:07–12:28）
+
+- 武装路人/拳手受到非致命伤害后进入 **0.25–0.45s 受击硬直**：`damagePed()` 写入 `p.stun` 与 `p.dodgeDir`，硬直期间停止还击，沿玩家视线垂直方向以 **3.2 m/s** 侧移，落点做建筑碰撞检查，撞墙自动反向；硬直结束前 `cool >= 0.38s`，不会立刻贴脸开枪。
+- 新增 `test/npchit17.mjs`：玩家 100 HP、武装路人 110 HP；命中 34 后 `stun 0.441s`，0.2s 内移动 **0.639m**、总侧移 **1.477m**，硬直期间玩家掉血 **0**；拳手 `stun 0.443s`、侧移 **0.799m**；桌面/手机 `errors []`。
+- 新增敌人血条 HUD：中弹后 3 秒在敌人头顶投影显示 `ARMED 76/110`，红色填充 **69.1%**，纯 DOM 叠层，不增加 WebGL draw call；桌面投影 `175.2,334.2`，手机 390×844 血条 **66×14 @154,293**，在视口内。
+- 兼职冷却反馈补齐：冷却中接单台 prompt 变为 `接单台冷却 · 5 秒`，手机按钮显示 `冷却`，按 E/点击不再无反馈；`startShopJob()` 仍返回 false，不会误开任务。
+- 回归通过：`npchit17`、`shopjobs`（补货 420→622、面馆 622→891、冷却 5 秒）、`pedcombat`（玩家 100→94.02，平民 2 枪）、`police`（3 星 4 车、死亡重生 100）、`allmissions`（现金 420→8405）、`shops`（2 店 2,012 triangles）、`perf`（手机步行 113 calls / 65,138 triangles，车内 101 / 65,708），全部 `errors []`。
+- 构建 **1,221,933 bytes（1193.3 KiB，JS 1157.5 KiB）**；PC 单文件同步；PC zip 重打为 **236,368 bytes**，`unzip -t` 无错误。代码/构建 commit **`994a23b`**（`Add H17 ped hitstun, enemy HP bar, and job cooldown feedback`）已提交。
+
+### H16 批次（11:00–11:52）
 
 - 两家店内各新增一个发光 **JOBS 接单台**（`shop-job-boards` 120 triangles，另有 `shop-job-neon` 与两块 `job-sign-*`）；桌面靠近按 E、手机右侧按钮显示「接单」，48×48。
 - **24H MART · 便利店补货**：$180 / 110s，店内 3 个货架补货点，走到点位自动补一箱；3/3 后结算。实测现金 **420→622**，含时间奖励 **+$22**，HUD 显示 `SIDE JOB · MART`。
@@ -157,26 +166,26 @@
 
 ## 正在做
 
-- H16 已部署：两家店内的补货/外卖兼职、接单台和手机按钮均通过本地与线上验收。
-- 正在准备 H17：NPC 受击硬直/短距侧移，以及兼职冷却提示。
+- H17 已本地验收：受击硬直/侧移、3 秒敌人血条、兼职冷却提示均通过桌面与手机测试。
+- 正在提交代码、重打 PC 包并部署 GitHub Pages；部署完成后补线上抽验数字。
 
 ## 阻塞 / 风险
 
 - 可进入室内仍只有夜市 + 两家小店，全城绝大多数店面还是贴图；用户“商店能进去”的诉求只解决了一小片街区。
 - 两家店是低多边形室内：货架商品是色块、玻璃无真实折射，离“真实世界”仍有明显距离；便利店货架灯偏亮。
-- 手机步行 **64,992 triangles / 114 calls**、车内 **66,158 / 103 calls**，比 H14 的 68,672 降 3,680；真实手机 GPU 帧率仍未实测，继续加内容要盯住 70k/120 calls。
+- H17 的血条是 DOM 叠层，已做到 0 WebGL draw call；手机最终 perf 为步行 **113 calls / 65,138 triangles**、车内 **101 / 65,708**，仍在 120 calls / 70k 预算内，余量已不到 5k triangles。
+- 真实手机 GPU 帧率仍未实测；headless SwiftShader 只验证逻辑和 draw call 预算。
 - 游戏进度（现金/任务/位置）仍未存档；只有音频设置写 localStorage。
-- 兼职接单台在冷却中按 E 目前没有提示，H17 补“冷却 x 秒”。
-- `economy`、`taxi`、`vehicles`、`landmarks` 在 H16 改动前的全量批次通过，但 H16 后没有逐项重跑；`allmissions` 已覆盖五类主线与出租结算。
+- `economy`、`taxi`、`vehicles`、`landmarks` 在 H17 后未逐项重跑；H17 只改 NPC/血条/兼职 UI，`allmissions` 已覆盖五类主线与出租结算。
 
 ## 下一小时
 
-- H17 给武装路人/拳手加受击硬直与短距侧移：中弹后 0.25–0.45s 停止还击并侧闪，避免站桩对射。
-- 补兼职冷却提示：接单台在冷却中显示“冷却 x 秒”，避免按 E 无反馈。
-- 手机继续守住 120 calls / 70k triangles；H17 不再新增整城几何。
+- H18 视觉打磨：给 MART / NOODLE 门头补立体字与玻璃反射贴片，给街面积水加低成本倒影条，做同角度前后对比截图。
+- 不新增整城几何；手机保持 120 calls / 70k triangles 预算，先测再合并。
+- 补一条血条 3 秒自动消失的断言，避免 HUD 残留。
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （H16 构建，主文件 1,218,262 bytes）
+- https://acmagnus.github.io/neon-harbor/ （H16 构建，主文件 1,218,262 bytes；H17 部署后更新）
 - 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,218,262 bytes）
 - 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （235,357 bytes）
