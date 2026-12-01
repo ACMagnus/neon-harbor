@@ -259,6 +259,21 @@ const SHOPS = [
 ];
 const shopVendors = [];
 
+// H16: light repeatable jobs that make the two interiors part of the loop.
+// The boards are separate meshes so H15's shop triangle count stays stable.
+const SHOP_JOBS = [
+  {
+    id: 'mart', name: '便利店补货', sign: 'JOBS', cn: '补货', accent: '#57f4ff',
+    reward: 180, limit: 110, board: { x: -20.0, z: 12.35 },
+    points: [{ x: -36.2, z: 12.2 }, { x: -36.2, z: 18.0 }, { x: -36.2, z: 23.8 }]
+  },
+  {
+    id: 'noodle', name: '面馆外卖', sign: 'JOBS', cn: '外卖', accent: '#ff9a4d',
+    reward: 240, limit: 125, board: { x: -20.0, z: 69.35 }, pickup: { x: -31.0, z: 64.5 }
+  }
+];
+const shopJobBoards = [];
+
 function isOnBlock(x, z) {
   for (let i = 0; i < blockCenters.length; i++) {
     const b = blockCenters[i];
@@ -1205,7 +1220,7 @@ function shopGlass(w, h, d, x, y, z) {
   const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g;
 }
 function buildShops() {
-  const parts = [], neon = [], glass = [];
+  const parts = [], neon = [], glass = [], jobParts = [], jobNeon = [];
   const addSolid = (cx, cz, sw, sd, h) => solids.push({ x0: cx - sw / 2, x1: cx + sw / 2, z0: cz - sd / 2, z1: cz + sd / 2, y0: 0, y1: h, building: true });
   for (const sh of SHOPS) {
     const { x, z, w, d, floorY: y0, h } = sh;
@@ -1336,6 +1351,36 @@ function buildShops() {
     landmarks.shops.push({ id: sh.id, sign: sh.sign, cn: sh.cn, x, z, w, d, entrance: { ...sh.entrance } });
   }
 
+  // H16 job kiosks: one small terminal inside each shop, separate from the
+  // H15 shop mesh so the existing triangle regression stays valid.
+  for (const j of SHOP_JOBS) {
+    const sh = SHOPS.find(s => s.id === j.id);
+    if (!sh) continue;
+    const bx = j.board.x, bz = j.board.z, y0 = sh.floorY;
+    jobParts.push(box(.64, .12, .40, bx, y0 + .06, bz, '#0b1118'));
+    jobParts.push(box(.48, 1.03, .28, bx, y0 + .59, bz, '#18232e'));
+    jobParts.push(box(.68, .10, .34, bx, y0 + 1.14, bz, '#101b24'));
+    jobNeon.push(box(.50, .56, .02, bx, y0 + 1.25, bz + .155, j.accent));
+    jobParts.push(box(.40, .46, .02, bx, y0 + 1.25, bz + .17, '#07131a'));
+    jobParts.push(box(.26, .04, .015, bx, y0 + 1.16, bz + .185, '#dffbff'));
+    const jobSign = new THREE.Mesh(new THREE.PlaneGeometry(.95, .32), new THREE.MeshBasicMaterial({
+      map: signTexture(j.sign, j.accent, false), transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide
+    }));
+    jobSign.position.set(bx, y0 + 1.78, bz + .19);
+    jobSign.rotation.y = j.id === 'mart' ? 0 : Math.PI;
+    jobSign.name = 'job-sign-' + j.id; cityGroup.add(jobSign);
+    shopJobBoards.push({ id: j.id, name: j.name, x: bx, z: bz, sign: jobSign });
+  }
+  let jobTriangles = 0;
+  if (jobParts.length) {
+    const jg = mergeGeometries(jobParts, false);
+    jobTriangles = (jg.index ? jg.index.count : jg.attributes.position.count) / 3;
+    const jm = new THREE.Mesh(jg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .48 }));
+    jm.name = 'shop-job-boards'; jm.castShadow = false; jm.receiveShadow = !IS_MOBILE; cityGroup.add(jm);
+    const jn = new THREE.Mesh(mergeGeometries(jobNeon, false), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+    jn.name = 'shop-job-neon'; cityGroup.add(jn);
+  }
+
   let shopTriangles = 0, neonTriangles = 0, glassTriangles = 0;
   if (parts.length) {
     const geo = mergeGeometries(parts, false);
@@ -1354,6 +1399,7 @@ function buildShops() {
     gm.name = 'shop-glass'; cityGroup.add(gm);
   }
   globalThis.__H15 = { shops: SHOPS.length, vendors: shopVendors.length, triangles: Math.round(shopTriangles), neonTriangles: Math.round(neonTriangles), glassTriangles: Math.round(glassTriangles), entrances: SHOPS.map(sh => ({ id: sh.id, x: sh.entrance.x, z: sh.entrance.z })) };
+  globalThis.__H16 = { jobs: SHOP_JOBS.length, boards: shopJobBoards.length, jobTriangles: Math.round(jobTriangles), boardsData: SHOP_JOBS.map(j => ({ id: j.id, name: j.name, x: j.board.x, z: j.board.z, reward: j.reward, limit: j.limit })) };
 }
 
 /* ---------------- landmarks ---------------- */
@@ -2634,6 +2680,40 @@ function enterShop(id) {
   const p = portalAt();
   return !!p && p.kind === 'shop' && (!id || p.id === id) && enterPortal(p);
 }
+function nearJobBoard() {
+  if (player.inCar || player.dead || mission) return null;
+  let best = null, bd = 2.5;
+  for (const j of SHOP_JOBS) {
+    const d = dist2(player.pos.x, player.pos.z, j.board.x, j.board.z);
+    if (d < bd) { bd = d; best = j; }
+  }
+  return best;
+}
+function startShopJob(j = nearJobBoard()) {
+  if (!j || mission || player.dead || missionCooldown > 0) return false;
+  clearTaxiPed();
+  if (j.id === 'mart') {
+    const pts = j.points.map(p => ({ x: p.x, z: p.z }));
+    mission = {
+      type: 'shopStock', job: j.id, name: j.name, desc: '把 3 箱货补到货架',
+      timer: j.limit, limit: j.limit, reward: j.reward, pts, pi: 0,
+      marker: new THREE.Vector3(pts[0].x, .3, pts[0].z)
+    };
+    setBeacon(mission.marker.x, mission.marker.z, 0xffd166);
+  } else {
+    const dest = safeRoadPoint(45, 95);
+    mission = {
+      type: 'shopDelivery', job: j.id, name: j.name, desc: '到柜台取餐',
+      timer: j.limit, limit: j.limit, reward: j.reward, stage: 0,
+      marker: new THREE.Vector3(j.pickup.x, .3, j.pickup.z),
+      dest: new THREE.Vector3(dest.x, .3, dest.z)
+    };
+    setBeacon(mission.marker.x, mission.marker.z, 0xffd166);
+  }
+  toast('兼职开始 · ' + mission.name + ' · $' + mission.reward);
+  $('mission').hidden = false;
+  return true;
+}
 function buyVendor(v = nearestVendor()) {
   if (!v) return false;
   if (player.cash < v.price) { toast('现金不足 · ' + v.name + ' 需要 $' + v.price); return false; }
@@ -3136,24 +3216,28 @@ function startMission() {
 }
 function completeMission() {
   if (!mission) return;
-  missionStreak++;
+  const side = !!mission.job;
+  if (!side) missionStreak++;
   const timeLeft = mission.limit ? clamp(mission.timer / mission.limit, 0, 1) : 1;
-  const bonus = Math.round(mission.reward * .3 * timeLeft);
-  const chain = Math.round(mission.reward * Math.min(CHAIN_CAP, Math.max(0, missionStreak - 1) * CHAIN_STEP));
+  const bonus = Math.round(mission.reward * (side ? .12 : .3) * timeLeft);
+  const chain = side ? 0 : Math.round(mission.reward * Math.min(CHAIN_CAP, Math.max(0, missionStreak - 1) * CHAIN_STEP));
   const total = mission.reward + bonus + chain;
   player.cash += total; sfx('cash');
   const taxiDone = mission.type === 'taxi' && mission.stage === 1;
-  toast((taxiDone ? '乘客已送达 · ' : '') + '任务完成 +$' + total + (bonus > 0 ? ' · 时间奖励 $' + bonus : '') + (chain > 0 ? ' · 连击 x' + missionStreak + ' +$' + chain : ''));
-  missionsDone++; mission = null; missionCar = null; missionCooldown = 7;
+  const prefix = side ? '兼职完成 · ' + mission.name + ' · ' : (taxiDone ? '乘客已送达 · ' : '');
+  toast(prefix + (side ? '+$' : '任务完成 +$') + total + (bonus > 0 ? ' · 时间奖励 $' + bonus : '') + (chain > 0 ? ' · 连击 x' + missionStreak + ' +$' + chain : ''));
+  if (!side) missionsDone++;
+  mission = null; missionCar = null; missionCooldown = side ? 5 : 7;
   clearTaxiPed();
   $('mission').hidden = true; hideBeacon();
 }
 function failMission() {
   if (!mission) return;
-  const fee = Math.min(player.cash, MISSION_FAIL_FEE);
-  player.cash -= fee;
-  missionStreak = 0;
-  toast('任务失败' + (fee > 0 ? ' · 损失 $' + fee : '')); mission = null; missionCar = null; missionCooldown = 4;
+  const side = !!mission.job;
+  const fee = side ? 0 : Math.min(player.cash, MISSION_FAIL_FEE);
+  if (!side) { player.cash -= fee; missionStreak = 0; }
+  toast(side ? '兼职中断 · ' + mission.name : '任务失败' + (fee > 0 ? ' · 损失 $' + fee : ''));
+  mission = null; missionCar = null; missionCooldown = side ? 3 : 4;
   clearTaxiPed();
   $('mission').hidden = true; hideBeacon();
 }
@@ -3195,6 +3279,29 @@ function updateMission(dt) {
         burst(mission.marker.x, mission.marker.z, 0xffffff, 8);
         completeMission();
       }
+    } else if (mission.type === 'shopStock') {
+      const pt = mission.pts[mission.pi];
+      if (pt && dist2(p.x, p.z, pt.x, pt.z) < 2.35) {
+        burst(pt.x, pt.z, 0x57f4ff, 10);
+        mission.pi++;
+        if (mission.pi >= mission.pts.length) { completeMission(); return; }
+        const next = mission.pts[mission.pi];
+        mission.marker.set(next.x, .3, next.z);
+        setBeacon(next.x, next.z, 0xffd166);
+        toast('补货 ' + mission.pi + ' / ' + mission.pts.length + ' · 继续下一箱');
+      }
+    } else if (mission.type === 'shopDelivery') {
+      if (mission.stage === 0 && dist2(p.x, p.z, mission.marker.x, mission.marker.z) < 3.4) {
+        mission.stage = 1; mission.desc = '把热汤面送到绿色标记';
+        mission.marker.copy(mission.dest);
+        setBeacon(mission.marker.x, mission.marker.z, 0x43f5a0);
+        burst(mission.marker.x, mission.marker.z, 0xffd166, 8);
+        toast('取餐 · 送到绿色标记');
+      } else if (mission.stage === 1 && dist2(p.x, p.z, mission.marker.x, mission.marker.z) < 5.5) {
+        burst(mission.marker.x, mission.marker.z, 0x43f5a0, 18);
+        burst(mission.marker.x, mission.marker.z, 0xffffff, 8);
+        completeMission();
+      }
     }
     if (beacon) {
       const s = 1 + Math.sin(performance.now() * .004) * .08;
@@ -3214,7 +3321,7 @@ function updateMission(dt) {
   const el = $('mission');
   if (mission) {
     el.hidden = false;
-    $('missionKicker').textContent = 'MISSION ' + String(missionsDone + 1).padStart(2, '0') + (missionStreak > 1 ? ' · 连击 x' + missionStreak : '');
+    $('missionKicker').textContent = mission.job ? 'SIDE JOB · ' + mission.job.toUpperCase() : 'MISSION ' + String(missionsDone + 1).padStart(2, '0') + (missionStreak > 1 ? ' · 连击 x' + missionStreak : '');
     $('missionTitle').textContent = mission.name;
     const dm = mission.marker ? Math.round(Math.hypot(player.pos.x - mission.marker.x, player.pos.z - mission.marker.z)) : 0;
     $('missionSub').textContent = mission.desc + (mission.marker ? ' · ' + dm + 'm' : '');
@@ -3315,11 +3422,12 @@ function updateHUD(dt) {
   const mk = $('touchMarket');
   const vendorNow = nearestVendor();
   const portal = portalAt();
+  const jobNow = nearJobBoard();
   if (mk) {
-    const canBuy = !!vendorNow || !!portal;
-    mk.classList.toggle('near', canBuy);
+    const canUse = !!jobNow || !!vendorNow || !!portal;
+    mk.classList.toggle('near', canUse);
     const label = mk.querySelector('span');
-    if (label) label.textContent = vendorNow ? '买' : '进入';
+    if (label) label.textContent = jobNow ? '接单' : vendorNow ? '买' : '进入';
   }
   if (hornT > 0) hornT = Math.max(0, hornT - dt);
   const hornEl = $('horn');
@@ -3332,7 +3440,11 @@ function updateHUD(dt) {
   else {
     const c = nearestCar(4.8);
     const d = dist2(player.pos.x, player.pos.z, MISSION_PO.x, MISSION_PO.z);
-    if (vendorNow) {
+    if (jobNow) {
+      prompt.hidden = false;
+      prompt.innerHTML = hasTouch ? '点「接单」· ' + jobNow.name + ' $' + jobNow.reward : '<b>E</b> 接兼职 · ' + jobNow.name + ' · $' + jobNow.reward;
+    }
+    else if (vendorNow) {
       prompt.hidden = false;
       prompt.innerHTML = hasTouch ? '点「买」· ' + vendorNow.name + ' $' + vendorNow.price : '<b>E</b> 买 ' + vendorNow.name + ' · ' + vendorNow.desc + ' · $' + vendorNow.price;
     }
@@ -3857,7 +3969,8 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'Tab') { toggleMap(); return; }
   if (e.code === 'KeyF') { if (player.inCar) exitCar(); else enterCar(nearestCar(4.8)); }
   if (e.code === 'KeyE') {
-    if (nearestVendor()) buyVendor();
+    if (nearJobBoard()) startShopJob();
+    else if (nearestVendor()) buyVendor();
     else if (portalAt()) enterPortal();
     else if (nearGarage()) openGarage();
     else if (!mission && missionCooldown <= 0 && dist2(player.pos.x, player.pos.z, MISSION_PO.x, MISSION_PO.z) < 7) startMission();
@@ -4078,7 +4191,7 @@ document.querySelectorAll('[data-car]').forEach(btn => btn.addEventListener('cli
 $('garageClose').addEventListener('click', closeGarage);
 $('touchGarage').addEventListener('click', () => openGarage());
 $('touchHorn').addEventListener('click', () => honk());
-$('touchMarket').addEventListener('click', () => { if (nearestVendor()) buyVendor(); else enterPortal(); });
+$('touchMarket').addEventListener('click', () => { if (nearJobBoard()) startShopJob(); else if (nearestVendor()) buyVendor(); else enterPortal(); });
 $('mapClose').addEventListener('click', closeMap);
 $('radarWrap').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleMap(); });
 $('mapPanel').addEventListener('click', (e) => { if (e.target === $('mapPanel')) closeMap(); });
@@ -4181,6 +4294,7 @@ window.__NH = {
   get market() { return { ...MARKET, vendors: marketVendors.map(v => ({ x: v.x, z: v.z, name: v.name, price: v.price })) }; },
   get marketVendors() { return marketVendors; },
   get shops() { return { list: SHOPS.map(sh => ({ id: sh.id, sign: sh.sign, x: sh.x, z: sh.z, w: sh.w, d: sh.d, entrance: { ...sh.entrance } })), vendors: shopVendors.map(v => ({ x: v.x, z: v.z, name: v.name, price: v.price, shop: v.shop, venue: v.venue })) }; },
+  get shopJobs() { return { list: SHOP_JOBS.map(j => ({ id: j.id, name: j.name, reward: j.reward, limit: j.limit, board: { ...j.board } })), boards: shopJobBoards.map(b => ({ id: b.id, name: b.name, x: b.x, z: b.z })) }; },
   get garage() { return { ...GARAGE, open: garageOpen, loaner: garageLoaner }; },
   get garageOpen() { return garageOpen; },
   get mapOpen() { return mapOpen; },
@@ -4245,6 +4359,8 @@ __NH.spawnPedAt = (x, z, kind) => spawnPedAt(x, z, kind);
 __NH.damagePed = (p, n) => damagePed(p, n);
 __NH.provokePeds = (x, z, r) => provokePeds(x, z, r);
 __NH.nearVendor = () => nearestVendor();
+__NH.nearJobBoard = () => nearJobBoard();
+__NH.startShopJob = (j) => startShopJob(j || nearJobBoard());
 __NH.nearMarket = () => nearMarketEntrance();
 __NH.enterMarket = () => enterMarket();
 __NH.portal = () => portalAt();

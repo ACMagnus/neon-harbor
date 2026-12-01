@@ -22464,6 +22464,31 @@ body.mobile .mspeed{display:flex}
     }
   ];
   var shopVendors = [];
+  var SHOP_JOBS = [
+    {
+      id: "mart",
+      name: "\u4FBF\u5229\u5E97\u8865\u8D27",
+      sign: "JOBS",
+      cn: "\u8865\u8D27",
+      accent: "#57f4ff",
+      reward: 180,
+      limit: 110,
+      board: { x: -20, z: 12.35 },
+      points: [{ x: -36.2, z: 12.2 }, { x: -36.2, z: 18 }, { x: -36.2, z: 23.8 }]
+    },
+    {
+      id: "noodle",
+      name: "\u9762\u9986\u5916\u5356",
+      sign: "JOBS",
+      cn: "\u5916\u5356",
+      accent: "#ff9a4d",
+      reward: 240,
+      limit: 125,
+      board: { x: -20, z: 69.35 },
+      pickup: { x: -31, z: 64.5 }
+    }
+  ];
+  var shopJobBoards = [];
   function isOnBlock(x, z) {
     for (let i = 0; i < blockCenters.length; i++) {
       const b = blockCenters[i];
@@ -23610,7 +23635,7 @@ body.mobile .mspeed{display:flex}
     return g;
   }
   function buildShops() {
-    const parts = [], neon = [], glass = [];
+    const parts = [], neon = [], glass = [], jobParts = [], jobNeon = [];
     const addSolid = (cx, cz, sw, sd, h) => solids.push({ x0: cx - sw / 2, x1: cx + sw / 2, z0: cz - sd / 2, z1: cz + sd / 2, y0: 0, y1: h, building: true });
     for (const sh of SHOPS) {
       const { x, z, w, d, floorY: y0, h } = sh;
@@ -23732,6 +23757,42 @@ body.mobile .mspeed{display:flex}
       shopVendors.push({ ...v, venue: sh.sign, shop: sh.id, group: vg });
       landmarks.shops.push({ id: sh.id, sign: sh.sign, cn: sh.cn, x, z, w, d, entrance: { ...sh.entrance } });
     }
+    for (const j of SHOP_JOBS) {
+      const sh = SHOPS.find((s) => s.id === j.id);
+      if (!sh) continue;
+      const bx = j.board.x, bz = j.board.z, y0 = sh.floorY;
+      jobParts.push(box(0.64, 0.12, 0.4, bx, y0 + 0.06, bz, "#0b1118"));
+      jobParts.push(box(0.48, 1.03, 0.28, bx, y0 + 0.59, bz, "#18232e"));
+      jobParts.push(box(0.68, 0.1, 0.34, bx, y0 + 1.14, bz, "#101b24"));
+      jobNeon.push(box(0.5, 0.56, 0.02, bx, y0 + 1.25, bz + 0.155, j.accent));
+      jobParts.push(box(0.4, 0.46, 0.02, bx, y0 + 1.25, bz + 0.17, "#07131a"));
+      jobParts.push(box(0.26, 0.04, 0.015, bx, y0 + 1.16, bz + 0.185, "#dffbff"));
+      const jobSign = new Mesh(new PlaneGeometry(0.95, 0.32), new MeshBasicMaterial({
+        map: signTexture(j.sign, j.accent, false),
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+        side: DoubleSide
+      }));
+      jobSign.position.set(bx, y0 + 1.78, bz + 0.19);
+      jobSign.rotation.y = j.id === "mart" ? 0 : Math.PI;
+      jobSign.name = "job-sign-" + j.id;
+      cityGroup.add(jobSign);
+      shopJobBoards.push({ id: j.id, name: j.name, x: bx, z: bz, sign: jobSign });
+    }
+    let jobTriangles = 0;
+    if (jobParts.length) {
+      const jg = mergeGeometries(jobParts, false);
+      jobTriangles = (jg.index ? jg.index.count : jg.attributes.position.count) / 3;
+      const jm = new Mesh(jg, new MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.48 }));
+      jm.name = "shop-job-boards";
+      jm.castShadow = false;
+      jm.receiveShadow = !IS_MOBILE;
+      cityGroup.add(jm);
+      const jn = new Mesh(mergeGeometries(jobNeon, false), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+      jn.name = "shop-job-neon";
+      cityGroup.add(jn);
+    }
     let shopTriangles = 0, neonTriangles = 0, glassTriangles = 0;
     if (parts.length) {
       const geo = mergeGeometries(parts, false);
@@ -23757,6 +23818,7 @@ body.mobile .mspeed{display:flex}
       cityGroup.add(gm);
     }
     globalThis.__H15 = { shops: SHOPS.length, vendors: shopVendors.length, triangles: Math.round(shopTriangles), neonTriangles: Math.round(neonTriangles), glassTriangles: Math.round(glassTriangles), entrances: SHOPS.map((sh) => ({ id: sh.id, x: sh.entrance.x, z: sh.entrance.z })) };
+    globalThis.__H16 = { jobs: SHOP_JOBS.length, boards: shopJobBoards.length, jobTriangles: Math.round(jobTriangles), boardsData: SHOP_JOBS.map((j) => ({ id: j.id, name: j.name, x: j.board.x, z: j.board.z, reward: j.reward, limit: j.limit })) };
   }
   function buildLandmarks() {
     const archZ = 231;
@@ -25308,6 +25370,56 @@ body.mobile .mspeed{display:flex}
     const p = portalAt();
     return !!p && p.kind === "shop" && (!id || p.id === id) && enterPortal(p);
   }
+  function nearJobBoard() {
+    if (player.inCar || player.dead || mission) return null;
+    let best = null, bd = 2.5;
+    for (const j of SHOP_JOBS) {
+      const d = dist2(player.pos.x, player.pos.z, j.board.x, j.board.z);
+      if (d < bd) {
+        bd = d;
+        best = j;
+      }
+    }
+    return best;
+  }
+  function startShopJob(j = nearJobBoard()) {
+    if (!j || mission || player.dead || missionCooldown > 0) return false;
+    clearTaxiPed();
+    if (j.id === "mart") {
+      const pts = j.points.map((p) => ({ x: p.x, z: p.z }));
+      mission = {
+        type: "shopStock",
+        job: j.id,
+        name: j.name,
+        desc: "\u628A 3 \u7BB1\u8D27\u8865\u5230\u8D27\u67B6",
+        timer: j.limit,
+        limit: j.limit,
+        reward: j.reward,
+        pts,
+        pi: 0,
+        marker: new Vector3(pts[0].x, 0.3, pts[0].z)
+      };
+      setBeacon(mission.marker.x, mission.marker.z, 16765286);
+    } else {
+      const dest = safeRoadPoint(45, 95);
+      mission = {
+        type: "shopDelivery",
+        job: j.id,
+        name: j.name,
+        desc: "\u5230\u67DC\u53F0\u53D6\u9910",
+        timer: j.limit,
+        limit: j.limit,
+        reward: j.reward,
+        stage: 0,
+        marker: new Vector3(j.pickup.x, 0.3, j.pickup.z),
+        dest: new Vector3(dest.x, 0.3, dest.z)
+      };
+      setBeacon(mission.marker.x, mission.marker.z, 16765286);
+    }
+    toast("\u517C\u804C\u5F00\u59CB \xB7 " + mission.name + " \xB7 $" + mission.reward);
+    $("mission").hidden = false;
+    return true;
+  }
   function buyVendor(v = nearestVendor()) {
     if (!v) return false;
     if (player.cash < v.price) {
@@ -25973,32 +26085,37 @@ body.mobile .mspeed{display:flex}
   }
   function completeMission() {
     if (!mission) return;
-    missionStreak++;
+    const side = !!mission.job;
+    if (!side) missionStreak++;
     const timeLeft = mission.limit ? clamp2(mission.timer / mission.limit, 0, 1) : 1;
-    const bonus = Math.round(mission.reward * 0.3 * timeLeft);
-    const chain = Math.round(mission.reward * Math.min(CHAIN_CAP, Math.max(0, missionStreak - 1) * CHAIN_STEP));
+    const bonus = Math.round(mission.reward * (side ? 0.12 : 0.3) * timeLeft);
+    const chain = side ? 0 : Math.round(mission.reward * Math.min(CHAIN_CAP, Math.max(0, missionStreak - 1) * CHAIN_STEP));
     const total = mission.reward + bonus + chain;
     player.cash += total;
     sfx("cash");
     const taxiDone = mission.type === "taxi" && mission.stage === 1;
-    toast((taxiDone ? "\u4E58\u5BA2\u5DF2\u9001\u8FBE \xB7 " : "") + "\u4EFB\u52A1\u5B8C\u6210 +$" + total + (bonus > 0 ? " \xB7 \u65F6\u95F4\u5956\u52B1 $" + bonus : "") + (chain > 0 ? " \xB7 \u8FDE\u51FB x" + missionStreak + " +$" + chain : ""));
-    missionsDone++;
+    const prefix = side ? "\u517C\u804C\u5B8C\u6210 \xB7 " + mission.name + " \xB7 " : taxiDone ? "\u4E58\u5BA2\u5DF2\u9001\u8FBE \xB7 " : "";
+    toast(prefix + (side ? "+$" : "\u4EFB\u52A1\u5B8C\u6210 +$") + total + (bonus > 0 ? " \xB7 \u65F6\u95F4\u5956\u52B1 $" + bonus : "") + (chain > 0 ? " \xB7 \u8FDE\u51FB x" + missionStreak + " +$" + chain : ""));
+    if (!side) missionsDone++;
     mission = null;
     missionCar = null;
-    missionCooldown = 7;
+    missionCooldown = side ? 5 : 7;
     clearTaxiPed();
     $("mission").hidden = true;
     hideBeacon();
   }
   function failMission() {
     if (!mission) return;
-    const fee = Math.min(player.cash, MISSION_FAIL_FEE);
-    player.cash -= fee;
-    missionStreak = 0;
-    toast("\u4EFB\u52A1\u5931\u8D25" + (fee > 0 ? " \xB7 \u635F\u5931 $" + fee : ""));
+    const side = !!mission.job;
+    const fee = side ? 0 : Math.min(player.cash, MISSION_FAIL_FEE);
+    if (!side) {
+      player.cash -= fee;
+      missionStreak = 0;
+    }
+    toast(side ? "\u517C\u804C\u4E2D\u65AD \xB7 " + mission.name : "\u4EFB\u52A1\u5931\u8D25" + (fee > 0 ? " \xB7 \u635F\u5931 $" + fee : ""));
     mission = null;
     missionCar = null;
-    missionCooldown = 4;
+    missionCooldown = side ? 3 : 4;
     clearTaxiPed();
     $("mission").hidden = true;
     hideBeacon();
@@ -26052,6 +26169,33 @@ body.mobile .mspeed{display:flex}
           burst(mission.marker.x, mission.marker.z, 16777215, 8);
           completeMission();
         }
+      } else if (mission.type === "shopStock") {
+        const pt = mission.pts[mission.pi];
+        if (pt && dist2(p.x, p.z, pt.x, pt.z) < 2.35) {
+          burst(pt.x, pt.z, 5764351, 10);
+          mission.pi++;
+          if (mission.pi >= mission.pts.length) {
+            completeMission();
+            return;
+          }
+          const next = mission.pts[mission.pi];
+          mission.marker.set(next.x, 0.3, next.z);
+          setBeacon(next.x, next.z, 16765286);
+          toast("\u8865\u8D27 " + mission.pi + " / " + mission.pts.length + " \xB7 \u7EE7\u7EED\u4E0B\u4E00\u7BB1");
+        }
+      } else if (mission.type === "shopDelivery") {
+        if (mission.stage === 0 && dist2(p.x, p.z, mission.marker.x, mission.marker.z) < 3.4) {
+          mission.stage = 1;
+          mission.desc = "\u628A\u70ED\u6C64\u9762\u9001\u5230\u7EFF\u8272\u6807\u8BB0";
+          mission.marker.copy(mission.dest);
+          setBeacon(mission.marker.x, mission.marker.z, 4453792);
+          burst(mission.marker.x, mission.marker.z, 16765286, 8);
+          toast("\u53D6\u9910 \xB7 \u9001\u5230\u7EFF\u8272\u6807\u8BB0");
+        } else if (mission.stage === 1 && dist2(p.x, p.z, mission.marker.x, mission.marker.z) < 5.5) {
+          burst(mission.marker.x, mission.marker.z, 4453792, 18);
+          burst(mission.marker.x, mission.marker.z, 16777215, 8);
+          completeMission();
+        }
       }
       if (beacon) {
         const s = 1 + Math.sin(performance.now() * 4e-3) * 0.08;
@@ -26072,7 +26216,7 @@ body.mobile .mspeed{display:flex}
     const el = $("mission");
     if (mission) {
       el.hidden = false;
-      $("missionKicker").textContent = "MISSION " + String(missionsDone + 1).padStart(2, "0") + (missionStreak > 1 ? " \xB7 \u8FDE\u51FB x" + missionStreak : "");
+      $("missionKicker").textContent = mission.job ? "SIDE JOB \xB7 " + mission.job.toUpperCase() : "MISSION " + String(missionsDone + 1).padStart(2, "0") + (missionStreak > 1 ? " \xB7 \u8FDE\u51FB x" + missionStreak : "");
       $("missionTitle").textContent = mission.name;
       const dm = mission.marker ? Math.round(Math.hypot(player.pos.x - mission.marker.x, player.pos.z - mission.marker.z)) : 0;
       $("missionSub").textContent = mission.desc + (mission.marker ? " \xB7 " + dm + "m" : "");
@@ -26181,11 +26325,12 @@ body.mobile .mspeed{display:flex}
     const mk = $("touchMarket");
     const vendorNow = nearestVendor();
     const portal = portalAt();
+    const jobNow = nearJobBoard();
     if (mk) {
-      const canBuy = !!vendorNow || !!portal;
-      mk.classList.toggle("near", canBuy);
+      const canUse = !!jobNow || !!vendorNow || !!portal;
+      mk.classList.toggle("near", canUse);
       const label = mk.querySelector("span");
-      if (label) label.textContent = vendorNow ? "\u4E70" : "\u8FDB\u5165";
+      if (label) label.textContent = jobNow ? "\u63A5\u5355" : vendorNow ? "\u4E70" : "\u8FDB\u5165";
     }
     if (hornT > 0) hornT = Math.max(0, hornT - dt);
     const hornEl = $("horn");
@@ -26200,7 +26345,10 @@ body.mobile .mspeed{display:flex}
     } else {
       const c = nearestCar(4.8);
       const d = dist2(player.pos.x, player.pos.z, MISSION_PO.x, MISSION_PO.z);
-      if (vendorNow) {
+      if (jobNow) {
+        prompt.hidden = false;
+        prompt.innerHTML = hasTouch ? "\u70B9\u300C\u63A5\u5355\u300D\xB7 " + jobNow.name + " $" + jobNow.reward : "<b>E</b> \u63A5\u517C\u804C \xB7 " + jobNow.name + " \xB7 $" + jobNow.reward;
+      } else if (vendorNow) {
         prompt.hidden = false;
         prompt.innerHTML = hasTouch ? "\u70B9\u300C\u4E70\u300D\xB7 " + vendorNow.name + " $" + vendorNow.price : "<b>E</b> \u4E70 " + vendorNow.name + " \xB7 " + vendorNow.desc + " \xB7 $" + vendorNow.price;
       } else if (portal) {
@@ -26990,7 +27138,8 @@ body.mobile .mspeed{display:flex}
       else enterCar(nearestCar(4.8));
     }
     if (e.code === "KeyE") {
-      if (nearestVendor()) buyVendor();
+      if (nearJobBoard()) startShopJob();
+      else if (nearestVendor()) buyVendor();
       else if (portalAt()) enterPortal();
       else if (nearGarage()) openGarage();
       else if (!mission && missionCooldown <= 0 && dist2(player.pos.x, player.pos.z, MISSION_PO.x, MISSION_PO.z) < 7) startMission();
@@ -27333,7 +27482,8 @@ body.mobile .mspeed{display:flex}
   $("touchGarage").addEventListener("click", () => openGarage());
   $("touchHorn").addEventListener("click", () => honk());
   $("touchMarket").addEventListener("click", () => {
-    if (nearestVendor()) buyVendor();
+    if (nearJobBoard()) startShopJob();
+    else if (nearestVendor()) buyVendor();
     else enterPortal();
   });
   $("mapClose").addEventListener("click", closeMap);
@@ -27523,6 +27673,9 @@ body.mobile .mspeed{display:flex}
     get shops() {
       return { list: SHOPS.map((sh) => ({ id: sh.id, sign: sh.sign, x: sh.x, z: sh.z, w: sh.w, d: sh.d, entrance: { ...sh.entrance } })), vendors: shopVendors.map((v) => ({ x: v.x, z: v.z, name: v.name, price: v.price, shop: v.shop, venue: v.venue })) };
     },
+    get shopJobs() {
+      return { list: SHOP_JOBS.map((j) => ({ id: j.id, name: j.name, reward: j.reward, limit: j.limit, board: { ...j.board } })), boards: shopJobBoards.map((b) => ({ id: b.id, name: b.name, x: b.x, z: b.z })) };
+    },
     get garage() {
       return { ...GARAGE, open: garageOpen, loaner: garageLoaner };
     },
@@ -27639,6 +27792,8 @@ body.mobile .mspeed{display:flex}
   __NH.damagePed = (p, n) => damagePed(p, n);
   __NH.provokePeds = (x, z, r) => provokePeds(x, z, r);
   __NH.nearVendor = () => nearestVendor();
+  __NH.nearJobBoard = () => nearJobBoard();
+  __NH.startShopJob = (j) => startShopJob(j || nearJobBoard());
   __NH.nearMarket = () => nearMarketEntrance();
   __NH.enterMarket = () => enterMarket();
   __NH.portal = () => portalAt();
