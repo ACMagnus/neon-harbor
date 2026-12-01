@@ -13,8 +13,9 @@
 - **手机性能兜底**：移动端隐藏 9 辆交通车的假阴影；车流增加后手机步行从 H24 的 **119 calls / 70,530 triangles** 降到 **116 calls / 69,824 triangles**（`test/perf.mjs`，另有 115/69,608 与 117/70,344 的同构建抽测）。车内 **105 calls / 72,104 triangles**。
 - **测试**：新增 `test/h25-signals.mjs` 通过。桌面 50 灯头/150 灯片；t=0 时偶数路口东西红、南北绿；东西向测试车在红灯前停在 `x=74.44 / speed=0`，保持 16s 未被卡死传送；切绿灯后 `x=95.09 / speed=11.4`。手机 18/54，`errors []` / `mErrors []`。
 - **兼容回归**：`h22`（6 店雨棚 720 tri/1 call、手机 103 calls / 68,932 tri）、`h24-camera`（进店相机 `x=-17.55`）、`perf`、`economy`、`taxi`（$1590）、`allmissions`（420→8405）、`police`、`shops`、`vehicles`、`landmarks`、`desktop`（18.22m/s / 66km/h）、`mobile5`（104px 摇杆 / 54×54 按钮）、`check` 全部 exit 0。
-- **构建**：**1,262,040 bytes（1232.5 KiB，js 1196.6 KiB）**，比 H24 的 1,256,208 增加 **5,832 bytes**；三份 HTML SHA-256 **`f7174c76…36f041`**。截图 `shots/h25-signal-red.png`、`h25-signal-green.png`、`h25-mobile-signal.png`。
-- 代码待提交；README/STATUS 本批次同步。
+- **构建**：**1,262,040 bytes（1232.5 KiB，js 1196.6 KiB）**，比 H24 的 1,256,208 增加 **5,832 bytes**；三份 HTML SHA-256 **`f7174c76…36f041`**。PC zip 重打 **247,383 bytes**，`unzip -t` 三文件无错误，zip 内 HTML 同为 1,262,040、哈希一致。截图 `shots/h25-signal-red.png`、`h25-signal-green.png`、`h25-mobile-signal.png`。
+- 代码/构建/README/zip 与 `test/online-h25.mjs` commit **`2852bbc`** 已推送；GitHub Pages `built`，主站 / PC 直开 / zip 均 HTTP 200（**1,262,040 / 1,262,040 / 247,383**）。
+- 线上回归：`test/online-h25.mjs` 通过——桌面 **50 灯头 / 150 灯片**、t=0 东西红/南北绿、切换后东西绿/南北红；手机 **18 / 54**、20 行人 / 9 交通、117 calls / 70,344 triangles；`errors []`、`failed []`。`test/online-h24.mjs` 仍通过——BARBER 6 雨棚 720 tri/1 call、手机 103 calls / 68,944 tri、48×48 进入、进店相机 `x=-17.55`。
 
 ### H24 最终交付（18:30–19:06）
 
