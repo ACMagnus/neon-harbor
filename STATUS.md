@@ -1,9 +1,21 @@
 # STATUS
 
-更新时间：2026-12-01 16:56（Asia/Shanghai）
-当前阶段：H21 六店门前微细节 + 手机 70.8k / 已部署
+更新时间：2026-12-01 18:34（Asia/Shanghai）
+当前阶段：H22 六店雨棚/台阶/门把手已部署；H23 收尾，准备 H24 最终交付
 
 ## 已完成
+
+### H22 最新批次（17:00–18:32，含 H23 收尾部署）
+
+- **6 家可进入商店补“真实街面”**：每家 3 块帆布雨棚面板（奶油/主题色交替）、1 条前檐挡板、2 根侧支架、2 级混凝土台阶、2 个黄铜门把手；6 家共 **6 个雨棚 / 18 块面板 / 12 根支架 / 12 级台阶 / 12 个门把手**，合批为 `shop-street-dressing`，**720 triangles / 1 个 draw call**，`MeshStandardMaterial`，桌面接收阴影。
+- 雨棚位 `x=-16.19 / y=3.70 / z=shop.z`，向外挑出 **1.62m**、横向 **8.4m**；面板绕 Z 轴 `-.10` 形成外低内高坡度。台阶在门前 `x=frontX+.52/.86`、高 `.06/.18`；门把手在玻璃内侧，不挡 6m 门洞。
+- **店招重影修复（本小时关键）**：H18 店招平面 `9.2×1.10` 原先在 `frontX+.18`，会切进挤出字母条的深度范围；改为 `frontX+.16`（落在灯箱前面、字母条后面），并把物理字母从 `frontX+.225` 前移到 `frontX+.25`、高度从 `h-.22` 提到 `h-.08`。截图 `/tmp/sign-fixed3.png` 与 `shots/h22-barber.png` 中 BARBER 干净、中文副标题完整，无第二层重影。
+- **手机 LOD 回收**：行人保持 **20**，头部 9×7→**6×4** 球段、跳过眼睛与背包条纹；街树 3→**2** 个 5×3 树冠；交通车 11→**9**。手机步行 **104 calls / 68,934 triangles**，车内 **111 / 72,156**，桌面步行 **118 / 70,370**；均守住 120 calls / 71k 步行软预算。
+- **map pin**：药局 `(20,24)`、当铺 `(20,-24)` 拉开；`shots/h22-map.png` 已重拍。
+- `src/template.html` 增加 `<link rel="icon" href="data:,">`，线上 `/favicon.ico` 404 消失。
+- **测试**：`test/h22.mjs` 通过（6 雨棚/18 面板/12 支架/12 台阶/12 门把手、720 triangles/1 call、BARBER E 进入落点 `-20.2/.34`、手机 20 行人/9 交通/104 calls/68,934 triangles/48×48「进入」、favicon `data:,`、`errors []`/`mErrors []`）；`test/perf.mjs` 通过（步行 118 calls / 70,370，车内 111 / 72,156，`errors []`）；`test/check.mjs`、`test/h21.mjs`、`test/shops.mjs` 通过。
+- **构建/部署**：`node build.mjs` → **1,255,244 bytes（1225.8 KiB，js 1190.0 KiB）**；PC zip 重打 **245,312 bytes**，`unzip -t` 无错误。代码/构建/README/zip commit **`101d15b`** 已推送；Pages `built`；主站 / PC 直开 / zip 均 **HTTP 200**，尺寸 **1,255,244 / 1,255,244 / 245,312**。线上抽验 `shop-street-dressing` 720 triangles、`__H21` 统计不变、favicon `data:,`、`pageerror []`、无请求失败。
+- 截图：`shots/h22-barber.png`、`shots/h22-hardware.png`、`shots/h22-awning-close.png`、`shots/h22-mobile-barber.png`、`shots/h22-map.png`。
 
 ### H21 最新批次（16:00–16:56）
 
@@ -225,29 +237,29 @@
 
 ## 正在做
 
-- H21 已完成并部署，线上抽验通过；本轮没有留下半成品代码。H22 准备先从手机预算审计开始：71k 只剩约 **232 triangles**、120 calls 只剩约 **5 calls**，不先回收就没有空间加街面物件。
+- H22 已完整提交并部署，线上已从 H21 切到 H22；本小时没有留下半成品代码。
+- H23 只做收尾验证：检查线上桌面/手机冒烟、确认 6 家店雨棚与店招没有遮挡门洞，准备 H24 最终交付文案和链接。
 
 ## 阻塞 / 风险
 
-- 手机 71k 软预算只剩约 **232 triangles**，120 calls 只剩约 **5 calls**；H22 再加雨棚/台阶/静态车之前，必须先裁移动端几何或把新物件做成近距 LOD。
+- 手机步行预算 70,370 triangles，距离 71k 软预算只剩约 **630 triangles**；再加街面物件必须先裁现有移动端几何。
+- 雨棚是 1 个合批 mesh，外观仍是低多边形平板帆布，不是布料模拟；近看能看出边缘硬。
 - 全城可进入室内仍为 7 处（夜市 + 6 店），西侧商业街之外绝大多数临街店面仍是贴图；用户“商店能进去”的诉求仍只覆盖一条街。
-- 新店仍是低多边形室内：理发椅、镜面、工具挂板都是色块级；五金店从街上看仍偏空；离写实 3A 有明显距离。
-- 6 家店地图图钉已补齐，但药局/当铺标签在 610px 地图上仍略近；需要继续调偏移或缩小字号。
-- 线上唯一控制台 404 是 `/favicon.ico`；`pageerror []`，不影响运行，H22 用 data URI 图标消掉。
+- 新店仍是低多边形室内，五金店从街上看仍偏空；离写实 3A 有明显距离。
 - 真实手机 GPU 帧率仍未实测；headless SwiftShader 只验证逻辑、三角形和 draw call 预算。
 - 游戏进度（现金/任务/位置）仍未存档；只有音频设置写 localStorage。
-- `test/shopjobs.mjs` 仍偶发随机送达点过近的测试 flake，重跑可通过；不是玩法崩溃。
-- H21 未重跑 `economy`、`taxi`、`vehicles`、`landmarks`；`allmissions` 已覆盖五类主线与出租结算，本次现金 **8525**（含随机时间奖金）。
+- `test/shopjobs.mjs` 仍偶发随机送达点过近的测试 flake，重跑可通过。
+- H22 未重跑 `economy`、`taxi`、`vehicles`、`landmarks`；`allmissions` 上一次 H21 已覆盖五类主线与出租结算（现金 8525）。
 
-## 下一小时
+## 下一小时（H24 最终交付）
 
-- H22：补“真实街面”而不是再加整店——给 6 家店加雨棚/门前台阶/门把手，另做 8–12 辆路边静态停车；静态车必须用 InstancedMesh 或合批，手机只保留近处 4–6 辆。
-- 先做手机 LOD 预算审计：目标给 H22 新物件腾出 **600–900 triangles**，同时守住 120 calls / 71k 步行预算；若腾不出，就优先做 1 个 draw call 的雨棚，不做静态车。
-- 顺手补 `<link rel="icon" href="data:,">` 消掉 favicon 404；再调一次地图标签偏移，让药局/当铺不叠字。
-- 新增 `test/h22.mjs`，覆盖雨棚/台阶位置、静态车数量与手机预算；回归 `h21`、`perf`、`check`、`shops`。
+- 不再加新几何；只做最终线上冒烟：桌面主站、PC 直开、zip、手机 390×844。
+- 核对 H22 线上 `__H22`、`shop-street-dressing` 720 triangles、favicon、`pageerror []`。
+- 补一张最终在线理发店/五金店截图，整理交付链接和已知限制。
+- 若发现店招/雨棚遮挡门洞或手机按钮回归，只做小修，不再扩内容。
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （H21，1,252,762 bytes）
-- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,252,762 bytes）
-- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （244,495 bytes）
+- https://acmagnus.github.io/neon-harbor/ （H22，1,255,244 bytes）
+- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,255,244 bytes）
+- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （245,312 bytes）
