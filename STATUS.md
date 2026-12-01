@@ -1,9 +1,21 @@
 # STATUS
 
-更新时间：2026-12-01 06:30（Asia/Shanghai）
-当前阶段：H11 音频分轨与声音设置 / 连续开发批次
+更新时间：2026-12-01 10:05（Asia/Shanghai）
+当前阶段：H14 立面阳台与卷帘门 / 连续开发批次
 
 ## 已完成
+
+### H14 最新批次（09:30–10:05）
+
+- 出生点周边 **6 栋楼**增加真实挑出立面：**30 处阳台**（混凝土板、上下栏杆、侧隔板、暖光门洞、檐下灯带，少量晾衣）、**12 台空调外机**、**6 根落水管**；全部合并进 `facade-details`，桌面单 draw call。
+- 街面新增 **10 扇卷帘门**：带 8 道横向压条、门框、门头、两级台阶和上方暖色防盗灯；合并进 `shop-shutters`，另有 `shop-security-glow`。这些是真实几何，不再是贴在墙上的店招。
+- 手机 LOD：阳台/空调/落水管只保留最近的 **4 栋楼**（22 处阳台、8 台空调、4 根落水管），卷帘门保留 8 扇；交通灯只保留市中心 **3×3 = 9 个路口**（18 组），比桌面 25 个路口少约 4k 三角形。
+- 最终手机性能（390×844）：步行 **110 calls / 68,672 triangles**，车内 **99 calls / 70,284 triangles**，均低于 120 calls、70k/76k 预算（多次运行 66.1k–68.7k 波动）。
+- `test/facade14.mjs` 通过：`facade-details` 1 个、`shop-shutters` 1 个、6 栋楼、30 阳台、12 空调、6 落水管、10 卷帘门，`errors []`；截图 `shots/h14-spawn-1280.png`、`shots/h14-shutter-1280.png`。
+- `test/mobile14.mjs` 通过：390×844、4 栋楼、22 阳台、8 空调、4 落水管、8 卷帘门、`facade-details` 1 个，`errors []`；截图 `shots/h14-mobile-390.png`。
+- 回归通过：`check`（已改为等开始按钮可见再点击，1280×800 通过）、`desktop`（18.22 m/s / 66 km/h）、`perf`、`market`（$500→$430、护甲 50）、`pedcombat`（玩家 100→92.39，伤害 7.61；平民 2 枪、拳手持续掉血）、`mobile5`、`map`。
+- 构建 **1,197,898 bytes（1169.8 KiB，JS 1134.8 KiB）**；PC 单文件同步；PC zip 重新打包为 **230,323 bytes**，`unzip -t` 无错误。
+- 代码 commit **`a17e103`**（`Add H14 balconies, shop shutters, and mobile signal LOD`）已推送；Pages `built`，主站/PC 直开/zip 均 HTTP 200；远程抽验 `__H14`：6 栋楼、30 阳台、10 卷帘门，`peds=50`，`pageerror []`。
 
 ### H11 最新批次（06:00–06:20）
 
@@ -120,27 +132,25 @@
 
 ## 正在做
 
-- H13 已部署（代码 commit `3e991a5`）：25 个路口各 2 组交通信号灯，共 50 组；红/绿相位灯面和发光点可见；跟随镜头的雨丝桌面 620 条 / 手机 260 条；车库招牌改成单面，避免从背后看到镜像文字。
-- H13 已完成回归：`test/check.mjs`、`test/desktop.mjs`（18.22 m/s / 66 km/h）、`test/perf.mjs`（手机步行 101 calls / 67,132 triangles，车内 102 calls / 69,580 triangles）、`test/market.mjs`、`test/pedcombat.mjs`、`test/mobile4.mjs`、`test/mobile5.mjs`、`test/map.mjs`（改 1280×800 后通过）、`test/garage.mjs`、`test/audio.mjs` 均通过，无 pageerror。
-- H13 构建 **1,190,558 bytes（约 1,162.7 KiB）**；PC 单文件同步，PC zip 重新打包为 **228,234 bytes**。
-- GitHub Pages 已上线：主站/PC 直开/zip 均 HTTP 200，Pages 状态 `built`；远程抽验 `traffic-signals=1`、`rain=1`、`marketVendors=3`、`peds=50`。
+- H14 已部署并核验：出生点周边楼体有 30 处真实阳台、12 台空调外机、6 根落水管、10 扇卷帘门；手机端用 4 栋楼 + 3×3 路口信号灯的 LOD 控制预算。
+- H14 截图与远程验收已完成；当前线上是 H14 代码 `a17e103`。
 
 ## 阻塞 / 风险
 
-- 移动端约 **101 draw calls / 67k triangles**，已接近之前设的 70k 安全线；下一步如果继续加立面细节，必须同步做移动端裁剪或实例合并。
-- 交通灯目前是静态红/绿相位，不会随时间切换；视觉上已经能读出“路口”，但还不算完整交通系统。
-- 雨丝是跟随相机的低成本 LineSegments，不是真实天气/积水反射；手机端更淡。
-- 视觉仍是低多边形风格，不是写实 3A；H13 增加的是城市氛围和街道识别度，不是照片级材质。
-- 音频实际听感无法在 headless 下验收；地图/车库/声音设置打开时冻结世界仍是临时设计；游戏进度尚未存档。
+- 手机步行 **68,672 triangles / 110 calls**，离 70k 上限只剩约 1.3k；下轮再加几何必须继续做 LOD 或减旧内容。
+- 阳台在 46m 外仍偏细，远景主要靠暖光门洞和檐下灯带读出来；近景 6–15m 才能看清栏杆与侧隔板。
+- 卷帘门只覆盖出生点周边 6 栋楼，全城大多数店面仍是贴图；用户“市场/商店能进去”的诉求目前仍只有 NIGHT MARKET 一个完整室内。
+- 交通灯仍是静态相位，不循环；雨丝没有地面溅射；整体仍是低多边形风格。
+- 游戏进度（现金/任务/位置）尚未存档；音频实际听感无法在 headless 下验收。
 
 ## 下一小时
 
-- H14 视觉：给临街立面补真实阳台/窗台/空调外机/雨棚支撑，优先做出生点可见的两三个街区，避免全城均匀加三角形。
-- 性能：把新增立面细节合并进现有 draw call；手机端只保留近景 1–2 个街区，目标压回 60k triangles 以内。
-- 回归：保持 `market` / `pedcombat` / `mobile5` / `map`，并补一张 1440×900 和一张 390×844 的 H14 出生点截图。
+- H15 内容：把 2 个临街店面做成真正可进入的小店（便利店 + 面馆），复用夜市的门洞/碰撞/购买逻辑，不再新增整城几何。
+- H15 玩法：给武装路人加受击硬直和短距侧移，避免站桩对射；保持 110 HP、4 枪倒地的耐久。
+- 回归：`facade14`、`perf`、`market`、`pedcombat`、`mobile5`；手机预算目标压回 67k triangles 以内。
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （H13 代码 commit `3e991a5`，主文件 1,190,558 bytes）
-- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,190,558 bytes）
-- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （228,234 bytes）
+- https://acmagnus.github.io/neon-harbor/ （H14 代码 commit `a17e103`，主文件 1,197,898 bytes）
+- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,197,898 bytes）
+- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （230,323 bytes）
