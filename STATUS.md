@@ -16,6 +16,7 @@
 - 手机 LOD 继续压缩：行道树与街具减半，手机步行 **113 calls / 65,272 triangles**，车内 **109 calls / 68,162 triangles**，低于 120 calls、70k/76k 预算，比 H14 的 68,672 降约 3.4k。
 - 回归通过：`market`、`check`、`desktop`（起步 18.22 m/s / HUD 66 km/h）、`facade14`（6 栋/30 阳台/10 卷帘门）、`mobile14`（4 栋/22 阳台/8 卷帘门）、`pedcombat`（玩家 100→95.59，伤害 4.41；平民 2 枪、拳手持续掉血）、`mobile5`、`map`。
 - 构建 **1,211,519 bytes（1183.1 KiB，JS 1148.1 KiB）**；PC 单文件同步；PC zip 重新打包为 **233,737 bytes**，`unzip -t` 无错误。
+- 代码/构建 commit **`7301848`**（`Add H15 walk-in mart and noodle shop`）已推送；Pages `built`，主站/PC 直开/zip 均 HTTP 200（1,211,519 / 1,211,519 / 233,737 bytes）；远程抽验 `__H15`：2 家店、2 商家、`shops` 2,012 triangles，E 进入落点 `-20.2 / .34 / 18`，`pageerror []`；线上截图 `shots/online-h15-mart.png`。
 
 ### H14 最新批次（09:30–10:05）
 
@@ -144,8 +145,8 @@
 
 ## 正在做
 
-- H15 两家小店已完成并本地验收：24H MART、NOODLE HOUSE 均可步行进入、购买；手机按钮、地图图钉和性能已通过。
-- 当前线上仍是 H14；本地 H15 构建已完成，等待提交与部署。
+- H15 已部署：24H MART、NOODLE HOUSE 均可步行进入、购买；手机按钮、地图图钉、性能与远程抽验均通过。
+- 正在准备 H16 全量回归与小店轻量循环。
 
 ## 阻塞 / 风险
 
