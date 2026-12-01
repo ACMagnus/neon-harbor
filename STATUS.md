@@ -13,6 +13,7 @@
 - 兼职冷却反馈补齐：冷却中接单台 prompt 变为 `接单台冷却 · 5 秒`，手机按钮显示 `冷却`，按 E/点击不再无反馈；`startShopJob()` 仍返回 false，不会误开任务。
 - 回归通过：`npchit17`、`shopjobs`（补货 420→622、面馆 622→891、冷却 5 秒）、`pedcombat`（玩家 100→94.02，平民 2 枪）、`police`（3 星 4 车、死亡重生 100）、`allmissions`（现金 420→8405）、`shops`（2 店 2,012 triangles）、`perf`（手机步行 113 calls / 65,138 triangles，车内 101 / 65,708），全部 `errors []`。
 - 构建 **1,221,933 bytes（1193.3 KiB，JS 1157.5 KiB）**；PC 单文件同步；PC zip 重打为 **236,368 bytes**，`unzip -t` 无错误。代码/构建 commit **`994a23b`**（`Add H17 ped hitstun, enemy HP bar, and job cooldown feedback`）已提交。
+- GitHub Pages 已部署：主站/PC 直开/zip 均 HTTP 200（1,221,933 / 1,221,933 / 236,368 bytes），Pages `built`；远程抽验 `__H17` 0.25–0.45s、武装路人 76/110、血条 **69.1%**、`pageerror []`；截图 `shots/online-h17-hitreact.png`。
 
 ### H16 批次（11:00–11:52）
 
@@ -166,8 +167,8 @@
 
 ## 正在做
 
-- H17 已本地验收：受击硬直/侧移、3 秒敌人血条、兼职冷却提示均通过桌面与手机测试。
-- 正在提交代码、重打 PC 包并部署 GitHub Pages；部署完成后补线上抽验数字。
+- H17 已部署并线上抽验：受击硬直/侧移、3 秒敌人血条、兼职冷却提示均通过桌面、手机与线上测试。
+- 正在准备 H18 视觉打磨：MART / NOODLE 门头立体字、玻璃反射贴片和街面积水倒影。
 
 ## 阻塞 / 风险
 
@@ -186,6 +187,6 @@
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （H16 构建，主文件 1,218,262 bytes；H17 部署后更新）
-- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,218,262 bytes）
-- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （235,357 bytes）
+- https://acmagnus.github.io/neon-harbor/ （H17 构建，主文件 1,221,933 bytes）
+- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,221,933 bytes）
+- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （236,368 bytes）
