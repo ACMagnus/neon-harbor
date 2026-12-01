@@ -1,7 +1,7 @@
 # STATUS
 
-更新时间：2026-12-01 16:00（Asia/Shanghai）
-当前阶段：H20 理发店/五金店可进入 + 6 格手机店招图集 / 部署中
+更新时间：2026-12-01 16:06（Asia/Shanghai）
+当前阶段：H20 理发店/五金店可进入 + 6 格手机店招图集 / 已部署
 
 ## 已完成
 
@@ -18,6 +18,7 @@
 - 回归通过：`test/h18.mjs`（420/5,040/6 店/12 反射四边形）、`test/h19.mjs`（6 店/5,528/手机图集 6）、`test/shops.mjs`（6 店/6 商家，MART 455/90.0525/25、NOODLE 472/95.0525）、`test/check.mjs`、`test/npchit17.mjs`（血条 76/110 / 69.1%）、`test/police.mjs`（3 星 4 车、HP 20、死亡重生 100）、`test/allmissions.mjs`（420→8405、`logs []`）。
 - 构建 **1,243,515 bytes（1214.4 KiB，JS 1178.5 KiB）**；PC 单文件同步；PC zip 重打 **242,037 bytes**，`unzip -t` 三文件无错误，zip 内 HTML 同为 1,243,515。
 - 截图：`shots/h20-barber.png`、`shots/h20-hardware.png`、`shots/h20-barber-inside.png`、`shots/h20-hardware-inside.png`、`shots/h20-mobile-barber.png`。
+- 已提交 **`d7de43f`** 并推送；GitHub Pages `built`，主站/PC/zip 均 **HTTP 200**（1,243,515 / 1,243,515 / 242,037 bytes）；线上抽验 `__H20` 6 店/6 商家/1,296/5,528，手机 3,072×128 图集/1 draw call，`pageerror []`；线上截图 `shots/online-h20-barber.png`、`shots/online-h20-hardware.png`、`shots/online-h20-mobile-barber.png`。
 
 ### H19 批次（14:07–14:42）
 
@@ -209,8 +210,8 @@
 
 ## 正在做
 
-- H20 六店版本已完成本地构建、几何/购买/图集/性能测试和回归，正在提交、重打 PC 包并部署 GitHub Pages。
-- 部署后线上抽验 `__H20` 6 店/6 商家/1,296/5,528 与手机 6 格图集。
+- H20 六店版本已部署并通过线上抽验；正在准备 H21 的 6 家店门口与室内细节，不新增整店。
+- H21 优先做理发店转灯、五金店外摆木箱/油桶、货架标签/地垫，并把手机峰值压回 71k 内。
 
 ## 阻塞 / 风险
 
@@ -230,6 +231,6 @@
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （H19 线上，1,238,866 bytes；H20 部署后替换为 1,243,515 bytes）
-- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （H20 1,243,515 bytes）
-- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （H20 242,037 bytes）
+- https://acmagnus.github.io/neon-harbor/ （H20，1,243,515 bytes）
+- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,243,515 bytes）
+- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （242,037 bytes）
