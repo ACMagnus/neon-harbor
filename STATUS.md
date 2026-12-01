@@ -1,9 +1,24 @@
 # STATUS
 
-更新时间：2026-12-01 12:28（Asia/Shanghai）
-当前阶段：H17 受击硬直/敌人血条与兼职冷却提示 / 连续开发批次
+更新时间：2026-12-01 13:27（Asia/Shanghai）
+当前阶段：H18 店面立体字、玻璃反光与湿地倒影 / 连续开发批次
 
 ## 已完成
+
+### H18 最新批次（12:32–13:27）
+
+- MART / NOODLE 门头升级为 **深色灯箱 + 中文副标 + 实体挤出字**：新增 `PIXEL5X7` 像素字形，`MART` 与 `NOODLE` 共 **113 段挤出条、1,356 triangles**；字母沿 -Z 方向排布，修正了首版从街面看镜像的问题。
+- 实体字直接并入 H15 的 `shop-neon` 批次，**不新增 draw call**；灯箱面板 512×128，两店副标分别为「便利店 · 24 小时营业」「面馆 · 热汤现煮」。
+- 橱窗新增 **4 条对角天空/霓虹反射**（8 triangles），使用独立 `shop-glass-reflect` 叠加网格，**1 个 draw call**，opacity .34；基础 `shop-glass` 保持 opacity .13，没有改成整面发光玻璃。
+- 门前湿地新增 **6 条霓虹倒影**（MART 2、NOODLE 2、夜市 2，共 12 triangles），并入原有 `wet-road-puddles` InstancedMesh：桌面 **40 instances**、手机 **24 instances**，**不新增 draw call**；实例颜色青色/橙色/粉色，倒影使用 GLOW 软边。
+- 同角度前后截图：`shots/h18-before-mart.png` / `h18-after-mart.png`、`shots/h18-before-noodle.png` / `h18-after-noodle.png`；手机 `shots/h18-mobile-mart.png`，按钮「进入」48×48 可见。
+- `test/h18.mjs` 通过：`__H18` 为 `signBars 113 / signTriangles 1356 / glassReflections 4 / glassReflectionTriangles 8 / puddleReflections 6 / puddleReflectionTriangles 12 / newDrawCalls 1`；`shop-sign-3d` 不存在（已合批）、`shop-glass-reflect` 8 triangles、`wet-road-puddles` 桌面 40 / 手机 24 instances、湿地倒影 Y=0.292、fascia 512×128、`errors []`。
+- `test/npchit17.mjs` 增加 **血条 3 秒自动消失** 断言：命中后 `visible=true`，再 `step(3.2)` 后 `hidden=true`；同时复测 `stun 0.334s`、0.2s 侧移 **0.639m**、总侧移 **1.164m**、硬直期间掉血 **0**、血条 `ARMED 76/110 / 69.1%`，手机血条 66×14 @155,296，`errors []`。
+- `test/perf.mjs` 通过：手机步行 **117 calls / 66,848 triangles**，车内 **110 calls / 68,274 triangles**；低于 120 calls、70k/76k 预算，但步行只剩 **3 calls / 3,152 triangles** 余量。
+- `test/shops.mjs` 通过：`shops` 2,036 triangles（比 H15 的 2,012 多 24，来自灯箱背板）、`shop-neon` 1,836（含立体字）、2 店/2 商家；E 进入落点 `-20.2 / .34 / 18`，便利店 455 现金/25 护甲、面馆 472 现金/95.05 HP，`errors []`。
+- `test/shopjobs.mjs` 首次随机送达点过近触发测试自身「delivery dest too close」断言，重跑通过：420→622（+$202）、622→891（+$269）、冷却「接单台冷却 · 5 秒」、手机按钮 48×48、`errors []`；这是既有随机测试 flake，不是 H18 改动。
+- `test/allmissions.mjs` 通过：五类主线现金 **420→8405**，`logs []`。
+- 构建 **1,228,969 bytes（1200.2 KiB，JS 1164.3 KiB）**；PC 单文件同步，PC zip 待重打。
 
 ### H17 最新批次（12:07–12:28）
 
@@ -167,23 +182,25 @@
 
 ## 正在做
 
-- H17 已部署并线上抽验：受击硬直/侧移、3 秒敌人血条、兼职冷却提示均通过桌面、手机与线上测试。
-- 正在准备 H18 视觉打磨：MART / NOODLE 门头立体字、玻璃反射贴片和街面积水倒影。
+- H18 已完成本地验收：MART / NOODLE 门头实体字、玻璃反射、门前湿地倒影均通过桌面与手机测试。
+- 正在重打 PC 离线包并提交 / 部署 H18；下一步进入 H19 可进入店面扩展。
 
 ## 阻塞 / 风险
 
 - 可进入室内仍只有夜市 + 两家小店，全城绝大多数店面还是贴图；用户“商店能进去”的诉求只解决了一小片街区。
-- 两家店是低多边形室内：货架商品是色块、玻璃无真实折射，离“真实世界”仍有明显距离；便利店货架灯偏亮。
-- H17 的血条是 DOM 叠层，已做到 0 WebGL draw call；手机最终 perf 为步行 **113 calls / 65,138 triangles**、车内 **101 / 65,708**，仍在 120 calls / 70k 预算内，余量已不到 5k triangles。
-- 真实手机 GPU 帧率仍未实测；headless SwiftShader 只验证逻辑和 draw call 预算。
+- 两家店仍是低多边形室内：货架商品是色块，玻璃只有 2D 反射条，离写实 3A 有明显距离。
+- H18 后手机步行 **117 calls / 66,848 triangles**，距离 120 calls / 70k 只剩 **3 calls / 3,152 triangles**；再加整城几何会超预算。
+- 真实手机 GPU 帧率仍未实测；headless SwiftShader 只验证逻辑、三角形和 draw call 预算。
 - 游戏进度（现金/任务/位置）仍未存档；只有音频设置写 localStorage。
-- `economy`、`taxi`、`vehicles`、`landmarks` 在 H17 后未逐项重跑；H17 只改 NPC/血条/兼职 UI，`allmissions` 已覆盖五类主线与出租结算。
+- `test/shopjobs.mjs` 的随机送达点偶尔距离过近，触发测试自身断言；重跑通过，但应把测试改成固定随机种子或放宽下限。
+- H17 后 `economy`、`taxi`、`vehicles`、`landmarks` 未逐项重跑；`allmissions` 已覆盖五类主线与出租结算。
 
 ## 下一小时
 
-- H18 视觉打磨：给 MART / NOODLE 门头补立体字与玻璃反射贴片，给街面积水加低成本倒影条，做同角度前后对比截图。
-- 不新增整城几何；手机保持 120 calls / 70k triangles 预算，先测再合并。
-- 补一条血条 3 秒自动消失的断言，避免 HUD 残留。
+- H19 可进入店面扩展：复用 H15 的 `SHOPS` 数据与门洞/室内/柜台逻辑，新增两家可步行进入的小店（优先药局、当铺），每家至少 1 个柜台商家与 1 个真实门洞。
+- 先做门洞碰撞、进入落点、柜台交互和地图图钉；再做低多边形室内（货架/柜台/灯带），不新增整城几何。
+- 手机先测 120 calls / 70k triangles 预算；如果超预算，优先合并新店几何或压缩手机端装饰，不牺牲进入功能。
+- 修 `test/shopjobs.mjs` 随机送达点 flake：固定种子或把最小距离断言放宽到实际生成范围。
 
 ## 可玩地址
 
