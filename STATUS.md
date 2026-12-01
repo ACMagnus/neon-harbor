@@ -1,7 +1,7 @@
 # STATUS
 
-更新时间：2026-12-01 14:42（Asia/Shanghai）
-当前阶段：H19 药局/当铺可进入 + 手机店招图集 / 本地验收完成，部署中
+更新时间：2026-12-01 14:46（Asia/Shanghai）
+当前阶段：H19 药局/当铺可进入 + 手机店招图集 / 已部署
 
 ## 已完成
 
@@ -15,6 +15,7 @@
 - 测试：`test/h19.mjs` 通过——4 店/4 商家、药局和当铺 portal、E 进入、物理门洞行走 x=-24.3、$35/$58 购买、手机图集 4 纹理/1 draw call、48×48「进入」按钮、`errors []`/`mErrors []`。`test/h18.mjs` 更新为 259/3,108/16 后通过；`test/shops.mjs` 更新为 4 店后通过；`test/check.mjs` 通过；`test/allmissions.mjs` 420→8405、`logs []`；`test/police.mjs` 3 星 4 车、死亡重生 100；`test/npchit17.mjs` 血条 `ARMED 76/110 / 69.1%`、3 秒自动消失。
 - 构建 **1,238,866 bytes（1209.8 KiB，JS 1174.0 KiB）**；PC 单文件同步；PC zip 重打为 **240,912 bytes**，`unzip -t` 三文件无错误。
 - 截图：`shots/h19-pharmacy.png`、`shots/h19-pawn.png`、`shots/h19-pharmacy-inside.png`、`shots/h19-pawn-inside.png`、`shots/h19-mobile-pharmacy.png`。
+- 已提交 **`60d8c73`** 并推送；GitHub Pages `built`，主站/PC/zip 均 **HTTP 200**（1,238,866 / 1,238,866 / 240,912 bytes）；线上抽验 `__H19` 4 店/4 商家/1,836/4,232，手机图集 4 纹理/1 draw call，`pageerror []`；线上截图 `shots/online-h19-pharmacy.png`、`shots/online-h19-mobile-pharmacy.png`。
 
 ### H18 批次（12:32–13:27）
 
@@ -194,8 +195,8 @@
 
 ## 正在做
 
-- H19 已在本地完成并通过 `test/h19.mjs`、`test/h18.mjs`、`test/shops.mjs`、`test/perf.mjs` 5 连测；正在提交代码、重打 PC 包并部署 H19 到 GitHub Pages。
-- H19 截图已生成，部署后做一次线上 `__H19` 抽验。
+- H19 已部署并通过线上抽验；正在准备 H20：继续扩展可进入店面（理发店/五金店），同时修 `test/shopjobs.mjs` 随机 flake。
+- H20 先评估手机预算：当前 5 连测峰值 118 calls / 70,524 triangles，距 120 calls 只剩 2 calls，新增整店必须复用图集并合批。
 
 ## 阻塞 / 风险
 
@@ -215,6 +216,6 @@
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （H18 线上；H19 部署后替换为 1,238,866 bytes）
-- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （H19 1,238,866 bytes）
-- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （H19 240,912 bytes）
+- https://acmagnus.github.io/neon-harbor/ （H19，1,238,866 bytes）
+- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,238,866 bytes）
+- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （240,912 bytes）
