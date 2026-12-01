@@ -45,6 +45,16 @@ const result = await page.evaluate(() => {
   N.step(.25);
   const bAfter = { x: brawler.pos.x, z: brawler.pos.z, stun: brawler.stun, hp: brawler.hp };
 
+  // H18: the enemy bar must disappear on its own after the 3 second timer,
+  // without relying on the target dying or the player opening a panel.
+  N.peds.forEach(p => { if (!p.down) { p.aggro = 0; p.cool = 999; } });
+  N.player.hp = 100; N.player.dead = false;
+  const timerTarget = N.spawnPedAt(2, 30, 'armed');
+  N.damagePed(timerTarget, 34); N.step(.05);
+  const autoBarVisible = !barEl.hidden;
+  N.step(3.2);
+  const autoBarHidden = barEl.hidden;
+
   return {
     h17: window.__H17,
     stats: N.hitReact,
@@ -56,6 +66,7 @@ const result = await page.evaluate(() => {
       stunAfter: armed.stun
     },
     bar,
+    autoBar: { visible: autoBarVisible, hiddenAfter3s: autoBarHidden },
     brawler: { bStun, hp: bAfter.hp, moved: +Math.hypot(bAfter.x - bStart.x, bAfter.z - bStart.z).toFixed(3), stunAfter: brawler.stun }
   };
 });
@@ -73,6 +84,8 @@ assert.ok(Math.abs(parseFloat(result.bar.fill) - 69.1) < .4, 'enemy HP bar fill 
 assert.match(result.bar.left, /px$/, 'enemy HP bar not projected to screen');
 assert.ok(result.stats.stuns >= 2, 'stun counters not incrementing');
 assert.ok(result.armed.hp > 0, 'armed ped should still have HP after one hit');
+assert.equal(result.autoBar.visible, true, 'enemy HP bar not visible before auto-hide test');
+assert.equal(result.autoBar.hiddenAfter3s, true, 'enemy HP bar did not auto-hide after 3s');
 assert.ok(result.brawler.bStun >= .24 && result.brawler.bStun <= .46, 'brawler did not enter hitstun');
 assert.ok(result.brawler.moved > .3, 'brawler did not sidestep');
 assert.deepEqual(errors, []);

@@ -243,6 +243,16 @@ const MARKET_RESERVE = { x0: -42.5, x1: -15.5, z0: 29.5, z1: 58.5 };
 // H15: two small walk-in shops on the same west-side frontage as the market.
 // They are deliberately compact: real doors, glass, counters and shelves rather
 // than another painted storefront. One vendor per shop keeps draw calls in check.
+// H18 wet-sidewalk neon spill. These reuse the existing instanced puddle
+// draw call instead of adding another transparent mesh.
+const SHOP_REFLECTION_STRIPS = [
+  [-13.3, 17.7, 7.8, 2.6, '#57f4ff'],
+  [-12.5, 21.6, 4.8, 1.35, '#bdf8ff'],
+  [-13.3, 64.1, 7.8, 2.7, '#ff9a4d'],
+  [-12.5, 67.9, 4.8, 1.35, '#ffd09a'],
+  [-11.9, 41.5, 8.6, 2.2, '#ff3f9a'],
+  [-11.9, 47.2, 6.2, 1.6, '#ffb35c']
+];
 const SHOPS = [
   {
     id: 'mart', sign: '24H MART', cn: '便利店', x: -28, z: 18, w: 22, d: 15,
@@ -461,16 +471,27 @@ function buildGround() {
   const markMesh = new THREE.Mesh(makeGeo(mark), new THREE.MeshBasicMaterial({ color: 0xb9c8d8, transparent: true, opacity: 0.44, toneMapped: false, side: THREE.DoubleSide }));
   markMesh.renderOrder = 1; cityGroup.add(markMesh);
 
-  // wet-road puddles: one instanced draw call, faint neon-tinted reflections
+  // wet-road puddles: one instanced draw call. H18 adds six elongated neon
+  // spills on the shop sidewalk as extra instances of the same mesh.
   const puddleGeo = new THREE.PlaneGeometry(1, 1); puddleGeo.rotateX(-Math.PI / 2);
-  const puddleMat = new THREE.MeshBasicMaterial({ color: 0x63b9e8, transparent: true, opacity: .075, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-  const puddles = new THREE.InstancedMesh(puddleGeo, puddleMat, IS_MOBILE ? 18 : 34);
+  const puddleMat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: GLOW, transparent: true, opacity: .13, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const basePuddles = IS_MOBILE ? 18 : 34;
+  const puddles = new THREE.InstancedMesh(puddleGeo, puddleMat, basePuddles + SHOP_REFLECTION_STRIPS.length);
   const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), ps = new THREE.Vector3(), pp = new THREE.Vector3();
-  for (let i = 0; i < puddles.count; i++) {
+  const pcol = new THREE.Color();
+  for (let i = 0; i < basePuddles; i++) {
     const pt = randomRoadPoint(22, 246);
     pp.set(pt.x, .038, pt.z); ps.set(rand(1.4, 5.2), 1, rand(2.6, 9.5)); pm.compose(pp, pq, ps); puddles.setMatrixAt(i, pm);
+    puddles.setColorAt(i, pcol.set(0x63b9e8));
   }
-  puddles.instanceMatrix.needsUpdate = true; puddles.renderOrder = 2; cityGroup.add(puddles);
+  SHOP_REFLECTION_STRIPS.forEach(([x, z, w, d, color], k) => {
+    pp.set(x, .292, z); ps.set(w, 1, d); pm.compose(pp, pq, ps);
+    const i = basePuddles + k;
+    puddles.setMatrixAt(i, pm); puddles.setColorAt(i, pcol.set(color));
+  });
+  puddles.instanceMatrix.needsUpdate = true;
+  if (puddles.instanceColor) puddles.instanceColor.needsUpdate = true;
+  puddles.name = 'wet-road-puddles'; puddles.renderOrder = 2; cityGroup.add(puddles);
 }
 
 
@@ -871,6 +892,119 @@ function signTexture(text, color, vertical = false) {
   }
   return canvasTexture(c);
 }
+/* ---------------- H18 storefront detail ---------------- */
+// Tiny 3x5 pixel font. It is deliberately blocky: the letters are built as
+// merged extruded bars, so they read as physical signage without a font asset.
+const PIXEL5X7 = {
+  A: ['01110','10001','10001','11111','10001','10001','10001'],
+  D: ['11110','10001','10001','10001','10001','10001','11110'],
+  E: ['11111','10000','10000','11110','10000','10000','11111'],
+  L: ['10000','10000','10000','10000','10000','10000','11111'],
+  M: ['10001','11011','10101','10101','10101','10001','10001'],
+  N: ['10001','11001','10101','10011','10001','10001','10001'],
+  O: ['01110','10001','10001','10001','10001','10001','01110'],
+  R: ['11110','10001','10001','11110','10100','10010','10001'],
+  T: ['11111','00100','00100','00100','00100','00100','00100']
+};
+function pixelSignBars(text, x, y, z, cell, depth, color, out) {
+  const chars = [...text.toUpperCase()];
+  const glyphs = chars.map(ch => PIXEL5X7[ch] || null);
+  const cols = glyphs.reduce((n, g) => n + (g ? g[0].length + 1 : 0), 0) - 1;
+  // Viewed from the street (+X) screen right is -Z, so lay letters down the
+  // negative Z axis; otherwise the physical sign reads mirrored.
+  const z0 = z + cols * cell / 2 - cell / 2;
+  let runs = 0, cursor = 0;
+  glyphs.forEach(glyph => {
+    if (!glyph) return;
+    const gw = glyph[0].length;
+    for (let row = 0; row < 7; row++) {
+      const bits = glyph[row];
+      let run = -1;
+      for (let col = 0; col <= gw; col++) {
+        const on = col < gw && bits[col] === '1';
+        if (on && run < 0) run = col;
+        if ((!on || col === gw) && run >= 0) {
+          const end = col - 1;
+          const zc = z0 - (cursor + (run + end) / 2) * cell;
+          out.push(box(depth, cell * 1.02, (end - run + 1) * cell * 1.02, x, y + (3 - row) * cell, zc, color));
+          runs++;
+          run = -1;
+        }
+      }
+    }
+    cursor += gw + 1;
+  });
+  return { runs, width: cols * cell };
+}
+function shopFasciaTexture(subtitle, accent) {
+  const W = 512, H = 128, c = canvas2d(W, H), g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, 'rgba(12,21,32,.96)');
+  bg.addColorStop(.55, 'rgba(4,9,16,.97)');
+  bg.addColorStop(1, 'rgba(2,5,10,.98)');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.strokeStyle = accent; g.globalAlpha = .72; g.lineWidth = 3; g.strokeRect(5, 5, W - 10, H - 10);
+  g.globalAlpha = 1;
+  // two thin light rails frame the extruded letters without washing them out
+  g.fillStyle = accent; g.globalAlpha = .20;
+  g.fillRect(24, 18, W - 48, 2); g.fillRect(24, 78, W - 48, 1);
+  g.globalAlpha = 1;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = accent; g.shadowBlur = 10;
+  g.fillStyle = '#eaf9ff';
+  g.font = '600 27px "Noto Sans SC","Microsoft YaHei",system-ui';
+  g.fillText(subtitle, W / 2, 103);
+  g.shadowBlur = 0;
+  return canvasTexture(c);
+}
+function glassReflectionTexture() {
+  const W = 128, H = 256, c = canvas2d(W, H), g = c.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  const lg = g.createLinearGradient(0, 0, W, H);
+  lg.addColorStop(0, 'rgba(255,255,255,0)');
+  lg.addColorStop(.30, 'rgba(255,255,255,.05)');
+  lg.addColorStop(.48, 'rgba(255,255,255,.34)');
+  lg.addColorStop(.56, 'rgba(255,255,255,.06)');
+  lg.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = lg; g.fillRect(0, 0, W, H);
+  g.save(); g.translate(W * .54, H * .48); g.rotate(-.42);
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 29;
+    const gg = g.createLinearGradient(x, 0, x + 12, 0);
+    gg.addColorStop(0, 'rgba(255,255,255,0)');
+    gg.addColorStop(.5, `rgba(255,255,255,${.13 - Math.abs(i) * .012})`);
+    gg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gg; g.fillRect(x, -H, 12, H * 2);
+  }
+  g.restore();
+  return canvasTexture(c);
+}
+function buildShopShopfrontDetail(signBars, glassQuads) {
+  // physical letters sit 7 cm proud of the glowing fascia panel
+  for (const sh of SHOPS) {
+    const frontX = sh.x + sh.w / 2;
+    const text = sh.id === 'mart' ? 'MART' : 'NOODLE';
+    const info = pixelSignBars(text, frontX + .225, sh.h - .42, sh.z, .095, .12, sh.accent, signBars);
+    sh.signLetters = text;
+    sh.signRuns = info.runs;
+  }
+  // diagonal sky/neon streaks on the shop glass, tinted per storefront
+  for (const sh of SHOPS) {
+    const frontX = sh.x + sh.w / 2;
+    const z = sh.z;
+    const sideZ0 = z - sh.d / 2 + .22, sideZ1 = z + sh.d / 2 - .22;
+    const segments = [[sideZ0, sh.doorZ0 - .15], [sh.doorZ1 + .15, sideZ1]];
+    for (const [a, b] of segments) {
+      const len = b - a;
+      if (len < .4) continue;
+      const geo = new THREE.PlaneGeometry(len - .55, 2.15);
+      geo.rotateY(Math.PI / 2);
+      geo.translate(frontX - .33, 1.82, (a + b) / 2);
+      colorize(geo, sh.accent);
+      glassQuads.push(geo);
+    }
+  }
+}
 function makeSigns() {
   const texts = ['HOTEL', '24H', '拉面', 'NEON', 'CLUB', '当铺', 'CYBER', 'BAR', '夜宵', 'ARCADE', 'TAXI', '药局'];
   const colors = ['#57f4ff', '#ff3f9a', '#ffd166', '#8f7bff', '#43f5a0'];
@@ -1221,6 +1355,7 @@ function shopGlass(w, h, d, x, y, z) {
 }
 function buildShops() {
   const parts = [], neon = [], glass = [], jobParts = [], jobNeon = [];
+  const signBars = [], glassQuads = [];
   const addSolid = (cx, cz, sw, sd, h) => solids.push({ x0: cx - sw / 2, x1: cx + sw / 2, z0: cz - sd / 2, z1: cz + sd / 2, y0: 0, y1: h, building: true });
   for (const sh of SHOPS) {
     const { x, z, w, d, floorY: y0, h } = sh;
@@ -1262,11 +1397,13 @@ function buildShops() {
     neon.push(box(.08, .07, d - 1.5, frontX - .02, h - .08, z, sh.accent));
     neon.push(box(.07, .06, doorW + .7, frontX + 1.16, 3.50, z, sh.accent));
 
-    // fascia sign
+    // H18 fascia: a recessed light-box, Chinese sub-line, and extruded 3D letters
+    parts.push(box(.24, 1.58, 9.62, frontX + .03, h - .55, z, '#091018'));
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 1.28), new THREE.MeshBasicMaterial({
-      map: signTexture(sh.sign, sh.accent, false), transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide
+      map: shopFasciaTexture(sh.id === 'mart' ? '便利店 · 24 小时营业' : '面馆 · 热汤现煮', sh.accent),
+      transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide
     }));
-    sign.position.set(frontX + .06, h - .55, z); sign.rotation.y = Math.PI / 2; sign.name = 'shop-sign-' + sh.id; cityGroup.add(sign);
+    sign.position.set(frontX + .18, h - .55, z); sign.rotation.y = Math.PI / 2; sign.name = 'shop-sign-' + sh.id; cityGroup.add(sign);
 
     if (sh.id === 'mart') {
       // checkout island, back shelves, fridge and ceiling strips
@@ -1351,6 +1488,11 @@ function buildShops() {
     landmarks.shops.push({ id: sh.id, sign: sh.sign, cn: sh.cn, x, z, w, d, entrance: { ...sh.entrance } });
   }
 
+  buildShopShopfrontDetail(signBars, glassQuads);
+  // The extruded letters share the existing H15 neon batch (same material),
+  // so they add zero draw calls on mobile.
+  neon.push(...signBars);
+
   // H16 job kiosks: one small terminal inside each shop, separate from the
   // H15 shop mesh so the existing triangle regression stays valid.
   for (const j of SHOP_JOBS) {
@@ -1381,6 +1523,20 @@ function buildShops() {
     jn.name = 'shop-job-neon'; cityGroup.add(jn);
   }
 
+  let signTriangles = 0, glassReflectionTriangles = 0, puddleReflectionTriangles = 0;
+  const triOf = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  signTriangles = signBars.reduce((n, g) => n + triOf(g), 0);
+  glassReflectionTriangles = glassQuads.reduce((n, g) => n + triOf(g), 0);
+  puddleReflectionTriangles = SHOP_REFLECTION_STRIPS.length * 2;
+  if (glassQuads.length) {
+    const rg = mergeGeometries(glassQuads, false);
+    const rm = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({
+      map: glassReflectionTexture(), vertexColors: true, transparent: true, opacity: .34,
+      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide
+    }));
+    rm.name = 'shop-glass-reflect'; rm.renderOrder = 2; cityGroup.add(rm);
+  }
+
   let shopTriangles = 0, neonTriangles = 0, glassTriangles = 0;
   if (parts.length) {
     const geo = mergeGeometries(parts, false);
@@ -1400,6 +1556,17 @@ function buildShops() {
   }
   globalThis.__H15 = { shops: SHOPS.length, vendors: shopVendors.length, triangles: Math.round(shopTriangles), neonTriangles: Math.round(neonTriangles), glassTriangles: Math.round(glassTriangles), entrances: SHOPS.map(sh => ({ id: sh.id, x: sh.entrance.x, z: sh.entrance.z })) };
   globalThis.__H16 = { jobs: SHOP_JOBS.length, boards: shopJobBoards.length, jobTriangles: Math.round(jobTriangles), boardsData: SHOP_JOBS.map(j => ({ id: j.id, name: j.name, x: j.board.x, z: j.board.z, reward: j.reward, limit: j.limit })) };
+  globalThis.__H18 = {
+    signLetters: SHOPS.map(sh => sh.signLetters).join('+'),
+    signBars: signBars.length,
+    signTriangles: Math.round(signTriangles),
+    fasciaTextures: SHOPS.length,
+    glassReflections: glassQuads.length,
+    glassReflectionTriangles: Math.round(glassReflectionTriangles),
+    puddleReflections: SHOP_REFLECTION_STRIPS.length,
+    puddleReflectionTriangles: Math.round(puddleReflectionTriangles),
+    newDrawCalls: 1
+  };
 }
 
 /* ---------------- landmarks ---------------- */

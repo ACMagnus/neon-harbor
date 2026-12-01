@@ -49,6 +49,7 @@ GitHub Pages：https://acmagnus.github.io/neon-harbor/
 - H15 可进入小店：夜市北侧新增 24H MART 便利店（22×15m，6m 门洞、玻璃橱窗、货架、冷柜、收银台），南侧新增 NOODLE HOUSE 面馆（22×12.5m，吧台、圆凳、餐桌、汤锅、红灯笼）；两家都能步行进入，柜台前按 E 购买。便利店套餐 $45（+30 HP / +25 护甲），招牌牛肉面 $28（+55 HP）。手机沿用右侧「进入/买」按钮，地图有 MART / NOODLE 图钉。
 - H16 店内兼职：24H MART 接「便利店补货」$180，走到 3 个货架点补货；NOODLE HOUSE 接「面馆外卖」$240，到柜台取餐后把热汤面送到随机绿色路点。两家店内都有发光 JOBS 接单台，桌面按 E、手机点「接单」；兼职不占主线任务编号，完成只拿报酬和时间奖励，失败不扣 $120。新增 `test/shopjobs.mjs` 验收桌面与手机接单、补货 3 点、取餐/送达和报酬。
 - H17 战斗反馈：武装路人 / 拳手中弹后进入 **0.25–0.45s 硬直**，以 3.2m/s 向侧面短移，硬直期间停止还击；中弹后敌人头顶显示 3 秒血条（如 `ARMED 76/110`），桌面与手机都可见。兼职接单台冷却中显示「接单台冷却 · x 秒」，按钮变为「冷却」，按 E 不再无反馈。新增 `test/npchit17.mjs`。
+- H18 店面细节：MART / NOODLE 门头改为深色灯箱 + 中文副标 + **5×7 像素挤出的实体字**（113 段、1,356 triangles，合并进 `shop-neon`，不新增 draw call）；两店橱窗加入 4 条对角反射（8 triangles、1 个 draw call）；门前湿地加入 6 条霓虹倒影（并入原有积水 InstancedMesh，桌面 40 / 手机 24 个实例，不新增 draw call）。`test/npchit17.mjs` 补了血条 3 秒自动消失断言。新增 `test/h18.mjs` 和同角度前后截图。
 - 单文件构建，无外部图片/模型/字体依赖。
 
 ## 开发
@@ -88,6 +89,7 @@ node test/mobile14.mjs
 node test/shops.mjs
 node test/shopjobs.mjs
 node test/npchit17.mjs
+node test/h18.mjs
 ```
 
 ## 技术
