@@ -18,14 +18,17 @@ const base = await page.evaluate(() => {
   const N = window.__NH; N.autoStep(false);
   return { h15: window.__H15, h18: window.__H18, h19: window.__H19, shops: N.shops, errors: window.__NH.errors };
 });
-assert.equal(base.h19.shops, 4);
-assert.equal(base.h19.vendors, 4);
+assert.equal(base.h19.shops, 6);
+assert.equal(base.h19.vendors, 6);
 assert.equal(base.h19.newShops.length, 2);
 assert.deepEqual(base.h19.newShops.map(s => s.id), ['pharmacy', 'pawn']);
 assert.deepEqual(base.h19.newShops.map(s => s.entrance.z), [-18, -58]);
 assert.equal(base.h19.newShopTriangles, 1836, 'new shop triangles changed');
-assert.equal(base.h19.totalShopTriangles, 4232, 'total shop triangles changed');
-assert.deepEqual(base.h19.shopTrianglesById, { mart: 1092, noodle: 1304, pharmacy: 912, pawn: 924 });
+assert.equal(base.h19.totalShopTriangles, 5528, 'total shop triangles changed');
+assert.equal(base.h19.shopTrianglesById.mart, 1092);
+assert.equal(base.h19.shopTrianglesById.noodle, 1304);
+assert.equal(base.h19.shopTrianglesById.pharmacy, 912);
+assert.equal(base.h19.shopTrianglesById.pawn, 924);
 for (const s of base.h19.newShops) {
   assert.ok(s.triangles > 850, s.id + ' interior too thin');
   assert.equal(s.glassQuads, 2, s.id + ' glass reflection quads');
@@ -35,8 +38,8 @@ assert.equal(base.h19.newShops[0].signTriangles, 1128);
 assert.equal(base.h19.newShops[1].signBars, 52);
 assert.equal(base.h19.newShops[1].signTriangles, 624);
 assert.equal(base.h19.mobileFlatSigns.length, 0, 'desktop should keep physical letters');
-assert.equal(base.shops.list.length, 4);
-assert.equal(base.shops.vendors.length, 4);
+assert.equal(base.shops.list.length, 6);
+assert.equal(base.shops.vendors.length, 6);
 
 // PHARMACY: prompt, E entrance, physical door, then $35 medkit.
 await page.evaluate(() => { const N = window.__NH; N.peds.forEach(p => { p.group.visible = false; p.aggro = 0; }); N.teleport(-15.5, -18, false); N.look(Math.PI / 2, .22, 7); N.step(.2); });
@@ -127,9 +130,9 @@ const mobileBase = await mobile.evaluate(() => {
     prompt: document.getElementById('prompt').textContent.trim()
   };
 });
-assert.equal(mobileBase.h19.mobileSignAtlas, 4);
+assert.equal(mobileBase.h19.mobileSignAtlas, 6);
 assert.equal(mobileBase.h19.mobileSignDrawCalls, 1);
-assert.deepEqual(mobileBase.h19.mobileFlatSigns, ['pharmacy', 'pawn']);
+assert.deepEqual(mobileBase.h19.mobileFlatSigns, ['pharmacy', 'pawn', 'barber', 'hardware']);
 assert.equal(mobileBase.atlas, true);
 assert.equal(mobileBase.individual, false);
 assert.equal(mobileBase.button.display, 'flex');

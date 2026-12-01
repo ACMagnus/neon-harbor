@@ -96,7 +96,9 @@ const picked = await page.evaluate(() => {
 assert.equal(picked.stage, 1, 'pickup did not advance');
 assert.match(picked.desc, /热汤面/);
 assert.match(picked.toast, /取餐/);
-assert.ok(picked.dest && Math.hypot(picked.dest.x, picked.dest.z) > 30, 'delivery dest too close');
+// Distance is measured from the pickup counter, not from world origin:
+// a legal 45-95m road drop can still sit near (0,0).
+assert.ok(picked.dest && Math.hypot(picked.dest.x + 31, picked.dest.z - 64.5) > 30, 'delivery dest too close');
 const beforeNoodle = await page.evaluate(() => window.__NH.player.cash);
 await page.evaluate(({ x, z }) => { const N = window.__NH; N.teleport(x, z, false); N.step(.15); }, picked.dest);
 const noodleDone = await page.evaluate(() => ({ mission: window.__NH.mission, cash: window.__NH.player.cash, toast: document.getElementById('toast').textContent }));

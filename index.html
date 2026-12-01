@@ -22524,6 +22524,47 @@ body.mobile .mspeed{display:flex}
       accent: "#ffd166",
       entrance: { x: -16.4, z: -58 },
       vendors: [{ x: -34.2, z: -58, name: "\u4E8C\u624B\u9632\u5F39\u8863", desc: "\u62A4\u7532 +45", price: 58, kind: "armor", armor: 45 }]
+    },
+    {
+      // H20: barber between pawn and pharmacy. Chairs face the mirror wall.
+      id: "barber",
+      kind: "barber",
+      sign: "BARBER",
+      letters: "BARBER",
+      cn: "\u7406\u53D1\u5E97",
+      subtitle: "\u7406\u53D1\u5E97 \xB7 \u4FEE\u9762\u522E\u80E1",
+      x: -28,
+      z: -38,
+      w: 22,
+      d: 12.6,
+      floorY: 0.34,
+      h: 4.5,
+      doorZ0: -40.6,
+      doorZ1: -35.4,
+      accent: "#7ab8ff",
+      entrance: { x: -16.4, z: -38 },
+      vendors: [{ x: -34.2, z: -38, name: "\u4FEE\u9762 + \u53D1\u578B", desc: "\u751F\u547D +25", price: 18, kind: "health", hp: 25 }]
+    },
+    {
+      // H20: hardware store one block south of the pawn shop, clear of the
+      // night-market reserve; pegboard, tool crates and a workbench.
+      id: "hardware",
+      kind: "hardware",
+      sign: "HARDWARE",
+      letters: "HARDWARE",
+      cn: "\u4E94\u91D1\u5E97",
+      subtitle: "\u4E94\u91D1 \xB7 \u5DE5\u5177\u9501\u5177",
+      x: -28,
+      z: -98,
+      w: 22,
+      d: 12.6,
+      floorY: 0.34,
+      h: 4.6,
+      doorZ0: -100.6,
+      doorZ1: -95.4,
+      accent: "#ffb347",
+      entrance: { x: -16.4, z: -98 },
+      vendors: [{ x: -34.2, z: -98, name: "\u5DE5\u5177\u7BB1", desc: "\u751F\u547D +15 \xB7 \u62A4\u7532 +20", price: 48, kind: "combo", hp: 15, armor: 20 }]
     }
   ];
   var shopVendors = [];
@@ -23312,6 +23353,7 @@ body.mobile .mspeed{display:flex}
   }
   var PIXEL5X7 = {
     A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+    B: ["11110", "10001", "10001", "11110", "10001", "10001", "11110"],
     C: ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
     D: ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
     E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
@@ -23884,7 +23926,8 @@ body.mobile .mspeed{display:flex}
       const sideZ0 = z - d / 2 + 0.22, sideZ1 = z + d / 2 - 0.22;
       parts.push(box(w, 0.12, d, x, y0 - 0.06, z, "#35404d"));
       parts.push(box(w - 1, 0.04, d - 1, x, y0 + 0.02, z, "#66717c"));
-      for (let i = 0; i < 5; i++) parts.push(box(0.045, 0.012, d - 1.5, backX + 1.4 + i * (w - 2.8) / 4, y0 + 0.045, z, "#303a44"));
+      const tileLines = sh.kind === "barber" || sh.kind === "hardware" ? 2 : 5;
+      for (let i = 0; i < tileLines; i++) parts.push(box(0.045, 0.012, d - 1.5, backX + 1.4 + i * (w - 2.8) / Math.max(1, tileLines - 1), y0 + 0.045, z, "#303a44"));
       parts.push(box(0.46, h, d, backX + 0.23, h / 2, z, "#2b3643"));
       parts.push(box(w, h, 0.46, x, h / 2, z - d / 2 + 0.23, "#2b3643"));
       parts.push(box(w, h, 0.46, x, h / 2, z + d / 2 - 0.23, "#2b3643"));
@@ -24040,8 +24083,37 @@ body.mobile .mspeed{display:flex}
         parts.push(cylGeo(0.2, 0.3, 0.18, 8, -28.5, 3.52, z, "#c9a24d"));
         neon.push(cylGeo(0.12, 0.12, 0.03, 8, -28.5, 3.42, z, "#ffd166"));
         for (let k = 0; k < 2; k++) neon.push(box(5.2, 0.055, 0.1, -28, 4.1, z - 2.4 + k * 4.8, "#ffd166"));
+      } else if (sh.kind === "barber") {
+        const cx = -32.9;
+        parts.push(box(1.05, 1.02, 4.4, cx, y0 + 0.51, z, "#3a2a22"));
+        parts.push(box(1.28, 0.08, 4.7, cx, y0 + 1.06, z, "#121b25"));
+        parts.push(box(0.34, 0.22, 0.46, cx + 0.08, y0 + 1.2, z - 0.8, "#d3a54f"));
+        addSolid(cx, z, 1.3, 4.5, 1.1);
+        for (const dz of [-2.3, 2.3]) {
+          parts.push(box(0.74, 0.16, 0.74, -24.9, y0 + 0.7, z + dz, "#18232d"));
+          parts.push(box(0.2, 0.5, 0.2, -24.9, y0 + 0.34, z + dz, "#8d9299"));
+          parts.push(box(0.74, 0.72, 0.16, -24.9, y0 + 1.06, z + dz - 0.29, "#24333f"));
+          addSolid(-24.9, z + dz, 0.8, 0.8, 0.95);
+          if (dz < 0) parts.push(box(0.08, 1.55, 1.1, backX + 0.55, y0 + 1.62, z + dz, "#1a2430"));
+          glass.push(shopGlass(0.04, 1.36, 0.94, backX + 0.62, y0 + 1.62, z + dz));
+        }
+        for (let k = 0; k < 2; k++) parts.push(box(0.15, 0.23, 0.15, cx + 0.3, y0 + 1.19, z - 1.4 + k * 1.4, ["#d9b96a", "#6db9df"][k]));
+        neon.push(box(2.2, 0.04, 0.08, -23.7, y0 + 2.15, z + d / 2 - 1.15, "#7ab8ff"));
+      } else if (sh.kind === "hardware") {
+        const cx = -32.9;
+        parts.push(box(1.06, 1.04, 4.2, cx, y0 + 0.52, z, "#4a3526"));
+        parts.push(box(1.3, 0.08, 4.5, cx, y0 + 1.07, z, "#121b25"));
+        addSolid(cx, z, 1.3, 4.3, 1.1);
+        parts.push(box(0.06, 1.95, 5.6, backX + 0.52, y0 + 1.18, z, "#26313a"));
+        for (let k = 0; k < 3; k++) parts.push(box(0.1, 0.3 + k % 2 * 0.14, 0.12, backX + 0.6, y0 + 1.02 + k % 2 * 0.42, z - 1.8 + k * 1.2, ["#d9b96a", "#8d99a3", "#c96d5a"][k]));
+        parts.push(box(2.4, 0.14, 0.62, -24.1, y0 + 0.72, z + d / 2 - 1.1, "#5a4030"));
+        parts.push(box(0.16, 0.72, 0.16, -25, y0 + 0.36, z + d / 2 - 1.1, "#202a34"));
+        parts.push(box(0.16, 0.72, 0.16, -23.2, y0 + 0.36, z + d / 2 - 1.1, "#202a34"));
+        addSolid(-24.1, z + d / 2 - 1.08, 2.5, 0.7, 0.82);
+        parts.push(box(0.74, 0.58, 0.66, -35, y0 + 0.29, z - 1.2, "#39434b"));
+        neon.push(box(4.2, 0.055, 0.1, -28, 3.95, z, "#ffb347"));
       }
-      const lampColor = sh.kind === "mart" ? 13170431 : sh.kind === "noodle" ? 16756838 : sh.kind === "pharmacy" ? 12124133 : 16765834;
+      const lampColor = sh.kind === "mart" ? 13170431 : sh.kind === "noodle" ? 16756838 : sh.kind === "pharmacy" ? 12124133 : sh.kind === "barber" ? 10473727 : sh.kind === "hardware" ? 16760944 : 16765834;
       const lamp = new PointLight(lampColor, IS_MOBILE ? 38 : 72, 21, 1.8);
       lamp.position.set(x - 1.5, 3.35, z);
       scene.add(lamp);
@@ -24051,7 +24123,7 @@ body.mobile .mspeed{display:flex}
         scene.add(backLamp);
       }
       const v = sh.vendors[0];
-      const vendorCoat = sh.kind === "pharmacy" ? "#dfe8e2" : sh.kind === "pawn" ? "#5a4630" : "#d8d0b8";
+      const vendorCoat = sh.kind === "pharmacy" ? "#dfe8e2" : sh.kind === "pawn" ? "#5a4630" : sh.kind === "barber" ? "#2c3440" : sh.kind === "hardware" ? "#a9572c" : "#d8d0b8";
       parts.push(vendorFigureGeo(v.x, y0 + 0.01, v.z, Math.PI / 2, vendorCoat));
       shopVendors.push({ ...v, venue: sh.sign, shop: sh.id, group: null });
       sh.triangles = Math.round(parts.slice(triStart).reduce((n, g) => n + (g.index ? g.index.count : g.attributes.position.count) / 3, 0));
@@ -24059,14 +24131,15 @@ body.mobile .mspeed{display:flex}
     }
     let mobileSignDrawCalls = 0;
     if (IS_MOBILE && mobileSigns.length) {
-      const atlas = canvas2d(2048, 128), ag = atlas.getContext("2d");
-      ag.clearRect(0, 0, 2048, 128);
+      const atlasW = mobileSigns.length * 512;
+      const atlas = canvas2d(atlasW, 128), ag = atlas.getContext("2d");
+      ag.clearRect(0, 0, atlasW, 128);
       const quads = [];
       mobileSigns.forEach(({ sh, tex }, i) => {
         ag.drawImage(tex.image, i * 512, 0);
         const geo = new PlaneGeometry(9.2, 1.28);
         const uv = geo.attributes.uv;
-        const u0 = (i * 512 + 3) / 2048, u1 = ((i + 1) * 512 - 3) / 2048;
+        const u0 = (i * 512 + 3) / atlasW, u1 = ((i + 1) * 512 - 3) / atlasW;
         for (let k = 0; k < uv.count; k++) uv.setX(k, u0 + uv.getX(k) * (u1 - u0));
         geo.rotateY(Math.PI / 2);
         geo.translate(sh.x + sh.w / 2 + 0.18, sh.h - 0.55, sh.z);
@@ -24188,6 +24261,18 @@ body.mobile .mspeed{display:flex}
       totalShopTriangles: Math.round(shopTriangles),
       totalNeonTriangles: Math.round(neonTriangles),
       totalGlassTriangles: Math.round(glassTriangles),
+      mobileSignAtlas: IS_MOBILE ? mobileSigns.length : 0,
+      mobileSignDrawCalls,
+      mobileFlatSigns: IS_MOBILE ? SHOPS.filter((sh) => !sh.signBars).map((sh) => sh.id) : []
+    };
+    globalThis.__H20 = {
+      shops: SHOPS.length,
+      vendors: shopVendors.length,
+      newShops: SHOPS.filter((sh) => sh.kind === "barber" || sh.kind === "hardware").map((sh) => ({ id: sh.id, sign: sh.sign, entrance: { ...sh.entrance }, signBars: sh.signBars, signTriangles: sh.signTriangles, glassQuads: sh.glassQuads, triangles: sh.triangles })),
+      newShopTriangles: SHOPS.filter((sh) => sh.kind === "barber" || sh.kind === "hardware").reduce((n, sh) => n + (sh.triangles || 0), 0),
+      shopTrianglesById: Object.fromEntries(SHOPS.map((sh) => [sh.id, sh.triangles || 0])),
+      totalShopTriangles: Math.round(shopTriangles),
+      totalNeonTriangles: Math.round(neonTriangles),
       mobileSignAtlas: IS_MOBILE ? mobileSigns.length : 0,
       mobileSignDrawCalls,
       mobileFlatSigns: IS_MOBILE ? SHOPS.filter((sh) => !sh.signBars).map((sh) => sh.id) : []
@@ -25610,7 +25695,7 @@ body.mobile .mspeed{display:flex}
       if (insideBuilding(p.x, p.z, 2.4)) continue;
       return p;
     }
-    return { x: GRID[3] + 4.4, z: GRID[3] + 4.4 };
+    return { x: GRID[0] + 4.4, z: GRID[0] + 4.4 };
   }
   function randomRoadPoint(minD = 0, maxD = 999) {
     for (let tries = 0; tries < 60; tries++) {

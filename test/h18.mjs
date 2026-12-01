@@ -48,16 +48,16 @@ const base = await page.evaluate(() => {
   };
 });
 
-// H19 adds PHARMACY + PAWN: 146 more extruded bars and 4 more glass quads.
+// H20 adds BARBER + HARDWARE: 161 more extruded bars and 4 more glass quads.
 // The H18 draw-call promise still holds: every sign bar is merged into shop-neon.
 assert.deepEqual(base.h18, {
-  signLetters: 'MART+NOODLE+PHARMACY+PAWN', signBars: 259, signTriangles: 3108, fasciaTextures: 4,
-  glassReflections: 8, glassReflectionTriangles: 16, puddleReflections: 6,
+  signLetters: 'MART+NOODLE+PHARMACY+PAWN+BARBER+HARDWARE', signBars: 420, signTriangles: 5040, fasciaTextures: 6,
+  glassReflections: 12, glassReflectionTriangles: 24, puddleReflections: 6,
   puddleReflectionTriangles: 12, newDrawCalls: 1
 });
 assert.equal(base.signs.neon, true, 'sign letters should be merged into shop-neon');
 assert.equal(base.signs.decision, false, 'H18 should not create a separate sign draw call');
-assert.equal(base.glassReflect.triangles, 16, 'glass reflection triangles wrong');
+assert.equal(base.glassReflect.triangles, 24, 'glass reflection triangles wrong');
 assert.equal(base.glassReflect.hasMap, true, 'glass reflection texture missing');
 assert.equal(base.glassReflect.additive, true, 'glass reflection should be additive');
 assert.equal(base.glassReflect.opacity, .34, 'glass reflection opacity wrong');

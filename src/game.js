@@ -283,6 +283,23 @@ const SHOPS = [
     floorY: .34, h: 4.7, doorZ0: -61.0, doorZ1: -55.0, accent: '#ffd166',
     entrance: { x: -16.4, z: -58 },
     vendors: [{ x: -34.2, z: -58, name: '二手防弹衣', desc: '护甲 +45', price: 58, kind: 'armor', armor: 45 }]
+  },
+  {
+    // H20: barber between pawn and pharmacy. Chairs face the mirror wall.
+    id: 'barber', kind: 'barber', sign: 'BARBER', letters: 'BARBER', cn: '理发店',
+    subtitle: '理发店 · 修面刮胡', x: -28, z: -38, w: 22, d: 12.6,
+    floorY: .34, h: 4.5, doorZ0: -40.6, doorZ1: -35.4, accent: '#7ab8ff',
+    entrance: { x: -16.4, z: -38 },
+    vendors: [{ x: -34.2, z: -38, name: '修面 + 发型', desc: '生命 +25', price: 18, kind: 'health', hp: 25 }]
+  },
+  {
+    // H20: hardware store one block south of the pawn shop, clear of the
+    // night-market reserve; pegboard, tool crates and a workbench.
+    id: 'hardware', kind: 'hardware', sign: 'HARDWARE', letters: 'HARDWARE', cn: '五金店',
+    subtitle: '五金 · 工具锁具', x: -28, z: -98, w: 22, d: 12.6,
+    floorY: .34, h: 4.6, doorZ0: -100.6, doorZ1: -95.4, accent: '#ffb347',
+    entrance: { x: -16.4, z: -98 },
+    vendors: [{ x: -34.2, z: -98, name: '工具箱', desc: '生命 +15 · 护甲 +20', price: 48, kind: 'combo', hp: 15, armor: 20 }]
   }
 ];
 const shopVendors = [];
@@ -915,6 +932,7 @@ function signTexture(text, color, vertical = false) {
 // merged extruded bars, so they read as physical signage without a font asset.
 const PIXEL5X7 = {
   A: ['01110','10001','10001','11111','10001','10001','10001'],
+  B: ['11110','10001','10001','11110','10001','10001','11110'],
   C: ['01110','10001','10000','10000','10000','10001','01110'],
   D: ['11110','10001','10001','10001','10001','10001','11110'],
   E: ['11111','10000','10000','11110','10000','10000','11111'],
@@ -1431,7 +1449,8 @@ function buildShops() {
     // floor slab, tiled interior and wall shell
     parts.push(box(w, .12, d, x, y0 - .06, z, '#35404d'));
     parts.push(box(w - 1.0, .04, d - 1.0, x, y0 + .02, z, '#66717c'));
-    for (let i = 0; i < 5; i++) parts.push(box(.045, .012, d - 1.5, backX + 1.4 + i * (w - 2.8) / 4, y0 + .045, z, '#303a44'));
+    const tileLines = sh.kind === 'barber' || sh.kind === 'hardware' ? 2 : 5;
+    for (let i = 0; i < tileLines; i++) parts.push(box(.045, .012, d - 1.5, backX + 1.4 + i * (w - 2.8) / Math.max(1, tileLines - 1), y0 + .045, z, '#303a44'));
     parts.push(box(.46, h, d, backX + .23, h / 2, z, '#2b3643'));
     parts.push(box(w, h, .46, x, h / 2, z - d / 2 + .23, '#2b3643'));
     parts.push(box(w, h, .46, x, h / 2, z + d / 2 - .23, '#2b3643'));
@@ -1604,9 +1623,40 @@ function buildShops() {
       parts.push(cylGeo(.20, .30, .18, 8, -28.5, 3.52, z, '#c9a24d'));
       neon.push(cylGeo(.12, .12, .03, 8, -28.5, 3.42, z, '#ffd166'));
       for (let k = 0; k < 2; k++) neon.push(box(5.2, .055, .10, -28.0, 4.10, z - 2.4 + k * 4.8, '#ffd166'));
+    } else if (sh.kind === 'barber') {
+      // H20 compact barber: cash counter, two chairs facing the mirror wall.
+      const cx = -32.9;
+      parts.push(box(1.05, 1.02, 4.4, cx, y0 + .51, z, '#3a2a22'));
+      parts.push(box(1.28, .08, 4.7, cx, y0 + 1.06, z, '#121b25'));
+      parts.push(box(.34, .22, .46, cx + .08, y0 + 1.20, z - .8, '#d3a54f'));
+      addSolid(cx, z, 1.3, 4.5, 1.1);
+      for (const dz of [-2.3, 2.3]) {
+        parts.push(box(.74, .16, .74, -24.9, y0 + .70, z + dz, '#18232d'));
+        parts.push(box(.20, .50, .20, -24.9, y0 + .34, z + dz, '#8d9299'));
+        parts.push(box(.74, .72, .16, -24.9, y0 + 1.06, z + dz - .29, '#24333f'));
+        addSolid(-24.9, z + dz, .80, .80, .95);
+        if (dz < 0) parts.push(box(.08, 1.55, 1.10, backX + .55, y0 + 1.62, z + dz, '#1a2430'));
+        glass.push(shopGlass(.04, 1.36, .94, backX + .62, y0 + 1.62, z + dz));
+      }
+      for (let k = 0; k < 2; k++) parts.push(box(.15, .23, .15, cx + .30, y0 + 1.19, z - 1.4 + k * 1.4, ['#d9b96a', '#6db9df'][k]));
+      neon.push(box(2.2, .04, .08, -23.7, y0 + 2.15, z + d / 2 - 1.15, '#7ab8ff'));
+    } else if (sh.kind === 'hardware') {
+      // H20 compact hardware: pegboard, tool crates and a workbench.
+      const cx = -32.9;
+      parts.push(box(1.06, 1.04, 4.2, cx, y0 + .52, z, '#4a3526'));
+      parts.push(box(1.30, .08, 4.5, cx, y0 + 1.07, z, '#121b25'));
+      addSolid(cx, z, 1.3, 4.3, 1.1);
+      parts.push(box(.06, 1.95, 5.6, backX + .52, y0 + 1.18, z, '#26313a'));
+      for (let k = 0; k < 3; k++) parts.push(box(.10, .30 + (k % 2) * .14, .12, backX + .60, y0 + 1.02 + (k % 2) * .42, z - 1.8 + k * 1.2, ['#d9b96a', '#8d99a3', '#c96d5a'][k]));
+      parts.push(box(2.4, .14, .62, -24.1, y0 + .72, z + d / 2 - 1.10, '#5a4030'));
+      parts.push(box(.16, .72, .16, -25.0, y0 + .36, z + d / 2 - 1.10, '#202a34'));
+      parts.push(box(.16, .72, .16, -23.2, y0 + .36, z + d / 2 - 1.10, '#202a34'));
+      addSolid(-24.1, z + d / 2 - 1.08, 2.5, .70, .82);
+      parts.push(box(.74, .58, .66, -35.0, y0 + .29, z - 1.2, '#39434b'));
+      neon.push(box(4.2, .055, .10, -28.0, 3.95, z, '#ffb347'));
     }
 
-    const lampColor = sh.kind === 'mart' ? 0xc8f6ff : sh.kind === 'noodle' ? 0xffb066 : sh.kind === 'pharmacy' ? 0xb8ffe5 : 0xffd38a;
+    const lampColor = sh.kind === 'mart' ? 0xc8f6ff : sh.kind === 'noodle' ? 0xffb066 : sh.kind === 'pharmacy' ? 0xb8ffe5 : sh.kind === 'barber' ? 0x9fd0ff : sh.kind === 'hardware' ? 0xffc070 : 0xffd38a;
     const lamp = new THREE.PointLight(lampColor, IS_MOBILE ? 38 : 72, 21, 1.8);
     lamp.position.set(x - 1.5, 3.35, z); scene.add(lamp);
     if (sh.id === 'mart') {
@@ -1617,25 +1667,26 @@ function buildShops() {
     const v = sh.vendors[0];
     // All four counter staff are merged into the shop batch. They are static
     // NPCs, so two draw calls per vendor would be pure waste on mobile.
-    const vendorCoat = sh.kind === 'pharmacy' ? '#dfe8e2' : sh.kind === 'pawn' ? '#5a4630' : '#d8d0b8';
+    const vendorCoat = sh.kind === 'pharmacy' ? '#dfe8e2' : sh.kind === 'pawn' ? '#5a4630' : sh.kind === 'barber' ? '#2c3440' : sh.kind === 'hardware' ? '#a9572c' : '#d8d0b8';
     parts.push(vendorFigureGeo(v.x, y0 + .01, v.z, Math.PI / 2, vendorCoat));
     shopVendors.push({ ...v, venue: sh.sign, shop: sh.id, group: null });
     sh.triangles = Math.round(parts.slice(triStart).reduce((n, g) => n + (g.index ? g.index.count : g.attributes.position.count) / 3, 0));
     landmarks.shops.push({ id: sh.id, sign: sh.sign, cn: sh.cn, x, z, w, d, entrance: { ...sh.entrance } });
   }
 
-  // H19 mobile sign budget: four fascia textures would be four draw calls.
-  // Pack them into one 2048x128 atlas and merge four quads into one mesh.
+  // H19/H20 mobile sign budget: every fascia texture would be another draw
+  // call. Pack all 512px tiles into one atlas and merge the quads into one mesh.
   let mobileSignDrawCalls = 0;
   if (IS_MOBILE && mobileSigns.length) {
-    const atlas = canvas2d(2048, 128), ag = atlas.getContext('2d');
-    ag.clearRect(0, 0, 2048, 128);
+    const atlasW = mobileSigns.length * 512;
+    const atlas = canvas2d(atlasW, 128), ag = atlas.getContext('2d');
+    ag.clearRect(0, 0, atlasW, 128);
     const quads = [];
     mobileSigns.forEach(({ sh, tex }, i) => {
       ag.drawImage(tex.image, i * 512, 0);
       const geo = new THREE.PlaneGeometry(9.2, 1.28);
       const uv = geo.attributes.uv;
-      const u0 = (i * 512 + 3) / 2048, u1 = ((i + 1) * 512 - 3) / 2048;
+      const u0 = (i * 512 + 3) / atlasW, u1 = ((i + 1) * 512 - 3) / atlasW;
       for (let k = 0; k < uv.count; k++) uv.setX(k, u0 + uv.getX(k) * (u1 - u0));
       geo.rotateY(Math.PI / 2);
       geo.translate(sh.x + sh.w / 2 + .18, sh.h - .55, sh.z);
@@ -1736,6 +1787,18 @@ function buildShops() {
     totalShopTriangles: Math.round(shopTriangles),
     totalNeonTriangles: Math.round(neonTriangles),
     totalGlassTriangles: Math.round(glassTriangles),
+    mobileSignAtlas: IS_MOBILE ? mobileSigns.length : 0,
+    mobileSignDrawCalls,
+    mobileFlatSigns: IS_MOBILE ? SHOPS.filter(sh => !sh.signBars).map(sh => sh.id) : []
+  };
+  globalThis.__H20 = {
+    shops: SHOPS.length,
+    vendors: shopVendors.length,
+    newShops: SHOPS.filter(sh => sh.kind === 'barber' || sh.kind === 'hardware').map(sh => ({ id: sh.id, sign: sh.sign, entrance: { ...sh.entrance }, signBars: sh.signBars, signTriangles: sh.signTriangles, glassQuads: sh.glassQuads, triangles: sh.triangles })),
+    newShopTriangles: SHOPS.filter(sh => sh.kind === 'barber' || sh.kind === 'hardware').reduce((n, sh) => n + (sh.triangles || 0), 0),
+    shopTrianglesById: Object.fromEntries(SHOPS.map(sh => [sh.id, sh.triangles || 0])),
+    totalShopTriangles: Math.round(shopTriangles),
+    totalNeonTriangles: Math.round(neonTriangles),
     mobileSignAtlas: IS_MOBILE ? mobileSigns.length : 0,
     mobileSignDrawCalls,
     mobileFlatSigns: IS_MOBILE ? SHOPS.filter(sh => !sh.signBars).map(sh => sh.id) : []
@@ -2932,7 +2995,9 @@ function safeRoadPoint(minD = 0, maxD = 999) {
     if (insideBuilding(p.x, p.z, 2.4)) continue;
     return p;
   }
-  return { x: GRID[3] + 4.4, z: GRID[3] + 4.4 };
+  // Deterministic far-edge road fallback: never drop a job marker on the
+  // spawn block when the random sampler cannot find a clear point.
+  return { x: GRID[0] + 4.4, z: GRID[0] + 4.4 };
 }
 function randomRoadPoint(minD = 0, maxD = 999) {
   for (let tries = 0; tries < 60; tries++) {
