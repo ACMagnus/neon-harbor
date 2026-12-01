@@ -1,9 +1,21 @@
 # STATUS
 
-更新时间：2026-12-01 10:55（Asia/Shanghai）
-当前阶段：H15 可进入便利店与面馆 / 连续开发批次
+更新时间：2026-12-01 11:52（Asia/Shanghai）
+当前阶段：H16 店内兼职与全量回归 / 连续开发批次
 
 ## 已完成
+
+### H16 最新批次（11:00–11:52）
+
+- 两家店内各新增一个发光 **JOBS 接单台**（`shop-job-boards` 120 triangles，另有 `shop-job-neon` 与两块 `job-sign-*`）；桌面靠近按 E、手机右侧按钮显示「接单」，48×48。
+- **24H MART · 便利店补货**：$180 / 110s，店内 3 个货架补货点，走到点位自动补一箱；3/3 后结算。实测现金 **420→622**，含时间奖励 **+$22**，HUD 显示 `SIDE JOB · MART`。
+- **NOODLE HOUSE · 面馆外卖**：$240 / 125s，先在柜台取餐（阶段 0→1），再把热汤面送到 45–95m 内的随机安全路点；实测取餐标记 `(-31,64.5)`、目的地 `(43.8,85.4)`，送达后现金 **622→891**，含时间奖励 **+$29**。
+- 兼职与主线分离：不增加主线任务编号、不触发主线连击；失败不扣 $120，只中断并进入 3s 冷却；主线仍保持 5 类循环和 $8405 五连结果。
+- 新增 `test/shopjobs.mjs`：2 个兼职、2 个接单台、120 triangles；桌面接单、补货 3 点、面馆取餐/送达、手机按钮 48×48、`errors []`。
+- 全量回归通过：`allmissions` 5 类主线现金 **$420→$8405**；`police` 3 星 4 车、射击后 HP 20、死亡/重生 100；`wanted` 2→0、5 星 6 车；`escape`、`shootcop`；`check`、`desktop` 18.22 m/s / 66 km/h；`mobile5`、`map`；`shops`、`market`、`pedcombat`、`facade14`、`mobile14`。
+- 手机性能：步行 **114 calls / 64,992 triangles**，车内 **103 calls / 66,158 triangles**，低于 120 calls、70k/76k 预算；比 H15 步行少 280 triangles、车内少 2,004 triangles。
+- 构建 **1,218,262 bytes（1189.7 KiB，JS 1154.7 KiB）**；PC 单文件同步；PC zip 重打为 **235,357 bytes**，`unzip -t` 无错误。
+- 代码/构建 commit **`affad76`**（`Add H16 shop jobs and regression coverage`）已推送；Pages `built`，主站/PC 直开/zip 均 HTTP 200（1,218,262 / 1,218,262 / 235,357 bytes）；远程抽验 `__H16` 2 个兼职、2 个接单台、120 triangles，E 接单后 `type=shopStock`、`SIDE JOB · MART`，`pageerror []`；截图 `shots/online-h16-job.png`。
 
 ### H15 最新批次（10:28–10:55）
 
@@ -145,25 +157,26 @@
 
 ## 正在做
 
-- H15 已部署：24H MART、NOODLE HOUSE 均可步行进入、购买；手机按钮、地图图钉、性能与远程抽验均通过。
-- 正在准备 H16 全量回归与小店轻量循环。
+- H16 已部署：两家店内的补货/外卖兼职、接单台和手机按钮均通过本地与线上验收。
+- 正在准备 H17：NPC 受击硬直/短距侧移，以及兼职冷却提示。
 
 ## 阻塞 / 风险
 
 - 可进入室内仍只有夜市 + 两家小店，全城绝大多数店面还是贴图；用户“商店能进去”的诉求只解决了一小片街区。
 - 两家店是低多边形室内：货架商品是色块、玻璃无真实折射，离“真实世界”仍有明显距离；便利店货架灯偏亮。
-- 手机步行 **65,272 triangles / 113 calls**，比 H14 降 3.4k，但真实手机 GPU 帧率仍未实测；继续加内容需要盯住 70k/120 calls。
+- 手机步行 **64,992 triangles / 114 calls**、车内 **66,158 / 103 calls**，比 H14 的 68,672 降 3,680；真实手机 GPU 帧率仍未实测，继续加内容要盯住 70k/120 calls。
 - 游戏进度（现金/任务/位置）仍未存档；只有音频设置写 localStorage。
-- H13 后未全量复验：`allmissions`、`police`、`wanted`、`escape`、`shootcop`、`economy`、`taxi`、`vehicles`、`landmarks` 等尚未在 H15 后重跑。
+- 兼职接单台在冷却中按 E 目前没有提示，H17 补“冷却 x 秒”。
+- `economy`、`taxi`、`vehicles`、`landmarks` 在 H16 改动前的全量批次通过，但 H16 后没有逐项重跑；`allmissions` 已覆盖五类主线与出租结算。
 
 ## 下一小时
 
-- H16 做全量回归：任务五连、警察/通缉/甩警/射击、经济、出租、车型、地标全部重跑，优先修阻断。
-- 给两家小店补一个轻量循环：便利店“补货”/面馆“外卖”小任务，复用现有任务框架，不新增整城几何。
-- 手机继续守住 120 calls / 70k triangles；若超预算，先减远景树和信号灯。
+- H17 给武装路人/拳手加受击硬直与短距侧移：中弹后 0.25–0.45s 停止还击并侧闪，避免站桩对射。
+- 补兼职冷却提示：接单台在冷却中显示“冷却 x 秒”，避免按 E 无反馈。
+- 手机继续守住 120 calls / 70k triangles；H17 不再新增整城几何。
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （H15 构建，主文件 1,211,519 bytes）
-- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,211,519 bytes）
-- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （233,737 bytes）
+- https://acmagnus.github.io/neon-harbor/ （H16 构建，主文件 1,218,262 bytes）
+- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,218,262 bytes）
+- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （235,357 bytes）
