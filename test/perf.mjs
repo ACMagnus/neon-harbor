@@ -27,9 +27,9 @@ const car = await page.evaluate(() => {
   return { calls: r.render.calls, triangles: r.render.triangles, points: r.render.points };
 });
 assert.ok(foot.calls <= 120, 'foot draw calls too high: ' + foot.calls);
-// H19 adds two complete interiors (+1,836 triangles). The old 70k soft cap
-// moves to 72k; draw calls remain the harder 120-call budget.
-assert.ok(foot.triangles <= 72000, 'foot triangles too high: ' + foot.triangles);
+// H21 keeps the 72k hard ceiling but adds a stricter 71k walking target:
+// storefront mats/blade signs/props must not push the mobile frame over it.
+assert.ok(foot.triangles <= 71000, 'foot triangles too high: ' + foot.triangles);
 assert.ok(car.calls <= 120, 'car draw calls too high: ' + car.calls);
 assert.ok(car.triangles <= 76000, 'car triangles too high: ' + car.triangles);
 assert.equal(errs.length, 0, 'page errors: ' + errs.join(' | '));

@@ -1434,10 +1434,85 @@ function vendorFigureGeo(x, y, z, rot = Math.PI / 2, coat = '#d8d0b8') {
   g.rotateY(rot); g.translate(x, y, z);
   return g;
 }
+function makeShopDetailAtlas() {
+  // H21: one small atlas carries every storefront mat, open plaque and blade
+  // sign. All quads merge into a single transparent mesh, so the extra street
+  // detail costs one draw call instead of eighteen.
+  const cell = 128, cols = 8, rows = 4;
+  const c = canvas2d(cell * cols, cell * rows), g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  const cells = {};
+  const rr = (ctx, x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+  const uvOf = idx => {
+    const x = (idx % cols) * cell, y = Math.floor(idx / cols) * cell, p = 4;
+    return { u0: (x + p) / c.width, u1: (x + cell - p) / c.width, v0: 1 - (y + cell - p) / c.height, v1: 1 - (y + p) / c.height };
+  };
+  const drawCell = (idx, fn) => {
+    const x = (idx % cols) * cell, y = Math.floor(idx / cols) * cell;
+    g.save(); g.translate(x, y); fn(g); g.restore();
+  };
+  const glyphs = { mart: '24', noodle: '面', pharmacy: '十', pawn: '$', barber: '剪', hardware: '工' };
+  const hours = { mart: '24 小时', noodle: '11-23', pharmacy: '24 小时', pawn: '10-20', barber: '10-19', hardware: '08-20' };
+  SHOPS.forEach((sh, i) => {
+    const ac = sh.accent;
+    drawCell(i, gg => {
+      gg.fillStyle = '#071018'; rr(gg, 5, 5, 118, 118, 13); gg.fill();
+      gg.strokeStyle = ac; gg.lineWidth = 3; gg.globalAlpha = .9; gg.stroke(); gg.globalAlpha = 1;
+      gg.fillStyle = ac; gg.fillRect(14, 10, 100, 4);
+      gg.textAlign = 'center'; gg.textBaseline = 'middle';
+      gg.fillStyle = ac; gg.font = '700 9px ui-monospace, monospace'; gg.fillText('NEON HARBOR', 64, 25);
+      gg.fillStyle = '#effdff'; gg.font = '900 35px "Noto Sans SC", sans-serif'; gg.fillText(sh.cn, 64, 59);
+      gg.fillStyle = ac; gg.font = '800 10px ui-monospace, monospace'; gg.fillText(sh.sign, 64, 88);
+      gg.strokeStyle = ac; gg.lineWidth = 2; gg.beginPath(); gg.moveTo(30, 105); gg.lineTo(98, 105); gg.stroke();
+    });
+    drawCell(6 + i, gg => {
+      gg.shadowColor = ac; gg.shadowBlur = 14;
+      gg.fillStyle = '#061018'; rr(gg, 10, 10, 108, 108, 22); gg.fill();
+      gg.strokeStyle = ac; gg.lineWidth = 3; gg.stroke();
+      gg.shadowBlur = 0;
+      gg.textAlign = 'center'; gg.textBaseline = 'middle';
+      gg.fillStyle = ac; gg.font = '900 43px "Noto Sans SC", sans-serif'; gg.fillText(glyphs[sh.id] || '·', 64, 57);
+      gg.fillStyle = '#effdff'; gg.font = '700 9px ui-monospace, monospace'; gg.fillText(sh.cn, 64, 96);
+    });
+    drawCell(12 + i, gg => {
+      gg.fillStyle = '#061018'; rr(gg, 6, 10, 116, 108, 11); gg.fill();
+      gg.strokeStyle = ac; gg.lineWidth = 3; gg.globalAlpha = .85; gg.stroke(); gg.globalAlpha = 1;
+      gg.textAlign = 'center'; gg.textBaseline = 'middle';
+      gg.fillStyle = '#effdff'; gg.font = '800 14px ui-monospace, monospace'; gg.fillText('OPEN', 64, 38);
+      gg.fillStyle = ac; gg.font = '900 13px "Noto Sans SC", sans-serif'; gg.fillText(hours[sh.id] || '10-22', 64, 63);
+      gg.fillStyle = 'rgba(220,247,255,.62)'; gg.font = '600 8px ui-monospace, monospace'; gg.fillText('NEON HARBOR', 64, 88);
+      gg.fillStyle = ac; gg.beginPath(); gg.arc(64, 104, 3, 0, TAU); gg.fill();
+    });
+    cells[sh.id] = { mat: uvOf(i), blade: uvOf(6 + i), plaque: uvOf(12 + i) };
+  });
+  const tex = canvasTexture(c);
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return { tex, cells };
+}
+function applyShopDetailUV(geo, uv) {
+  const a = geo.attributes.uv;
+  for (let i = 0; i < a.count; i++) {
+    const u = a.getX(i), v = a.getY(i);
+    a.setXY(i, uv.u0 + u * (uv.u1 - uv.u0), uv.v0 + v * (uv.v1 - uv.v0));
+  }
+  return geo;
+}
+
 function buildShops() {
   const parts = [], neon = [], glass = [], jobParts = [], jobNeon = [];
   const signBars = [], glassQuads = [];
   const mobileSigns = [];
+  const h21Parts = [], detailQuads = [];
+  const detailAtlas = makeShopDetailAtlas();
+  let barberPoleBands = 0, barberPoleTriangles = 0, hardwareProps = 0, hardwarePropTriangles = 0;
   const addSolid = (cx, cz, sw, sd, h) => solids.push({ x0: cx - sw / 2, x1: cx + sw / 2, z0: cz - sd / 2, z1: cz + sd / 2, y0: 0, y1: h, building: true });
   for (const sh of SHOPS) {
     const triStart = parts.length;
@@ -1449,7 +1524,7 @@ function buildShops() {
     // floor slab, tiled interior and wall shell
     parts.push(box(w, .12, d, x, y0 - .06, z, '#35404d'));
     parts.push(box(w - 1.0, .04, d - 1.0, x, y0 + .02, z, '#66717c'));
-    const tileLines = sh.kind === 'barber' || sh.kind === 'hardware' ? 2 : 5;
+    const tileLines = sh.kind === 'barber' || sh.kind === 'hardware' ? 2 : (IS_MOBILE ? 2 : 5);
     for (let i = 0; i < tileLines; i++) parts.push(box(.045, .012, d - 1.5, backX + 1.4 + i * (w - 2.8) / Math.max(1, tileLines - 1), y0 + .045, z, '#303a44'));
     parts.push(box(.46, h, d, backX + .23, h / 2, z, '#2b3643'));
     parts.push(box(w, h, .46, x, h / 2, z - d / 2 + .23, '#2b3643'));
@@ -1464,7 +1539,8 @@ function buildShops() {
       parts.push(box(.42, .62, len, frontX - .21, .31, cz, '#26313d'));
       parts.push(box(.42, h - 3.1, len, frontX - .21, (h + 3.1) / 2, cz, '#26313d'));
       glass.push(shopGlass(.06, 2.48, len - .34, frontX - .40, 1.81, cz));
-      for (let k = 0; k <= 2; k++) parts.push(box(.10, 2.62, .08, frontX - .34, 1.75, a + .19 + k * (len - .38) / 2, '#141d27'));
+      const mullions = IS_MOBILE ? 2 : 3;
+      for (let k = 0; k < mullions; k++) parts.push(box(.10, 2.62, .08, frontX - .34, 1.75, a + .19 + k * (len - .38) / (mullions - 1), '#141d27'));
       addSolid(frontX - .21, cz, .42, len, h);
     }
     // door jambs and header leave a real 6m opening
@@ -1509,12 +1585,15 @@ function buildShops() {
       }
       for (const dz of [-2.8, 0, 2.8]) parts.push(box(.90, 2.45, .07, shelfX + .02, y0 + 1.28, z + dz, '#2e231d'));
       const prodCols = ['#e7c46a', '#d05c5c', '#68c89a', '#7da7d8', '#e0e0d2', '#b979c8'];
-      for (let k = 0; k < 12; k++) parts.push(box(.30, .26, .34, shelfX + .72, y0 + .94 + (k % 3) * .62, z - 3.1 + Math.floor(k / 3) * 2.05, prodCols[k % prodCols.length]));
+      const martProducts = IS_MOBILE ? 8 : 12;
+      for (let k = 0; k < martProducts; k++) parts.push(box(.30, .26, .34, shelfX + .72, y0 + .94 + (k % 3) * .62, z - 3.1 + Math.floor(k / 3) * 2.05, prodCols[k % prodCols.length]));
       addSolid(shelfX, z, 1.1, 7.7, 2.8);
       // basket stack by the door and a low promo rack
-      for (let k = 0; k < 4; k++) parts.push(box(.58, .24, .44, -20.8, y0 + .14 + k * .26, sh.doorZ1 + 1.0, k % 2 ? '#2d7f86' : '#3e9aa0'));
+      const basketCount = IS_MOBILE ? 2 : 4;
+      for (let k = 0; k < basketCount; k++) parts.push(box(.58, .24, .44, -20.8, y0 + .14 + k * .26, sh.doorZ1 + 1.0, k % 2 ? '#2d7f86' : '#3e9aa0'));
       parts.push(box(2.4, 1.15, .80, -23.0, y0 + .58, z + d / 2 - 2.0, '#2a3541'));
-      for (let k = 0; k < 4; k++) parts.push(box(.34, .24, .30, -24.0 + (k % 2) * .72, y0 + 1.0, z + d / 2 - 2.0 + (k > 1 ? .30 : -.30), prodCols[(k + 2) % prodCols.length]));
+      const promoCount = IS_MOBILE ? 2 : 4;
+      for (let k = 0; k < promoCount; k++) parts.push(box(.34, .24, .30, -24.0 + (k % 2) * .72, y0 + 1.0, z + d / 2 - 2.0 + (k > 1 ? .30 : -.30), prodCols[(k + 2) % prodCols.length]));
       // glass-door drink fridge on the north wall
       parts.push(box(3.4, 2.55, .92, -24.2, y0 + 1.27, z - d / 2 + 1.12, '#1b2633'));
       glass.push(shopGlass(3.0, 2.0, .05, -24.2, y0 + 1.42, z - d / 2 + 1.62));
@@ -1522,7 +1601,8 @@ function buildShops() {
       // south wall shelves
       parts.push(box(5.4, 2.1, .92, -25.6, y0 + 1.05, z + d / 2 - 1.12, '#3b2a22'));
       for (let k = 0; k < 3; k++) parts.push(box(4.8, .06, .04, -25.6, y0 + .72 + k * .58, z + d / 2 - 1.60, '#111923'));
-      for (let k = 0; k < 8; k++) parts.push(box(.32, .25, .28, -27.7 + (k % 4) * 1.35, y0 + .87 + Math.floor(k / 4) * .58, z + d / 2 - 1.55, prodCols[(k + 3) % prodCols.length]));
+      const southProducts = IS_MOBILE ? 6 : 8;
+      for (let k = 0; k < southProducts; k++) parts.push(box(.32, .25, .28, -27.7 + (k % 4) * 1.35, y0 + .87 + Math.floor(k / 4) * .58, z + d / 2 - 1.55, prodCols[(k + 3) % prodCols.length]));
       addSolid(-25.6, z + d / 2 - 1.1, 5.6, 1.0, 2.2);
       for (let k = 0; k < 3; k++) neon.push(box(5.2, .055, .10, -28.2, 4.05, z - 4.6 + k * 4.6, '#c8f6ff'));
     } else if (sh.kind === 'noodle') {
@@ -1531,8 +1611,9 @@ function buildShops() {
       parts.push(box(1.3, 1.12, 7.6, cx, y0 + .56, z, '#6b3a2d'));
       parts.push(box(1.58, .10, 7.9, cx, y0 + 1.12, z, '#171f28'));
       addSolid(cx, z, 1.6, 7.7, 1.2);
-      for (let k = 0; k < 3; k++) {
-        const sz = z - 2.3 + k * 2.3;
+      const stools = IS_MOBILE ? 2 : 3;
+      for (let k = 0; k < stools; k++) {
+        const sz = z + (k - (stools - 1) / 2) * 2.3;
         parts.push(cylGeo(.28, .32, .55, 8, -30.65, y0 + .28, sz, '#2a2119'));
         parts.push(cylGeo(.35, .35, .08, 8, -30.65, y0 + .60, sz, '#8a3a2c'));
       }
@@ -1558,7 +1639,8 @@ function buildShops() {
         parts.push(colorize(new THREE.SphereGeometry(.22, 8, 5).translate(-28.0, 3.35, lz).scale(1, 1.3, 1), '#ff5a3c'));
         neon.push(box(.10, .04, .10, -28.0, 3.05, lz, '#ffb066'));
       }
-      for (let k = 0; k < 10; k++) neon.push(box(.04, .04, .04, backX + 1.4 + (k % 5) * .45, 2.15 + (k % 3) * .22, z - 2.8 + Math.floor(k / 5) * 5.6, '#ffb066'));
+      const steamPuffs = IS_MOBILE ? 6 : 10;
+      for (let k = 0; k < steamPuffs; k++) neon.push(box(.04, .04, .04, backX + 1.4 + (k % 5) * .45, 2.15 + (k % 3) * .22, z - 2.8 + Math.floor(k / 5) * 5.6, '#ffb066'));
       for (let k = 0; k < 3; k++) neon.push(box(5.6, .06, .10, -27.0, 4.20, z - 3.2 + k * 3.2, '#ffd6a0'));
     } else if (sh.kind === 'pharmacy') {
       // pharmacy: checkout, medicine shelves, green cross, cold-chain cabinet
@@ -1576,7 +1658,8 @@ function buildShops() {
       }
       for (const dz of [-2.6, 0, 2.6]) parts.push(box(.88, 2.38, .06, shelfX + .02, y0 + 1.24, z + dz, '#7f8d94'));
       const medCols = ['#e8f4f6', '#9fe8c0', '#6db9df', '#e8d27a', '#d98d8d'];
-      for (let k = 0; k < 15; k++) parts.push(box(.26, .22, .30, shelfX + .72, y0 + .96 + (k % 3) * .62, z - 3.0 + Math.floor(k / 3) * 1.28, medCols[k % medCols.length]));
+      const medBoxes = IS_MOBILE ? 10 : 15;
+      for (let k = 0; k < medBoxes; k++) parts.push(box(.26, .22, .30, shelfX + .72, y0 + .96 + (k % 3) * .62, z - 3.0 + Math.floor(k / 3) * 1.28, medCols[k % medCols.length]));
       addSolid(shelfX, z, 1.1, 7.5, 2.7);
       // illuminated green cross on the back wall
       neon.push(box(.055, .96, .16, backX + 1.02, y0 + 2.64, z - .55, '#43f5a0'));
@@ -1596,7 +1679,8 @@ function buildShops() {
       parts.push(box(1.12, 1.10, 6.4, cx, y0 + .55, z, '#4a3a2a'));
       parts.push(box(1.36, .10, 6.7, cx, y0 + 1.12, z, '#171f28'));
       // brass cage bars on the customer side
-      for (let k = 0; k < 9; k++) parts.push(box(.055, 1.42, .055, cx + .72, y0 + 1.82, z - 2.8 + k * .70, '#b98c45'));
+      const cageBars = IS_MOBILE ? 6 : 9;
+      for (let k = 0; k < cageBars; k++) parts.push(box(.055, 1.42, .055, cx + .72, y0 + 1.82, z - 3.0 + k * (6.0 / (cageBars - 1)), '#b98c45'));
       parts.push(box(.07, .07, 5.9, cx + .72, y0 + 2.50, z, '#b98c45'));
       parts.push(box(.42, .24, .54, cx + .10, y0 + 1.28, z - 1.25, '#202b36'));
       addSolid(cx, z, 1.35, 6.5, 1.2);
@@ -1654,6 +1738,60 @@ function buildShops() {
       addSolid(-24.1, z + d / 2 - 1.08, 2.5, .70, .82);
       parts.push(box(.74, .58, .66, -35.0, y0 + .29, z - 1.2, '#39434b'));
       neon.push(box(4.2, .055, .10, -28.0, 3.95, z, '#ffb347'));
+    }
+
+    // H21 storefront dressing: a shared-atlas mat, open plaque and projecting
+    // blade sign for every shop, plus two physical props that read at street
+    // level. Props live in their own batch so the H15/H20 shop totals stay
+    // comparable, and the atlas quads cost one extra draw call total.
+    const detail = detailAtlas.cells[sh.id];
+    const bladeZ = sh.doorZ1 + .72;
+    h21Parts.push(box(.52, .055, .055, frontX + .26, 3.58, bladeZ, '#1b2733'));
+    for (const flip of [0, Math.PI]) {
+      const bq = new THREE.PlaneGeometry(.84, .84);
+      applyShopDetailUV(bq, detail.blade);
+      bq.rotateY(flip);
+      bq.translate(frontX + .63, 3.16, bladeZ);
+      detailQuads.push(bq);
+    }
+    const pq = new THREE.PlaneGeometry(.62, .62);
+    applyShopDetailUV(pq, detail.plaque);
+    pq.rotateY(Math.PI / 2);
+    pq.translate(frontX + .045, 2.12, sh.doorZ0 - .58);
+    detailQuads.push(pq);
+    const mq = new THREE.PlaneGeometry(1.55, 1.55);
+    applyShopDetailUV(mq, detail.mat);
+    mq.rotateX(-Math.PI / 2); mq.rotateY(Math.PI / 2);
+    mq.translate(frontX + .62, .292, sh.z);
+    detailQuads.push(mq);
+
+    if (sh.kind === 'barber') {
+      // Classic rotating-pole silhouette built from six open cylinder bands.
+      const poleZ = sh.doorZ1 + .55;
+      const poleCols = ['#ff3f5a', '#f1f7ff', '#3d7dff', '#f1f7ff', '#ff3f5a', '#f1f7ff'];
+      for (let k = 0; k < poleCols.length; k++) {
+        const bg = new THREE.CylinderGeometry(.095, .095, .20, 8, 1, true);
+        bg.translate(frontX + .50, 1.68 + k * .20, poleZ);
+        colorize(bg, poleCols[k]);
+        h21Parts.push(bg);
+        barberPoleBands++;
+        barberPoleTriangles += 16;
+      }
+      h21Parts.push(box(.50, .045, .045, frontX + .23, 2.86, poleZ, '#1b2733'));
+      h21Parts.push(box(.50, .045, .045, frontX + .23, 1.54, poleZ, '#1b2733'));
+    }
+    if (sh.kind === 'hardware') {
+      // Two timber crates, a steel drum and an A-frame board outside the door.
+      h21Parts.push(box(.74, .50, .62, -15.55, .53, -102.3, '#7a5530'));
+      h21Parts.push(box(.66, .46, .56, -15.53, .99, -102.3, '#8d6338'));
+      h21Parts.push(cylGeo(.31, .35, .74, 8, -15.55, .65, -93.2, '#5b6d7a'));
+      const pa = new THREE.BoxGeometry(.07, .84, .62);
+      pa.rotateZ(.16); pa.translate(-15.26, .70, -94.3); colorize(pa, '#6a7883'); h21Parts.push(pa);
+      const pb = new THREE.BoxGeometry(.07, .84, .62);
+      pb.rotateZ(-.16); pb.translate(-15.38, .70, -94.3); colorize(pb, '#56636f'); h21Parts.push(pb);
+      h21Parts.push(box(.10, .14, .58, -15.32, 1.14, -94.3, '#ffb347'));
+      hardwareProps += 4;
+      hardwarePropTriangles += 24 + 32 + 36;
     }
 
     const lampColor = sh.kind === 'mart' ? 0xc8f6ff : sh.kind === 'noodle' ? 0xffb066 : sh.kind === 'pharmacy' ? 0xb8ffe5 : sh.kind === 'barber' ? 0x9fd0ff : sh.kind === 'hardware' ? 0xffc070 : 0xffd38a;
@@ -1765,6 +1903,22 @@ function buildShops() {
     const gm = new THREE.Mesh(gg, new THREE.MeshPhysicalMaterial({ color: 0x8adfff, transparent: true, opacity: .13, roughness: .08, metalness: .2, depthWrite: false, side: THREE.DoubleSide }));
     gm.name = 'shop-glass'; cityGroup.add(gm);
   }
+
+  let detailTriangles = 0, exteriorPropTriangles = 0;
+  if (h21Parts.length) {
+    const hg = mergeGeometries(h21Parts, false);
+    exteriorPropTriangles = triOf(hg);
+    const hm = new THREE.Mesh(hg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .64, metalness: .38 }));
+    hm.name = 'shop-detail-props'; hm.castShadow = false; hm.receiveShadow = !IS_MOBILE; cityGroup.add(hm);
+  }
+  if (detailQuads.length) {
+    const dg = mergeGeometries(detailQuads, false);
+    detailTriangles = triOf(dg);
+    const dm = new THREE.Mesh(dg, new THREE.MeshBasicMaterial({
+      map: detailAtlas.tex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.FrontSide, alphaTest: .01
+    }));
+    dm.name = 'shop-detail-decals'; dm.renderOrder = 3; cityGroup.add(dm);
+  }
   globalThis.__H15 = { shops: SHOPS.length, vendors: shopVendors.length, triangles: Math.round(shopTriangles), neonTriangles: Math.round(neonTriangles), glassTriangles: Math.round(glassTriangles), entrances: SHOPS.map(sh => ({ id: sh.id, x: sh.entrance.x, z: sh.entrance.z })) };
   globalThis.__H16 = { jobs: SHOP_JOBS.length, boards: shopJobBoards.length, jobTriangles: Math.round(jobTriangles), boardsData: SHOP_JOBS.map(j => ({ id: j.id, name: j.name, x: j.board.x, z: j.board.z, reward: j.reward, limit: j.limit })) };
   globalThis.__H18 = {
@@ -1802,6 +1956,26 @@ function buildShops() {
     mobileSignAtlas: IS_MOBILE ? mobileSigns.length : 0,
     mobileSignDrawCalls,
     mobileFlatSigns: IS_MOBILE ? SHOPS.filter(sh => !sh.signBars).map(sh => sh.id) : []
+  };
+  globalThis.__H21 = {
+    shops: SHOPS.length,
+    detailEntries: SHOPS.map(sh => ({
+      id: sh.id,
+      mat: { x: sh.x + sh.w / 2 + .62, y: .292, z: sh.z },
+      plaque: { x: sh.x + sh.w / 2 + .045, y: 2.12, z: sh.doorZ0 - .58 },
+      blade: { x: sh.x + sh.w / 2 + .63, y: 3.16, z: sh.doorZ1 + .72 }
+    })),
+    atlasCells: SHOPS.length * 3,
+    atlasSize: [detailAtlas.tex.image.width, detailAtlas.tex.image.height],
+    detailQuads: detailQuads.length,
+    detailTriangles: Math.round(detailTriangles),
+    detailDrawCalls: 1,
+    barberPoleBands,
+    barberPoleTriangles: Math.round(barberPoleTriangles),
+    hardwareProps,
+    hardwarePropTriangles: Math.round(hardwarePropTriangles),
+    exteriorPropTriangles: Math.round(exteriorPropTriangles),
+    newDrawCalls: 2
   };
 }
 
@@ -4165,6 +4339,10 @@ function drawMap() {
   mapPin(g, MARKET.x, MARKET.z, '夜市', '#ffb35c', -13, 23, 'right');
   mapPin(g, SHOPS[0].x, SHOPS[0].z, 'MART', SHOPS[0].accent, 11, -22);
   mapPin(g, SHOPS[1].x, SHOPS[1].z, 'NOODLE', SHOPS[1].accent, -12, 22, 'right');
+  mapPin(g, SHOPS[2].x, SHOPS[2].z, '药局', SHOPS[2].accent, 20, -12);
+  mapPin(g, SHOPS[3].x, SHOPS[3].z, '当铺', SHOPS[3].accent, 20, 12);
+  mapPin(g, SHOPS[4].x, SHOPS[4].z, '理发', SHOPS[4].accent, -30, -12, 'right');
+  mapPin(g, SHOPS[5].x, SHOPS[5].z, '五金', SHOPS[5].accent, -30, 12, 'right');
   // player arrow
   const [plx, ply] = mapPoint(player.pos.x, player.pos.z);
   const heading = player.inCar ? player.inCar.heading : player.heading;
@@ -4597,10 +4775,9 @@ function buildCars() {
   for (let i = 0; i < (IS_MOBILE ? 11 : 26); i++) spawnTrafficCar();
 }
 function buildPeds() {
-  // H19 mobile LOD: 32 walkers made the west-side sidewalks camera-dependent
-  // (115-131 calls depending on crowd placement). 24 keeps the street busy
-  // while leaving headroom under the 120-call budget.
-  for (let i = 0; i < (IS_MOBILE ? 14 : 36); i++) spawnPed();
+  // H21 mobile LOD: 20 walkers instead of 22. The two far sidewalk spawns pay
+  // for the new storefront props/atlas while keeping the street populated.
+  for (let i = 0; i < (IS_MOBILE ? 12 : 36); i++) spawnPed();
   const walkZs = IS_MOBILE ? [18, 42, 66] : [18, 30, 42, 54, 66];
   for (const z of walkZs) {
     spawnPedAt(rand(12, 26), z + rand(-3, 3));
