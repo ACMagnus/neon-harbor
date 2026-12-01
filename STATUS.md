@@ -1,7 +1,7 @@
 # STATUS
 
-更新时间：2026-12-01 13:27（Asia/Shanghai）
-当前阶段：H18 店面立体字、玻璃反光与湿地倒影 / 连续开发批次
+更新时间：2026-12-01 13:38（Asia/Shanghai）
+当前阶段：H18 店面立体字、玻璃反光与湿地倒影 / 已部署
 
 ## 已完成
 
@@ -18,7 +18,8 @@
 - `test/shops.mjs` 通过：`shops` 2,036 triangles（比 H15 的 2,012 多 24，来自灯箱背板）、`shop-neon` 1,836（含立体字）、2 店/2 商家；E 进入落点 `-20.2 / .34 / 18`，便利店 455 现金/25 护甲、面馆 472 现金/95.05 HP，`errors []`。
 - `test/shopjobs.mjs` 首次随机送达点过近触发测试自身「delivery dest too close」断言，重跑通过：420→622（+$202）、622→891（+$269）、冷却「接单台冷却 · 5 秒」、手机按钮 48×48、`errors []`；这是既有随机测试 flake，不是 H18 改动。
 - `test/allmissions.mjs` 通过：五类主线现金 **420→8405**，`logs []`。
-- 构建 **1,228,969 bytes（1200.2 KiB，JS 1164.3 KiB）**；PC 单文件同步，PC zip 待重打。
+- 构建 **1,228,969 bytes（1200.2 KiB，JS 1164.3 KiB）**；PC 单文件同步，PC zip 重打为 **238,299 bytes**，`unzip -t` 无错误。代码/构建 commit **`42950bc`**（`Add H18 extruded shop signs, glass reflections, and wet puddle spills`）已提交。
+- GitHub Pages 已部署：主站/PC 直开/zip 均 HTTP 200（1,228,969 / 1,228,969 / 238,299 bytes），Pages `built`；远程抽验 `__H18` 113 段/1,356 triangles、玻璃反射 4/8、积水 40 instances、`shop-sign-3d` 不存在（已合批）、`pageerror []`；截图 `shots/online-h18-mart.png`。
 
 ### H17 最新批次（12:07–12:28）
 
@@ -182,8 +183,8 @@
 
 ## 正在做
 
-- H18 已完成本地验收：MART / NOODLE 门头实体字、玻璃反射、门前湿地倒影均通过桌面与手机测试。
-- 正在重打 PC 离线包并提交 / 部署 H18；下一步进入 H19 可进入店面扩展。
+- H18 已上线并线上抽验：MART / NOODLE 门头实体字、玻璃反射、门前湿地倒影均通过桌面、手机与线上测试。
+- 正在准备 H19：把可进入店面从 3 处扩展，优先新增药局、当铺两家小店。
 
 ## 阻塞 / 风险
 
@@ -204,6 +205,6 @@
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （H17 构建，主文件 1,221,933 bytes）
-- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,221,933 bytes）
-- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （236,368 bytes）
+- https://acmagnus.github.io/neon-harbor/ （H18 构建，主文件 1,228,969 bytes）
+- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,228,969 bytes）
+- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （238,299 bytes）
