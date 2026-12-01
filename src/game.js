@@ -1038,7 +1038,7 @@ function buildShopShopfrontDetail(signBars, glassQuads) {
     sh.signBars = 0; sh.signTriangles = 0; sh.glassQuads = 0;
     if (!flatOnMobile) {
       const cell = text.length > 6 ? .075 : .095;
-      const info = pixelSignBars(text, frontX + .225, sh.h - .42, sh.z, cell, .12, sh.accent, signBars);
+      const info = pixelSignBars(text, frontX + .25, sh.h - .08, sh.z, cell, .12, sh.accent, signBars);
       sh.signLetters = text;
       sh.signRuns = info.runs;
       sh.signBars = info.runs;
@@ -1511,8 +1511,10 @@ function buildShops() {
   const signBars = [], glassQuads = [];
   const mobileSigns = [];
   const h21Parts = [], detailQuads = [];
+  const h22Parts = [];
   const detailAtlas = makeShopDetailAtlas();
   let barberPoleBands = 0, barberPoleTriangles = 0, hardwareProps = 0, hardwarePropTriangles = 0;
+  let shopAwningPanels = 0, shopAwningBrackets = 0, shopDoorSteps = 0, shopDoorPulls = 0;
   const addSolid = (cx, cz, sw, sd, h) => solids.push({ x0: cx - sw / 2, x1: cx + sw / 2, z0: cz - sd / 2, z1: cz + sd / 2, y0: 0, y1: h, building: true });
   for (const sh of SHOPS) {
     const triStart = parts.length;
@@ -1563,10 +1565,10 @@ function buildShops() {
     if (IS_MOBILE) {
       mobileSigns.push({ sh, tex: signTex });
     } else {
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 1.28), new THREE.MeshBasicMaterial({
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 1.10), new THREE.MeshBasicMaterial({
         map: signTex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide
       }));
-      sign.position.set(frontX + .18, h - .55, z); sign.rotation.y = Math.PI / 2; sign.name = 'shop-sign-' + sh.id; cityGroup.add(sign);
+      sign.position.set(frontX + .16, h - .18, z); sign.rotation.y = Math.PI / 2; sign.name = 'shop-sign-' + sh.id; cityGroup.add(sign);
     }
 
     if (sh.kind === 'mart') {
@@ -1794,6 +1796,31 @@ function buildShops() {
       hardwarePropTriangles += 24 + 32 + 36;
     }
 
+    // H22 street dressing: a real cloth awning, two concrete steps and brass
+    // door pulls. All six shops share one vertex-colored mesh, so the entire
+    // set costs one draw call. Panels alternate cream/accent to read at night.
+    const awningY = 3.70, awningOut = 1.62, awningW = 8.4;
+    for (let k = 0; k < 3; k++) {
+      const panel = new THREE.BoxGeometry(awningOut, .07, awningW / 3 - .035);
+      panel.rotateZ(-.10);
+      panel.translate(frontX + awningOut / 2, awningY, z - awningW / 3 + k * awningW / 3);
+      colorize(panel, k === 1 ? sh.accent : '#d8d2c0');
+      h22Parts.push(panel);
+      shopAwningPanels++;
+    }
+    h22Parts.push(box(.12, .24, awningW, frontX + awningOut, awningY - .24, z, sh.accent));
+    for (const sz of [-1, 1]) {
+      h22Parts.push(box(1.55, .06, .06, frontX + .78, awningY - .19, z + sz * 4.0, '#1c2833'));
+      shopAwningBrackets++;
+    }
+    h22Parts.push(box(1.50, .12, doorW - .45, frontX + .52, .06, z, '#3b4650'));
+    h22Parts.push(box(.76, .12, doorW - .85, frontX + .86, .18, z, '#4a5660'));
+    shopDoorSteps += 2;
+    for (const dz of [sh.doorZ0 - .34, sh.doorZ1 + .34]) {
+      h22Parts.push(box(.06, .52, .06, frontX - .30, 1.22, dz, '#c8d2d8'));
+      shopDoorPulls++;
+    }
+
     const lampColor = sh.kind === 'mart' ? 0xc8f6ff : sh.kind === 'noodle' ? 0xffb066 : sh.kind === 'pharmacy' ? 0xb8ffe5 : sh.kind === 'barber' ? 0x9fd0ff : sh.kind === 'hardware' ? 0xffc070 : 0xffd38a;
     const lamp = new THREE.PointLight(lampColor, IS_MOBILE ? 38 : 72, 21, 1.8);
     lamp.position.set(x - 1.5, 3.35, z); scene.add(lamp);
@@ -1822,12 +1849,12 @@ function buildShops() {
     const quads = [];
     mobileSigns.forEach(({ sh, tex }, i) => {
       ag.drawImage(tex.image, i * 512, 0);
-      const geo = new THREE.PlaneGeometry(9.2, 1.28);
+      const geo = new THREE.PlaneGeometry(9.2, 1.10);
       const uv = geo.attributes.uv;
       const u0 = (i * 512 + 3) / atlasW, u1 = ((i + 1) * 512 - 3) / atlasW;
       for (let k = 0; k < uv.count; k++) uv.setX(k, u0 + uv.getX(k) * (u1 - u0));
       geo.rotateY(Math.PI / 2);
-      geo.translate(sh.x + sh.w / 2 + .18, sh.h - .55, sh.z);
+      geo.translate(sh.x + sh.w / 2 + .16, sh.h - .18, sh.z);
       quads.push(geo);
     });
     const sm = new THREE.Mesh(mergeGeometries(quads, false), new THREE.MeshBasicMaterial({
@@ -1919,6 +1946,13 @@ function buildShops() {
     }));
     dm.name = 'shop-detail-decals'; dm.renderOrder = 3; cityGroup.add(dm);
   }
+  let streetDressingTriangles = 0;
+  if (h22Parts.length) {
+    const sg = mergeGeometries(h22Parts, false);
+    streetDressingTriangles = triOf(sg);
+    const sm = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .66, metalness: .20 }));
+    sm.name = 'shop-street-dressing'; sm.castShadow = false; sm.receiveShadow = !IS_MOBILE; cityGroup.add(sm);
+  }
   globalThis.__H15 = { shops: SHOPS.length, vendors: shopVendors.length, triangles: Math.round(shopTriangles), neonTriangles: Math.round(neonTriangles), glassTriangles: Math.round(glassTriangles), entrances: SHOPS.map(sh => ({ id: sh.id, x: sh.entrance.x, z: sh.entrance.z })) };
   globalThis.__H16 = { jobs: SHOP_JOBS.length, boards: shopJobBoards.length, jobTriangles: Math.round(jobTriangles), boardsData: SHOP_JOBS.map(j => ({ id: j.id, name: j.name, x: j.board.x, z: j.board.z, reward: j.reward, limit: j.limit })) };
   globalThis.__H18 = {
@@ -1976,6 +2010,25 @@ function buildShops() {
     hardwarePropTriangles: Math.round(hardwarePropTriangles),
     exteriorPropTriangles: Math.round(exteriorPropTriangles),
     newDrawCalls: 2
+  };
+  globalThis.__H22 = {
+    shops: SHOPS.length,
+    awnings: SHOPS.length,
+    awningPanels: shopAwningPanels,
+    awningBrackets: shopAwningBrackets,
+    doorSteps: shopDoorSteps,
+    doorPulls: shopDoorPulls,
+    triangles: Math.round(streetDressingTriangles),
+    drawCalls: 1,
+    awningEntries: SHOPS.map(sh => ({ id: sh.id, x: sh.x + sh.w / 2 + .81, y: 3.70, z: sh.z, out: 1.62, width: 8.4 })),
+    mobilePedHead: IS_MOBILE ? [6, 4] : [9, 7],
+    mobilePedEyes: !IS_MOBILE,
+    mobileTreeLobes: IS_MOBILE ? 2 : 3,
+    mobileTraffic: IS_MOBILE ? 9 : 26,
+    mapPins: [
+      { id: 'pharmacy', ox: 20, oy: 24 },
+      { id: 'pawn', ox: 20, oy: -24 }
+    ]
   };
 }
 
@@ -2168,9 +2221,12 @@ function treeGeo(x, z, scale = 1) {
   const p = [];
   p.push(box(.16, 1.55, .16, 0, .78, 0, '#2c2119'));
   p.push(box(.52, .08, .52, 0, .04, 0, '#252d34'));
-  p.push(colorize(new THREE.SphereGeometry(.95, 6, 4).translate(0, 2.25, 0).scale(1, .78, 1), '#1d412d'));
-  p.push(colorize(new THREE.SphereGeometry(.78, 6, 4).translate(-.55, 2.05, .12).scale(1, .8, 1), '#245139'));
-  p.push(colorize(new THREE.SphereGeometry(.72, 6, 4).translate(.48, 2.12, -.15).scale(1, .78, 1), '#2b5d40'));
+  // H22 mobile LOD: two 5x3 canopy lobes instead of three 6x4 lobes.
+  // 23 street trees save ~1.9k triangles; the silhouette still reads at 390px.
+  const seg = IS_MOBILE ? [5, 3] : [6, 4];
+  p.push(colorize(new THREE.SphereGeometry(.95, seg[0], seg[1]).translate(0, 2.25, 0).scale(1, .78, 1), '#1d412d'));
+  p.push(colorize(new THREE.SphereGeometry(.78, seg[0], seg[1]).translate(-.55, 2.05, .12).scale(1, .8, 1), '#245139'));
+  if (!IS_MOBILE) p.push(colorize(new THREE.SphereGeometry(.72, 6, 4).translate(.48, 2.12, -.15).scale(1, .78, 1), '#2b5d40'));
   const g = mergeGeometries(p, false);
   g.scale(scale, scale, scale); g.translate(x, 0, z); return g;
 }
@@ -2735,15 +2791,20 @@ function buildPedestrian(kind = 'civilian') {
     parts.push(box(.05, .07, .15, .36, .73, .24, '#252c38'));
   }
   if (Math.random() < .55) parts.push(box(.34, .38, .15, 0, 1.10, -.22, '#2a3342'));
-  if (Math.random() < .45) parts.push(box(.46, .07, .02, 0, 1.09, -.16, '#0d121b'));
+  if (!IS_MOBILE && Math.random() < .45) parts.push(box(.46, .07, .02, 0, 1.09, -.16, '#0d121b'));
   const skin = new THREE.Color('#d8aa84');
-  const head = new THREE.SphereGeometry(.185, 9, 7); head.translate(0, 1.55, 0);
+  // H22 mobile LOD: keep the 20 walkers, but drop each head from 9x7
+  // to 6x4 segments and skip the two tiny eye boxes. At 390 px the face
+  // is sub-pixel; this buys ~900 triangles for the new shop awnings.
+  const head = new THREE.SphereGeometry(.185, IS_MOBILE ? 6 : 9, IS_MOBILE ? 4 : 7); head.translate(0, 1.55, 0);
   const n = head.attributes.position.count, col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { col[i * 3] = skin.r; col[i * 3 + 1] = skin.g; col[i * 3 + 2] = skin.b; }
   head.setAttribute('color', new THREE.BufferAttribute(col, 3)); parts.push(head);
   parts.push(box(.30, .10, .28, 0, 1.72, 0, '#0d1016'));
-  parts.push(box(.04, .035, .018, -.062, 1.565, .175, '#24170f'));
-  parts.push(box(.04, .035, .018, .062, 1.565, .175, '#24170f'));
+  if (!IS_MOBILE) {
+    parts.push(box(.04, .035, .018, -.062, 1.565, .175, '#24170f'));
+    parts.push(box(.04, .035, .018, .062, 1.565, .175, '#24170f'));
+  }
   const mesh = new THREE.Mesh(mergeGeometries(parts, false), carBodyMat);
   mesh.castShadow = !IS_MOBILE; mesh.receiveShadow = !IS_MOBILE;
   g.add(mesh);
@@ -4339,8 +4400,8 @@ function drawMap() {
   mapPin(g, MARKET.x, MARKET.z, '夜市', '#ffb35c', -13, 23, 'right');
   mapPin(g, SHOPS[0].x, SHOPS[0].z, 'MART', SHOPS[0].accent, 11, -22);
   mapPin(g, SHOPS[1].x, SHOPS[1].z, 'NOODLE', SHOPS[1].accent, -12, 22, 'right');
-  mapPin(g, SHOPS[2].x, SHOPS[2].z, '药局', SHOPS[2].accent, 20, -12);
-  mapPin(g, SHOPS[3].x, SHOPS[3].z, '当铺', SHOPS[3].accent, 20, 12);
+  mapPin(g, SHOPS[2].x, SHOPS[2].z, '药局', SHOPS[2].accent, 20, 24);
+  mapPin(g, SHOPS[3].x, SHOPS[3].z, '当铺', SHOPS[3].accent, 20, -24);
   mapPin(g, SHOPS[4].x, SHOPS[4].z, '理发', SHOPS[4].accent, -30, -12, 'right');
   mapPin(g, SHOPS[5].x, SHOPS[5].z, '五金', SHOPS[5].accent, -30, 12, 'right');
   // player arrow
@@ -4772,7 +4833,10 @@ function buildCars() {
   spawnParkedCar(-4, 42, 0, 'sedan', '#7a1f2b');
   spawnParkedCar(88, -42, Math.PI / 2, 'sports', '#ff3f9a');
   spawnParkedCar(-88, -42, 0, 'taxi', '#e8b93a');
-  for (let i = 0; i < (IS_MOBILE ? 11 : 26); i++) spawnTrafficCar();
+  // H22 mobile LOD: 9 moving cars instead of 11. Mobile draw calls were
+  // brushing the 120 cap and each sedan costs several calls; nine still keeps
+  // the avenue alive while leaving room for the six awnings.
+  for (let i = 0; i < (IS_MOBILE ? 9 : 26); i++) spawnTrafficCar();
 }
 function buildPeds() {
   // H21 mobile LOD: 20 walkers instead of 22. The two far sidewalk spawns pay

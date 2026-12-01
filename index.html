@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#080b14">
+<link rel="icon" href="data:,">
 <title>霓虹港 NEON HARBOR · 开放世界沙盒</title>
 <meta name="description" content="一个用 Three.js 写的开放世界犯罪沙盒：霓虹都市、偷车、追捕、任务与自由探索。">
 <style>:root{
@@ -23468,7 +23469,7 @@ body.mobile .mspeed{display:flex}
       sh.glassQuads = 0;
       if (!flatOnMobile) {
         const cell = text.length > 6 ? 0.075 : 0.095;
-        const info = pixelSignBars(text, frontX + 0.225, sh.h - 0.42, sh.z, cell, 0.12, sh.accent, signBars);
+        const info = pixelSignBars(text, frontX + 0.25, sh.h - 0.08, sh.z, cell, 0.12, sh.accent, signBars);
         sh.signLetters = text;
         sh.signRuns = info.runs;
         sh.signBars = info.runs;
@@ -24034,8 +24035,10 @@ body.mobile .mspeed{display:flex}
     const signBars = [], glassQuads = [];
     const mobileSigns = [];
     const h21Parts = [], detailQuads = [];
+    const h22Parts = [];
     const detailAtlas = makeShopDetailAtlas();
     let barberPoleBands = 0, barberPoleTriangles = 0, hardwareProps = 0, hardwarePropTriangles = 0;
+    let shopAwningPanels = 0, shopAwningBrackets = 0, shopDoorSteps = 0, shopDoorPulls = 0;
     const addSolid = (cx, cz, sw, sd, h) => solids.push({ x0: cx - sw / 2, x1: cx + sw / 2, z0: cz - sd / 2, z1: cz + sd / 2, y0: 0, y1: h, building: true });
     for (const sh of SHOPS) {
       const triStart = parts.length;
@@ -24078,14 +24081,14 @@ body.mobile .mspeed{display:flex}
       if (IS_MOBILE) {
         mobileSigns.push({ sh, tex: signTex });
       } else {
-        const sign = new Mesh(new PlaneGeometry(9.2, 1.28), new MeshBasicMaterial({
+        const sign = new Mesh(new PlaneGeometry(9.2, 1.1), new MeshBasicMaterial({
           map: signTex,
           transparent: true,
           depthWrite: false,
           toneMapped: false,
           side: DoubleSide
         }));
-        sign.position.set(frontX + 0.18, h - 0.55, z);
+        sign.position.set(frontX + 0.16, h - 0.18, z);
         sign.rotation.y = Math.PI / 2;
         sign.name = "shop-sign-" + sh.id;
         cityGroup.add(sign);
@@ -24294,6 +24297,27 @@ body.mobile .mspeed{display:flex}
         hardwareProps += 4;
         hardwarePropTriangles += 24 + 32 + 36;
       }
+      const awningY = 3.7, awningOut = 1.62, awningW = 8.4;
+      for (let k = 0; k < 3; k++) {
+        const panel = new BoxGeometry(awningOut, 0.07, awningW / 3 - 0.035);
+        panel.rotateZ(-0.1);
+        panel.translate(frontX + awningOut / 2, awningY, z - awningW / 3 + k * awningW / 3);
+        colorize(panel, k === 1 ? sh.accent : "#d8d2c0");
+        h22Parts.push(panel);
+        shopAwningPanels++;
+      }
+      h22Parts.push(box(0.12, 0.24, awningW, frontX + awningOut, awningY - 0.24, z, sh.accent));
+      for (const sz of [-1, 1]) {
+        h22Parts.push(box(1.55, 0.06, 0.06, frontX + 0.78, awningY - 0.19, z + sz * 4, "#1c2833"));
+        shopAwningBrackets++;
+      }
+      h22Parts.push(box(1.5, 0.12, doorW - 0.45, frontX + 0.52, 0.06, z, "#3b4650"));
+      h22Parts.push(box(0.76, 0.12, doorW - 0.85, frontX + 0.86, 0.18, z, "#4a5660"));
+      shopDoorSteps += 2;
+      for (const dz of [sh.doorZ0 - 0.34, sh.doorZ1 + 0.34]) {
+        h22Parts.push(box(0.06, 0.52, 0.06, frontX - 0.3, 1.22, dz, "#c8d2d8"));
+        shopDoorPulls++;
+      }
       const lampColor = sh.kind === "mart" ? 13170431 : sh.kind === "noodle" ? 16756838 : sh.kind === "pharmacy" ? 12124133 : sh.kind === "barber" ? 10473727 : sh.kind === "hardware" ? 16760944 : 16765834;
       const lamp = new PointLight(lampColor, IS_MOBILE ? 38 : 72, 21, 1.8);
       lamp.position.set(x - 1.5, 3.35, z);
@@ -24318,12 +24342,12 @@ body.mobile .mspeed{display:flex}
       const quads = [];
       mobileSigns.forEach(({ sh, tex }, i) => {
         ag.drawImage(tex.image, i * 512, 0);
-        const geo = new PlaneGeometry(9.2, 1.28);
+        const geo = new PlaneGeometry(9.2, 1.1);
         const uv = geo.attributes.uv;
         const u0 = (i * 512 + 3) / atlasW, u1 = ((i + 1) * 512 - 3) / atlasW;
         for (let k = 0; k < uv.count; k++) uv.setX(k, u0 + uv.getX(k) * (u1 - u0));
         geo.rotateY(Math.PI / 2);
-        geo.translate(sh.x + sh.w / 2 + 0.18, sh.h - 0.55, sh.z);
+        geo.translate(sh.x + sh.w / 2 + 0.16, sh.h - 0.18, sh.z);
         quads.push(geo);
       });
       const sm = new Mesh(mergeGeometries(quads, false), new MeshBasicMaterial({
@@ -24445,6 +24469,16 @@ body.mobile .mspeed{display:flex}
       dm.renderOrder = 3;
       cityGroup.add(dm);
     }
+    let streetDressingTriangles = 0;
+    if (h22Parts.length) {
+      const sg = mergeGeometries(h22Parts, false);
+      streetDressingTriangles = triOf(sg);
+      const sm = new Mesh(sg, new MeshStandardMaterial({ vertexColors: true, roughness: 0.66, metalness: 0.2 }));
+      sm.name = "shop-street-dressing";
+      sm.castShadow = false;
+      sm.receiveShadow = !IS_MOBILE;
+      cityGroup.add(sm);
+    }
     globalThis.__H15 = { shops: SHOPS.length, vendors: shopVendors.length, triangles: Math.round(shopTriangles), neonTriangles: Math.round(neonTriangles), glassTriangles: Math.round(glassTriangles), entrances: SHOPS.map((sh) => ({ id: sh.id, x: sh.entrance.x, z: sh.entrance.z })) };
     globalThis.__H16 = { jobs: SHOP_JOBS.length, boards: shopJobBoards.length, jobTriangles: Math.round(jobTriangles), boardsData: SHOP_JOBS.map((j) => ({ id: j.id, name: j.name, x: j.board.x, z: j.board.z, reward: j.reward, limit: j.limit })) };
     globalThis.__H18 = {
@@ -24502,6 +24536,25 @@ body.mobile .mspeed{display:flex}
       hardwarePropTriangles: Math.round(hardwarePropTriangles),
       exteriorPropTriangles: Math.round(exteriorPropTriangles),
       newDrawCalls: 2
+    };
+    globalThis.__H22 = {
+      shops: SHOPS.length,
+      awnings: SHOPS.length,
+      awningPanels: shopAwningPanels,
+      awningBrackets: shopAwningBrackets,
+      doorSteps: shopDoorSteps,
+      doorPulls: shopDoorPulls,
+      triangles: Math.round(streetDressingTriangles),
+      drawCalls: 1,
+      awningEntries: SHOPS.map((sh) => ({ id: sh.id, x: sh.x + sh.w / 2 + 0.81, y: 3.7, z: sh.z, out: 1.62, width: 8.4 })),
+      mobilePedHead: IS_MOBILE ? [6, 4] : [9, 7],
+      mobilePedEyes: !IS_MOBILE,
+      mobileTreeLobes: IS_MOBILE ? 2 : 3,
+      mobileTraffic: IS_MOBILE ? 9 : 26,
+      mapPins: [
+        { id: "pharmacy", ox: 20, oy: 24 },
+        { id: "pawn", ox: 20, oy: -24 }
+      ]
     };
   }
   function buildLandmarks() {
@@ -24731,9 +24784,10 @@ body.mobile .mspeed{display:flex}
     const p = [];
     p.push(box(0.16, 1.55, 0.16, 0, 0.78, 0, "#2c2119"));
     p.push(box(0.52, 0.08, 0.52, 0, 0.04, 0, "#252d34"));
-    p.push(colorize(new SphereGeometry(0.95, 6, 4).translate(0, 2.25, 0).scale(1, 0.78, 1), "#1d412d"));
-    p.push(colorize(new SphereGeometry(0.78, 6, 4).translate(-0.55, 2.05, 0.12).scale(1, 0.8, 1), "#245139"));
-    p.push(colorize(new SphereGeometry(0.72, 6, 4).translate(0.48, 2.12, -0.15).scale(1, 0.78, 1), "#2b5d40"));
+    const seg = IS_MOBILE ? [5, 3] : [6, 4];
+    p.push(colorize(new SphereGeometry(0.95, seg[0], seg[1]).translate(0, 2.25, 0).scale(1, 0.78, 1), "#1d412d"));
+    p.push(colorize(new SphereGeometry(0.78, seg[0], seg[1]).translate(-0.55, 2.05, 0.12).scale(1, 0.8, 1), "#245139"));
+    if (!IS_MOBILE) p.push(colorize(new SphereGeometry(0.72, 6, 4).translate(0.48, 2.12, -0.15).scale(1, 0.78, 1), "#2b5d40"));
     const g = mergeGeometries(p, false);
     g.scale(scale, scale, scale);
     g.translate(x, 0, z);
@@ -25387,9 +25441,9 @@ body.mobile .mspeed{display:flex}
       parts.push(box(0.05, 0.07, 0.15, 0.36, 0.73, 0.24, "#252c38"));
     }
     if (Math.random() < 0.55) parts.push(box(0.34, 0.38, 0.15, 0, 1.1, -0.22, "#2a3342"));
-    if (Math.random() < 0.45) parts.push(box(0.46, 0.07, 0.02, 0, 1.09, -0.16, "#0d121b"));
+    if (!IS_MOBILE && Math.random() < 0.45) parts.push(box(0.46, 0.07, 0.02, 0, 1.09, -0.16, "#0d121b"));
     const skin = new Color("#d8aa84");
-    const head = new SphereGeometry(0.185, 9, 7);
+    const head = new SphereGeometry(0.185, IS_MOBILE ? 6 : 9, IS_MOBILE ? 4 : 7);
     head.translate(0, 1.55, 0);
     const n = head.attributes.position.count, col = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
@@ -25400,8 +25454,10 @@ body.mobile .mspeed{display:flex}
     head.setAttribute("color", new BufferAttribute(col, 3));
     parts.push(head);
     parts.push(box(0.3, 0.1, 0.28, 0, 1.72, 0, "#0d1016"));
-    parts.push(box(0.04, 0.035, 0.018, -0.062, 1.565, 0.175, "#24170f"));
-    parts.push(box(0.04, 0.035, 0.018, 0.062, 1.565, 0.175, "#24170f"));
+    if (!IS_MOBILE) {
+      parts.push(box(0.04, 0.035, 0.018, -0.062, 1.565, 0.175, "#24170f"));
+      parts.push(box(0.04, 0.035, 0.018, 0.062, 1.565, 0.175, "#24170f"));
+    }
     const mesh = new Mesh(mergeGeometries(parts, false), carBodyMat);
     mesh.castShadow = !IS_MOBILE;
     mesh.receiveShadow = !IS_MOBILE;
@@ -27467,8 +27523,8 @@ body.mobile .mspeed{display:flex}
     mapPin(g, MARKET.x, MARKET.z, "\u591C\u5E02", "#ffb35c", -13, 23, "right");
     mapPin(g, SHOPS[0].x, SHOPS[0].z, "MART", SHOPS[0].accent, 11, -22);
     mapPin(g, SHOPS[1].x, SHOPS[1].z, "NOODLE", SHOPS[1].accent, -12, 22, "right");
-    mapPin(g, SHOPS[2].x, SHOPS[2].z, "\u836F\u5C40", SHOPS[2].accent, 20, -12);
-    mapPin(g, SHOPS[3].x, SHOPS[3].z, "\u5F53\u94FA", SHOPS[3].accent, 20, 12);
+    mapPin(g, SHOPS[2].x, SHOPS[2].z, "\u836F\u5C40", SHOPS[2].accent, 20, 24);
+    mapPin(g, SHOPS[3].x, SHOPS[3].z, "\u5F53\u94FA", SHOPS[3].accent, 20, -24);
     mapPin(g, SHOPS[4].x, SHOPS[4].z, "\u7406\u53D1", SHOPS[4].accent, -30, -12, "right");
     mapPin(g, SHOPS[5].x, SHOPS[5].z, "\u4E94\u91D1", SHOPS[5].accent, -30, 12, "right");
     const [plx, ply] = mapPoint(player.pos.x, player.pos.z);
@@ -28130,7 +28186,7 @@ body.mobile .mspeed{display:flex}
     spawnParkedCar(-4, 42, 0, "sedan", "#7a1f2b");
     spawnParkedCar(88, -42, Math.PI / 2, "sports", "#ff3f9a");
     spawnParkedCar(-88, -42, 0, "taxi", "#e8b93a");
-    for (let i = 0; i < (IS_MOBILE ? 11 : 26); i++) spawnTrafficCar();
+    for (let i = 0; i < (IS_MOBILE ? 9 : 26); i++) spawnTrafficCar();
   }
   function buildPeds() {
     for (let i = 0; i < (IS_MOBILE ? 12 : 36); i++) spawnPed();
