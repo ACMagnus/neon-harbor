@@ -1,11 +1,26 @@
 # STATUS
 
-更新时间：2026-12-01 16:00（Asia/Shanghai）
-当前阶段：H20 理发店/五金店可进入 + 6 格手机店招图集 / 已部署
+更新时间：2026-12-01 16:56（Asia/Shanghai）
+当前阶段：H21 六店门前微细节 + 手机 70.8k / 已部署
 
 ## 已完成
 
-### H20 最新批次（14:47–16:00）
+### H21 最新批次（16:00–16:56）
+
+- **不新增整店，给 6 家店统一补街面可读细节**：每家 1 块门垫、1 块营业时间牌、1 个双面挑出灯牌；18 个图集单元合成 **1,024×512** 共享贴图，24 个四边形 / **48 triangles / 1 个 draw call**（`shop-detail-decals`，`MeshBasicMaterial`，`renderOrder=3`）。门垫按街面方向铺平，营业牌贴在门侧；灯牌正反各 1 个 quad，避免背面镜像字。
+- **理发店转灯**：6 段开口圆柱带、8 段/圈，共 **96 triangles**，红/白/蓝交替；位于门北侧 `x=-16.37 / y=3.16 / z=-34.68`，上下两根支架。截图 `shots/h21-detail-plaque.png` 可同时看到转灯、营业牌和门垫「理发店 / BARBER」。
+- **五金店外摆**：2 个木箱、1 个钢桶、1 个 A 字招牌，共 **4 件 / 92 triangles**；木箱在店南端 z=-102.3，钢桶 z=-93.2，A 字招牌 z=-94.3，不挡 6m 门洞。外摆道具与 6 个灯牌支架合批为 `shop-detail-props`，**284 triangles / 1 个 draw call**；H21 新增总计 **2 个 draw call**。
+- **历史几何不变**：H20 的 `totalShopTriangles=5528`、`totalNeonTriangles=5888`、`signBars=420`、`signTriangles=5040` 全部保持；H21 只在 `shops` 之外新增 `shop-detail-props` 与 `shop-detail-decals`。
+- **地图补齐 6 家店图钉**：MART、NOODLE、药局、当铺、理发、五金全部可定位；药局/当铺、理发/五金分左右两列偏移，610px 地图上可读但仍略密。截图 `shots/h21-map.png`。
+- **手机 LOD 回收**：手机行人 22→**20**；店面地砖线 5→2、窗框竖梃 3→2，MART 商品/购物篮/促销架、药局药盒、当铺铁栏、面馆圆凳/蒸汽按移动端裁剪，合计回收约 **616 triangles**；桌面几何不受影响。
+- **性能**：`test/perf.mjs` 手机步行 **115 calls / 70,768 triangles**，车内 **112 calls / 74,248 triangles**；出生点另测 **114 / 70,480**，理发店门口 **100 / 68,984**。回到 71k 软预算内，120 calls 硬预算未动。
+- **测试**：`test/h21.mjs` 通过（18 图集单元、1,024×512、24 quads/48 triangles/1 call、理发转灯 6 段/96、五金 4 件/92、外摆 284、`newDrawCalls=2`、BARBER E 进入、手机 20 行人/100 calls/68,984 triangles/48×48 按钮）；`h18`/`h19`/`h20` 通过；`check`、`shops`（6 店/6 商家）、`shopjobs`、`allmissions`（现金 **8525**、`logs []`）、`police`（3 星 4 车、HP 20、死亡/重生 100）通过。
+- 构建 **1,252,762 bytes**（`js 1187.6 KiB`）；`index.html`、`dist/index.html`、`neon-harbor-desktop.html` 三者同步 1,252,762；PC zip 重打 **244,495 bytes**，`unzip -t` 三文件无错误，zip 内 HTML 同为 1,252,762。
+- 代码/构建/README/离线包 commit **`9b3dd28`** 已推送；GitHub Pages `built`，主站/PC 直开/zip 均 **HTTP 200**（1,252,762 / 1,252,762 / 244,495 bytes）。
+- 线上抽验：`__H21` 6 店、18 图集单元、1,024×512、24 quads、48 triangles、1 detail draw call、理发转灯 6 段/96、五金 4 件/92、外摆 284、`newDrawCalls=2`；手机 390×844 为 20 行人、100 calls / 68,984 triangles、48×48「进入」、prompt「点「进入」逛 BARBER」；`pageerror []`。线上唯一 404 是站点根 `/favicon.ico`（浏览器自动请求，不影响运行），H22 补 data URI 图标。
+- 线上截图：`shots/online-h21-barber.png`、`shots/online-h21-hardware.png`、`shots/online-h21-mobile-barber.png`；本地细节截图 `shots/h21-detail-plaque.png`、`shots/h21-detail-blade.png`、`shots/h21-detail-mat.png`、`shots/h21-map.png`。
+
+### H20 批次（14:47–16:00）
 
 - **可进入店面 4→6 家**：新增 `BARBER` 理发店（z=-38，药局和当铺之间）与 `HARDWARE` 五金店（z=-98，当铺南侧一街区），均 22×12.6m、层高 4.5/4.6m、6m 真实门洞；全城可进入室内从 5 处增至 **7 处**（夜市 + 6 店），柜台商家 6 个。
 - 理发店：两张理发椅、镜面墙、收银台、药水架；商品 **修面 + 发型 $18 / +25 HP**。五金店：工具挂板、3 件工具、工作台、工具木箱；商品 **工具箱 $48 / +15 HP / +20 护甲**。两店均可桌面 E 进入、物理步行穿门、手机点「进入/买」。
@@ -210,27 +225,29 @@
 
 ## 正在做
 
-- H20 六店版本已部署并通过线上抽验；正在准备 H21 的 6 家店门口与室内细节，不新增整店。
-- H21 优先做理发店转灯、五金店外摆木箱/油桶、货架标签/地垫，并把手机峰值压回 71k 内。
+- H21 已完成并部署，线上抽验通过；本轮没有留下半成品代码。H22 准备先从手机预算审计开始：71k 只剩约 **232 triangles**、120 calls 只剩约 **5 calls**，不先回收就没有空间加街面物件。
 
 ## 阻塞 / 风险
 
-- 全城可进入室内为 7 处（夜市 + 6 店），但整条街之外绝大多数临街店面仍是贴图；用户“商店能进去”的诉求只覆盖西侧南北一条商业街。
-- 新店仍是低多边形室内：理发椅、镜面、工具挂板都是色块级；五金店从街上看偏空，货架层次在近景才清楚；离写实 3A 有明显距离。
-- 手机软预算 72k 已只剩 **48 triangles** 峰值余量（71,952），120 calls 只剩 **3 calls**（117）；再加整店必须继续裁几何，或把手机行人/交通再降一档。
+- 手机 71k 软预算只剩约 **232 triangles**，120 calls 只剩约 **5 calls**；H22 再加雨棚/台阶/静态车之前，必须先裁移动端几何或把新物件做成近距 LOD。
+- 全城可进入室内仍为 7 处（夜市 + 6 店），西侧商业街之外绝大多数临街店面仍是贴图；用户“商店能进去”的诉求仍只覆盖一条街。
+- 新店仍是低多边形室内：理发椅、镜面、工具挂板都是色块级；五金店从街上看仍偏空；离写实 3A 有明显距离。
+- 6 家店地图图钉已补齐，但药局/当铺标签在 610px 地图上仍略近；需要继续调偏移或缩小字号。
+- 线上唯一控制台 404 是 `/favicon.ico`；`pageerror []`，不影响运行，H22 用 data URI 图标消掉。
 - 真实手机 GPU 帧率仍未实测；headless SwiftShader 只验证逻辑、三角形和 draw call 预算。
 - 游戏进度（现金/任务/位置）仍未存档；只有音频设置写 localStorage。
-- `test/shopjobs.mjs` 已连跑 3 次通过；随机采样仍可能落进建筑并触发 `safeRoadPoint` 兜底，兜底点现在是远角 `GRID[0]+4.4`。
-- H20 未重跑 `economy`、`taxi`、`vehicles`、`landmarks`；`allmissions` 已覆盖五类主线与出租结算。
+- `test/shopjobs.mjs` 仍偶发随机送达点过近的测试 flake，重跑可通过；不是玩法崩溃。
+- H21 未重跑 `economy`、`taxi`、`vehicles`、`landmarks`；`allmissions` 已覆盖五类主线与出租结算，本次现金 **8525**（含随机时间奖金）。
 
 ## 下一小时
 
-- H21：不新增整店，先把 6 家店门口/室内做厚：理发店转灯、五金店外摆木箱/油桶、货架标签/地垫/雨棚，优先用合批盒体和现有材质，不增加 draw call。
-- 同时把手机峰值压回 **71k 内**：优先裁新店内饰、复用店招图集，保持 120 calls 硬预算和 72k 软预算。
-- 有余量再给 6 家店补地图图钉或 1 个店内兼职，不改变已通过的核心循环测试。
+- H22：补“真实街面”而不是再加整店——给 6 家店加雨棚/门前台阶/门把手，另做 8–12 辆路边静态停车；静态车必须用 InstancedMesh 或合批，手机只保留近处 4–6 辆。
+- 先做手机 LOD 预算审计：目标给 H22 新物件腾出 **600–900 triangles**，同时守住 120 calls / 71k 步行预算；若腾不出，就优先做 1 个 draw call 的雨棚，不做静态车。
+- 顺手补 `<link rel="icon" href="data:,">` 消掉 favicon 404；再调一次地图标签偏移，让药局/当铺不叠字。
+- 新增 `test/h22.mjs`，覆盖雨棚/台阶位置、静态车数量与手机预算；回归 `h21`、`perf`、`check`、`shops`。
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （H20，1,243,515 bytes）
-- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,243,515 bytes）
-- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （242,037 bytes）
+- https://acmagnus.github.io/neon-harbor/ （H21，1,252,762 bytes）
+- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,252,762 bytes）
+- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （244,495 bytes）
