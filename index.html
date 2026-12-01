@@ -27006,6 +27006,20 @@ body.mobile .mspeed{display:flex}
     } else el.hidden = true;
   }
   var camTarget = new Vector3();
+  function indoorZone() {
+    const x = player.pos.x, z = player.pos.z;
+    for (const sh of SHOPS) {
+      const fx2 = sh.x + sh.w / 2, bx2 = sh.x - sh.w / 2;
+      if (x < fx2 - 0.05 && x > bx2 + 0.25 && Math.abs(z - sh.z) < sh.d / 2 - 0.25) {
+        return { frontX: fx2, backX: bx2, z0: sh.z - sh.d / 2, z1: sh.z + sh.d / 2, ceil: sh.floorY + sh.h - 0.28 };
+      }
+    }
+    const fx = MARKET.x + MARKET.w / 2, bx = MARKET.x - MARKET.w / 2;
+    if (x < fx - 0.05 && x > bx + 0.25 && Math.abs(z - MARKET.z) < MARKET.d / 2 - 0.25) {
+      return { frontX: fx, backX: bx, z0: MARKET.z - MARKET.d / 2, z1: MARKET.z + MARKET.d / 2, ceil: MARKET.floorY + 5.6 };
+    }
+    return null;
+  }
   function updateCamera(dt) {
     if (!gameStarted) {
       const t = performance.now() * 6e-5;
@@ -27035,6 +27049,12 @@ body.mobile .mspeed{display:flex}
       if (t >= 0 && t < maxT) maxT = Math.max(1.2, t - 0.35);
     }
     if (maxT < len) desired.copy(focus).addScaledVector(new Vector3(dx / len, dy / len, dz / len), maxT);
+    const indoor = inCar ? null : indoorZone();
+    if (indoor) {
+      desired.x = clamp2(desired.x, indoor.backX + 0.55, indoor.frontX - 0.55);
+      desired.z = clamp2(desired.z, indoor.z0 + 0.5, indoor.z1 - 0.5);
+      desired.y = Math.min(desired.y, indoor.ceil);
+    }
     desired.y = Math.max(0.7, desired.y);
     const k = 1 - Math.exp(-9 * dt);
     camera.position.lerp(desired, k);

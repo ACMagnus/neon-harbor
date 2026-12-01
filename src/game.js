@@ -4009,6 +4009,23 @@ function updateMission(dt) {
 
 /* ---------------- camera ---------------- */
 const camTarget = new THREE.Vector3();
+// H24: third-person camera used to sit outside a walk-in shop and stare
+// through the awning/sign, covering half the phone screen on entry. Clamp the
+// camera to the room the player is actually standing in.
+function indoorZone() {
+  const x = player.pos.x, z = player.pos.z;
+  for (const sh of SHOPS) {
+    const fx = sh.x + sh.w / 2, bx = sh.x - sh.w / 2;
+    if (x < fx - .05 && x > bx + .25 && Math.abs(z - sh.z) < sh.d / 2 - .25) {
+      return { frontX: fx, backX: bx, z0: sh.z - sh.d / 2, z1: sh.z + sh.d / 2, ceil: sh.floorY + sh.h - .28 };
+    }
+  }
+  const fx = MARKET.x + MARKET.w / 2, bx = MARKET.x - MARKET.w / 2;
+  if (x < fx - .05 && x > bx + .25 && Math.abs(z - MARKET.z) < MARKET.d / 2 - .25) {
+    return { frontX: fx, backX: bx, z0: MARKET.z - MARKET.d / 2, z1: MARKET.z + MARKET.d / 2, ceil: MARKET.floorY + 5.6 };
+  }
+  return null;
+}
 function updateCamera(dt) {
   if (!gameStarted) {
     const t = performance.now() * .00006;
@@ -4036,6 +4053,12 @@ function updateCamera(dt) {
   }
 
   if (maxT < len) desired.copy(focus).addScaledVector(new THREE.Vector3(dx / len, dy / len, dz / len), maxT);
+  const indoor = inCar ? null : indoorZone();
+  if (indoor) {
+    desired.x = clamp(desired.x, indoor.backX + .55, indoor.frontX - .55);
+    desired.z = clamp(desired.z, indoor.z0 + .5, indoor.z1 - .5);
+    desired.y = Math.min(desired.y, indoor.ceil);
+  }
   desired.y = Math.max(.7, desired.y);
   const k = 1 - Math.exp(-9 * dt);
   camera.position.lerp(desired, k);
