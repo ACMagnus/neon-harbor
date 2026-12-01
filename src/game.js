@@ -233,12 +233,31 @@ const MARKET = {
   x: -28.5, z: 44, w: 23, d: 26, floorY: .34, r: 4.8, sign: 'NIGHT MARKET',
   entrance: { x: -16.4, z: 44 }, doorZ0: 38, doorZ1: 50,
   vendors: [
-    { x: -38.4, z: 38.8, name: '热食', desc: '生命 +40', price: 25, kind: 'health' },
-    { x: -38.4, z: 44.0, name: '防弹衣', desc: '护甲 +50', price: 70, kind: 'armor' },
-    { x: -38.4, z: 49.2, name: '能量饮料', desc: '生命 +20 · 护甲 +15', price: 40, kind: 'combo' }
+    { x: -38.4, z: 38.8, name: '热食', desc: '生命 +40', price: 25, kind: 'health', hp: 40 },
+    { x: -38.4, z: 44.0, name: '防弹衣', desc: '护甲 +50', price: 70, kind: 'armor', armor: 50 },
+    { x: -38.4, z: 49.2, name: '能量饮料', desc: '生命 +20 · 护甲 +15', price: 40, kind: 'combo', hp: 20, armor: 15 }
   ]
 };
 const MARKET_RESERVE = { x0: -42.5, x1: -15.5, z0: 29.5, z1: 58.5 };
+
+// H15: two small walk-in shops on the same west-side frontage as the market.
+// They are deliberately compact: real doors, glass, counters and shelves rather
+// than another painted storefront. One vendor per shop keeps draw calls in check.
+const SHOPS = [
+  {
+    id: 'mart', sign: '24H MART', cn: '便利店', x: -28, z: 18, w: 22, d: 15,
+    floorY: .34, h: 4.8, doorZ0: 15.0, doorZ1: 21.0, accent: '#57f4ff',
+    entrance: { x: -16.4, z: 18 },
+    vendors: [{ x: -34.2, z: 18, name: '便利店套餐', desc: '生命 +30 · 护甲 +25', price: 45, kind: 'combo', hp: 30, armor: 25 }]
+  },
+  {
+    id: 'noodle', sign: 'NOODLE HOUSE', cn: '面馆', x: -28, z: 64.5, w: 22, d: 12.5,
+    floorY: .34, h: 5.0, doorZ0: 61.8, doorZ1: 67.2, accent: '#ff9a4d',
+    entrance: { x: -16.4, z: 64.5 },
+    vendors: [{ x: -34.2, z: 64.5, name: '招牌牛肉面', desc: '生命 +55', price: 28, kind: 'health', hp: 55 }]
+  }
+];
+const shopVendors = [];
 
 function isOnBlock(x, z) {
   for (let i = 0; i < blockCenters.length; i++) {
@@ -249,6 +268,9 @@ function isOnBlock(x, z) {
 }
 function groundAt(x, z) {
   if (x > MARKET.x - MARKET.w / 2 && x < MARKET.x + MARKET.w / 2 && z > MARKET.z - MARKET.d / 2 && z < MARKET.z + MARKET.d / 2) return MARKET.floorY;
+  for (const sh of SHOPS) {
+    if (x > sh.x - sh.w / 2 && x < sh.x + sh.w / 2 && z > sh.z - sh.d / 2 && z < sh.z + sh.d / 2) return sh.floorY;
+  }
   return isOnBlock(x, z) ? 0.28 : 0.02;
 }
 
@@ -358,7 +380,7 @@ function makeGeo(b) {
 /* ---------------- ground / roads / sidewalks ---------------- */
 const cityGroup = new THREE.Group();
 scene.add(cityGroup);
-const landmarks = { arch: null, nova: null, garage: null, market: null };
+const landmarks = { arch: null, nova: null, garage: null, market: null, shops: [] };
 
 function buildGround() {
   const g = new THREE.Mesh(new THREE.PlaneGeometry(1500, 1500), new THREE.MeshStandardMaterial({ color: 0x04060b, roughness: 0.96, metalness: 0.04 }));
@@ -540,6 +562,8 @@ function buildBuildings() {
       if (schance(0.08)) return;
       if (lot.x + lot.w / 2 > MARKET_RESERVE.x0 && lot.x - lot.w / 2 < MARKET_RESERVE.x1 &&
           lot.z + lot.d / 2 > MARKET_RESERVE.z0 && lot.z - lot.d / 2 < MARKET_RESERVE.z1) return;
+      if (SHOPS.some(sh => lot.x + lot.w / 2 > sh.x - sh.w / 2 - 1 && lot.x - lot.w / 2 < sh.x + sh.w / 2 + 1 &&
+          lot.z + lot.d / 2 > sh.z - sh.d / 2 - 1 && lot.z - lot.d / 2 < sh.z + sh.d / 2 + 1)) return;
       const w = lot.w * srr(0.82, 0.95), d = lot.d * srr(0.82, 0.95);
       if (w < 7 || d < 7) return;
       const centrality = 1 - Math.min(1, Math.hypot(lot.x, lot.z) / 300);
@@ -1161,7 +1185,7 @@ function buildMarket() {
     g.position.set(v.x, y0 + .01, v.z);
     g.rotation.y = Math.PI / 2;
     scene.add(g);
-    marketVendors.push({ ...v, group: g });
+    marketVendors.push({ ...v, venue: '夜市', group: g });
   });
   // a few static customers make the market feel occupied without adding more AI
   [[-25.4, 50.1, -Math.PI * .62], [-34.6, 38.6, -Math.PI / 2], [-34.4, 44.1, -Math.PI / 2], [-34.5, 49.3, -Math.PI / 2], [-22.6, 41.4, Math.PI / 2]].forEach(([sx, sz, ry], i) => {
@@ -1170,6 +1194,166 @@ function buildMarket() {
   });
 
   landmarks.market = { x, z, w, d, sign: 'NIGHT MARKET', entrance: { ...MARKET.entrance } };
+}
+
+
+/* ---------------- H15 walk-in shops ---------------- */
+// Two compact storefronts on the same west frontage as the night market.
+// Each one has a real door gap in its collision shell, glass windows, interior
+// counters/shelves, and a vendor you can walk up to.
+function shopGlass(w, h, d, x, y, z) {
+  const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g;
+}
+function buildShops() {
+  const parts = [], neon = [], glass = [];
+  const addSolid = (cx, cz, sw, sd, h) => solids.push({ x0: cx - sw / 2, x1: cx + sw / 2, z0: cz - sd / 2, z1: cz + sd / 2, y0: 0, y1: h, building: true });
+  for (const sh of SHOPS) {
+    const { x, z, w, d, floorY: y0, h } = sh;
+    const frontX = x + w / 2, backX = x - w / 2;
+    const doorH = 2.8, doorW = sh.doorZ1 - sh.doorZ0;
+    const sideZ0 = z - d / 2 + .22, sideZ1 = z + d / 2 - .22;
+
+    // floor slab, tiled interior and wall shell
+    parts.push(box(w, .12, d, x, y0 - .06, z, '#35404d'));
+    parts.push(box(w - 1.0, .04, d - 1.0, x, y0 + .02, z, '#66717c'));
+    for (let i = 0; i < 5; i++) parts.push(box(.045, .012, d - 1.5, backX + 1.4 + i * (w - 2.8) / 4, y0 + .045, z, '#303a44'));
+    parts.push(box(.46, h, d, backX + .23, h / 2, z, '#2b3643'));
+    parts.push(box(w, h, .46, x, h / 2, z - d / 2 + .23, '#2b3643'));
+    parts.push(box(w, h, .46, x, h / 2, z + d / 2 - .23, '#2b3643'));
+
+    // glass storefront either side of the door: low base, header, glass, mullions
+    const segments = [[sideZ0, sh.doorZ0 - .15], [sh.doorZ1 + .15, sideZ1]];
+    for (const [a, b] of segments) {
+      const len = b - a;
+      if (len < .4) continue;
+      const cz = (a + b) / 2;
+      parts.push(box(.42, .62, len, frontX - .21, .31, cz, '#26313d'));
+      parts.push(box(.42, h - 3.1, len, frontX - .21, (h + 3.1) / 2, cz, '#26313d'));
+      glass.push(shopGlass(.06, 2.48, len - .34, frontX - .40, 1.81, cz));
+      for (let k = 0; k <= 2; k++) parts.push(box(.10, 2.62, .08, frontX - .34, 1.75, a + .19 + k * (len - .38) / 2, '#141d27'));
+      addSolid(frontX - .21, cz, .42, len, h);
+    }
+    // door jambs and header leave a real 6m opening
+    parts.push(box(.48, doorH + .35, .32, frontX - .24, (doorH + .35) / 2, sh.doorZ0 - .16, '#1b2531'));
+    parts.push(box(.48, doorH + .35, .32, frontX - .24, (doorH + .35) / 2, sh.doorZ1 + .16, '#1b2531'));
+    parts.push(box(.5, h - doorH, doorW + .7, frontX - .25, (doorH + h) / 2, z, '#1b2531'));
+    parts.push(box(.8, .06, doorW, frontX - .1, y0 + .03, z, '#131b24'));
+    // roof, parapet and canopy
+    parts.push(box(w + .6, .28, d + .6, x, h + .14, z, '#121b26'));
+    parts.push(box(w + .3, .42, .18, x, h + .34, z - d / 2 - .08, '#1d2936'));
+    parts.push(box(w + .3, .42, .18, x, h + .34, z + d / 2 + .08, '#1d2936'));
+    parts.push(box(1.25, .14, doorW + 1.3, frontX + .55, 3.42, z, '#1d2835'));
+    for (const zz of [sh.doorZ0 - .55, sh.doorZ1 + .55]) parts.push(box(1.18, .10, .10, frontX + .55, 3.30, zz, sh.accent));
+    neon.push(box(.08, .07, d - 1.5, frontX - .02, h - .08, z, sh.accent));
+    neon.push(box(.07, .06, doorW + .7, frontX + 1.16, 3.50, z, sh.accent));
+
+    // fascia sign
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 1.28), new THREE.MeshBasicMaterial({
+      map: signTexture(sh.sign, sh.accent, false), transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide
+    }));
+    sign.position.set(frontX + .06, h - .55, z); sign.rotation.y = Math.PI / 2; sign.name = 'shop-sign-' + sh.id; cityGroup.add(sign);
+
+    if (sh.id === 'mart') {
+      // checkout island, back shelves, fridge and ceiling strips
+      const cx = -32.6;
+      parts.push(box(1.15, 1.05, 5.8, cx, y0 + .53, z, '#6b4a32'));
+      parts.push(box(1.42, .09, 6.1, cx, y0 + 1.08, z, '#171f28'));
+      parts.push(box(.42, .26, .62, cx + .12, y0 + 1.24, z - 1.1, '#202b36'));
+      parts.push(box(.46, .18, .40, cx + .08, y0 + 1.42, z - 1.1, '#8adfff'));
+      addSolid(cx, z, 1.45, 5.9, 1.15);
+      const shelfX = backX + .78;
+      parts.push(box(1.0, 2.65, 7.6, shelfX, y0 + 1.33, z, '#4a3428'));
+      for (let k = 0; k < 3; k++) {
+        parts.push(box(.08, .06, 6.9, shelfX + .52, y0 + .78 + k * .62, z, '#111923'));
+        neon.push(box(.045, .028, 6.8, shelfX + .57, y0 + .805 + k * .62, z, '#c8f6ff'));
+      }
+      for (const dz of [-2.8, 0, 2.8]) parts.push(box(.90, 2.45, .07, shelfX + .02, y0 + 1.28, z + dz, '#2e231d'));
+      const prodCols = ['#e7c46a', '#d05c5c', '#68c89a', '#7da7d8', '#e0e0d2', '#b979c8'];
+      for (let k = 0; k < 12; k++) parts.push(box(.30, .26, .34, shelfX + .72, y0 + .94 + (k % 3) * .62, z - 3.1 + Math.floor(k / 3) * 2.05, prodCols[k % prodCols.length]));
+      addSolid(shelfX, z, 1.1, 7.7, 2.8);
+      // basket stack by the door and a low promo rack
+      for (let k = 0; k < 4; k++) parts.push(box(.58, .24, .44, -20.8, y0 + .14 + k * .26, sh.doorZ1 + 1.0, k % 2 ? '#2d7f86' : '#3e9aa0'));
+      parts.push(box(2.4, 1.15, .80, -23.0, y0 + .58, z + d / 2 - 2.0, '#2a3541'));
+      for (let k = 0; k < 4; k++) parts.push(box(.34, .24, .30, -24.0 + (k % 2) * .72, y0 + 1.0, z + d / 2 - 2.0 + (k > 1 ? .30 : -.30), prodCols[(k + 2) % prodCols.length]));
+      // glass-door drink fridge on the north wall
+      parts.push(box(3.4, 2.55, .92, -24.2, y0 + 1.27, z - d / 2 + 1.12, '#1b2633'));
+      glass.push(shopGlass(3.0, 2.0, .05, -24.2, y0 + 1.42, z - d / 2 + 1.62));
+      for (let k = 0; k < 5; k++) neon.push(box(.04, .04, .58, -25.5 + k * .64, y0 + .95, z - d / 2 + 1.62, '#57f4ff'));
+      // south wall shelves
+      parts.push(box(5.4, 2.1, .92, -25.6, y0 + 1.05, z + d / 2 - 1.12, '#3b2a22'));
+      for (let k = 0; k < 3; k++) parts.push(box(4.8, .06, .04, -25.6, y0 + .72 + k * .58, z + d / 2 - 1.60, '#111923'));
+      for (let k = 0; k < 8; k++) parts.push(box(.32, .25, .28, -27.7 + (k % 4) * 1.35, y0 + .87 + Math.floor(k / 4) * .58, z + d / 2 - 1.55, prodCols[(k + 3) % prodCols.length]));
+      addSolid(-25.6, z + d / 2 - 1.1, 5.6, 1.0, 2.2);
+      for (let k = 0; k < 3; k++) neon.push(box(5.2, .055, .10, -28.2, 4.05, z - 4.6 + k * 4.6, '#c8f6ff'));
+    } else {
+      // noodle counter, stools, kitchen block, bowls and red lanterns
+      const cx = -32.4;
+      parts.push(box(1.3, 1.12, 7.6, cx, y0 + .56, z, '#6b3a2d'));
+      parts.push(box(1.58, .10, 7.9, cx, y0 + 1.12, z, '#171f28'));
+      addSolid(cx, z, 1.6, 7.7, 1.2);
+      for (let k = 0; k < 3; k++) {
+        const sz = z - 2.3 + k * 2.3;
+        parts.push(cylGeo(.28, .32, .55, 8, -30.65, y0 + .28, sz, '#2a2119'));
+        parts.push(cylGeo(.35, .35, .08, 8, -30.65, y0 + .60, sz, '#8a3a2c'));
+      }
+      // kitchen counter and stock pots
+      parts.push(box(1.25, 1.45, 7.8, backX + .78, y0 + .72, z, '#3a2a24'));
+      parts.push(box(1.45, .10, 8.0, backX + .78, y0 + 1.47, z, '#161e27'));
+      for (let k = 0; k < 3; k++) {
+        const pz = z - 2.4 + k * 2.4;
+        parts.push(cylGeo(.52, .46, .52, 10, backX + .78, y0 + 1.72, pz, '#59616a'));
+        parts.push(cylGeo(.40, .40, .05, 10, backX + .78, y0 + 1.99, pz, '#262e37'));
+        neon.push(cylGeo(.48, .48, .035, 10, backX + .78, y0 + 1.69, pz, '#ff7a3d'));
+      }
+      addSolid(backX + .78, z, 1.45, 7.9, 2.0);
+      // two small tables along the south wall
+      for (const tz of [z - 3.8, z + 3.8]) {
+        parts.push(box(2.4, .10, 1.15, -24.8, y0 + .76, tz, '#4c3326'));
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.push(box(.10, .76, .10, -24.8 + sx * .95, y0 + .38, tz + sz * .42, '#202a35'));
+        addSolid(-24.8, tz, 2.5, 1.25, .9);
+      }
+      // red lanterns and steam
+      for (const lz of [z - 4.4, z + 4.4]) {
+        parts.push(box(.05, .65, .05, -28.0, 3.75, lz, '#2b1b18'));
+        parts.push(colorize(new THREE.SphereGeometry(.22, 8, 5).translate(-28.0, 3.35, lz).scale(1, 1.3, 1), '#ff5a3c'));
+        neon.push(box(.10, .04, .10, -28.0, 3.05, lz, '#ffb066'));
+      }
+      for (let k = 0; k < 10; k++) neon.push(box(.04, .04, .04, backX + 1.4 + (k % 5) * .45, 2.15 + (k % 3) * .22, z - 2.8 + Math.floor(k / 5) * 5.6, '#ffb066'));
+      for (let k = 0; k < 3; k++) neon.push(box(5.6, .06, .10, -27.0, 4.20, z - 3.2 + k * 3.2, '#ffd6a0'));
+    }
+
+    const lamp = new THREE.PointLight(sh.id === 'mart' ? 0xc8f6ff : 0xffb066, IS_MOBILE ? 38 : 72, 21, 1.8);
+    lamp.position.set(x - 1.5, 3.35, z); scene.add(lamp);
+    if (sh.id === 'mart') {
+      const backLamp = new THREE.PointLight(0xbfe8ff, IS_MOBILE ? 22 : 38, 12, 1.8);
+      backLamp.position.set(backX + 2.0, 2.9, z); scene.add(backLamp);
+    }
+
+    const v = sh.vendors[0];
+    const vg = buildPedestrian('vendor');
+    vg.position.set(v.x, y0 + .01, v.z); vg.rotation.y = Math.PI / 2; scene.add(vg);
+    shopVendors.push({ ...v, venue: sh.sign, shop: sh.id, group: vg });
+    landmarks.shops.push({ id: sh.id, sign: sh.sign, cn: sh.cn, x, z, w, d, entrance: { ...sh.entrance } });
+  }
+
+  let shopTriangles = 0, neonTriangles = 0, glassTriangles = 0;
+  if (parts.length) {
+    const geo = mergeGeometries(parts, false);
+    shopTriangles = (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .74, metalness: .26 }));
+    mesh.name = 'shops'; mesh.castShadow = false; mesh.receiveShadow = !IS_MOBILE; cityGroup.add(mesh);
+  }
+  if (neon.length) {
+    const ng = mergeGeometries(neon, false); neonTriangles = (ng.index ? ng.index.count : ng.attributes.position.count) / 3;
+    const nm = new THREE.Mesh(ng, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+    nm.name = 'shop-neon'; cityGroup.add(nm);
+  }
+  if (glass.length) {
+    const gg = mergeGeometries(glass, false); glassTriangles = (gg.index ? gg.index.count : gg.attributes.position.count) / 3;
+    const gm = new THREE.Mesh(gg, new THREE.MeshPhysicalMaterial({ color: 0x8adfff, transparent: true, opacity: .13, roughness: .08, metalness: .2, depthWrite: false, side: THREE.DoubleSide }));
+    gm.name = 'shop-glass'; cityGroup.add(gm);
+  }
+  globalThis.__H15 = { shops: SHOPS.length, vendors: shopVendors.length, triangles: Math.round(shopTriangles), neonTriangles: Math.round(neonTriangles), glassTriangles: Math.round(glassTriangles), entrances: SHOPS.map(sh => ({ id: sh.id, x: sh.entrance.x, z: sh.entrance.z })) };
 }
 
 /* ---------------- landmarks ---------------- */
@@ -1305,7 +1489,8 @@ function insideAnyBuilding(x, z, m = 1) {
   return buildings.some(b => Math.abs(x - b.x) < b.w / 2 + m && Math.abs(z - b.z) < b.d / 2 + m);
 }
 function inMarketReserve(x, z, m = 1) {
-  return x > MARKET_RESERVE.x0 - m && x < MARKET_RESERVE.x1 + m && z > MARKET_RESERVE.z0 - m && z < MARKET_RESERVE.z1 + m;
+  if (x > MARKET_RESERVE.x0 - m && x < MARKET_RESERVE.x1 + m && z > MARKET_RESERVE.z0 - m && z < MARKET_RESERVE.z1 + m) return true;
+  return SHOPS.some(sh => x > sh.x - sh.w / 2 - m && x < sh.x + sh.w / 2 + m && z > sh.z - sh.d / 2 - m && z < sh.z + sh.d / 2 + m);
 }
 function cylGeo(rt, rb, h, seg, x, y, z, color) {
   const g = new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -1369,7 +1554,8 @@ function treeGeo(x, z, scale = 1) {
 function buildSidewalkDetails() {
   const parts = [];
   blockCenters.forEach((blk, bi) => {
-    for (let k = 0; k < 2; k++) {
+    const propCount = IS_MOBILE ? 1 : 2;
+    for (let k = 0; k < propCount; k++) {
       const side = (bi + k) % 4;
       const off = BLOCK / 2 - 2.35;
       const along = -18 + ((bi * 11 + k * 19) % 36);
@@ -1390,6 +1576,7 @@ function buildSidewalkDetails() {
   // street trees on the wide sidewalks
   let treeCount = 0, treeSkips = 0;
   blockCenters.forEach((blk, bi) => {
+    if (IS_MOBILE && bi % 2) return;
     const side = (bi + 2) % 4, off = BLOCK / 2 - 1.65;
     const along = -16 + ((bi * 17) % 32);
     let x = 0, z = 0;
@@ -1401,7 +1588,8 @@ function buildSidewalkDetails() {
     parts.push(treeGeo(x, z, .9 + ((bi * 7) % 5) * .035)); treeCount++;
   });
   // hand-placed row trees keep the spawn street from reading as an empty runway
-  [[-10.6, 12], [-10.6, 36], [-10.6, 60], [10.6, 12], [10.6, 36], [10.6, 60], [-14.8, 34], [-14.8, 54], [14.8, 30]].forEach(([x, z]) => {
+  [[-10.6, 12], [-10.6, 36], [-10.6, 60], [10.6, 12], [10.6, 36], [10.6, 60], [-14.8, 34], [-14.8, 54], [14.8, 30]].forEach(([x, z], i) => {
+    if (IS_MOBILE && i % 2) return;
     if (insideAnyBuilding(x, z, .6) || inMarketReserve(x, z, .8)) return;
     parts.push(treeGeo(x, z, 1.05)); treeCount++;
   });
@@ -2393,36 +2581,68 @@ function updatePickups(dt) {
 }
 
 /* ---------------- player / car control ---------------- */
+function portalAt() {
+  if (player.inCar || player.dead) return null;
+  let best = null, bd = 5.2;
+  const dm = dist2(player.pos.x, player.pos.z, MARKET.entrance.x, MARKET.entrance.z);
+  if (dm < bd && player.pos.x > MARKET.x + MARKET.w / 2 - 1.2) {
+    bd = dm;
+    best = { kind: 'market', sign: 'NIGHT MARKET', z: MARKET.z, floorY: MARKET.floorY,
+      frontX: MARKET.x + MARKET.w / 2, entrance: MARKET.entrance };
+  }
+  for (const sh of SHOPS) {
+    const d = dist2(player.pos.x, player.pos.z, sh.entrance.x, sh.entrance.z);
+    if (d < bd && player.pos.x > sh.x + sh.w / 2 - 1.2) {
+      bd = d;
+      best = { kind: 'shop', id: sh.id, sign: sh.sign, z: sh.z, floorY: sh.floorY,
+        frontX: sh.x + sh.w / 2, entrance: sh.entrance };
+    }
+  }
+  return best;
+}
 function nearMarketEntrance() {
-  return !player.inCar && !player.dead && dist2(player.pos.x, player.pos.z, MARKET.entrance.x, MARKET.entrance.z) < 5.2 && player.pos.x > MARKET.x + MARKET.w / 2 - 1.2;
+  const p = portalAt();
+  return !!p && p.kind === 'market';
+}
+function nearShopEntrance(id = null) {
+  const p = portalAt();
+  return p && p.kind === 'shop' && (!id || p.id === id) ? p : null;
 }
 function nearestVendor() {
   if (player.inCar || player.dead) return null;
   let best = null, bd = 4.2;
-  for (const v of marketVendors) {
+  for (const list of [marketVendors, shopVendors]) for (const v of list) {
     const d = dist2(player.pos.x, player.pos.z, v.x, v.z);
     if (d < bd) { bd = d; best = v; }
   }
   return best;
 }
-function enterMarket() {
-  if (!nearMarketEntrance()) return false;
-  player.pos.set(MARKET.x + MARKET.w / 2 - 3.2, MARKET.floorY, MARKET.z);
+function enterPortal(p = portalAt()) {
+  if (!p) return false;
+  player.pos.set(p.frontX - 3.2, p.floorY, p.z);
   player.heading = -Math.PI / 2;
   player.group.position.copy(player.pos); player.group.rotation.y = player.heading;
   camTarget.copy(player.pos).add(new THREE.Vector3(0, 1.4, 0));
-  toast('进入夜市 · 走到摊位前按 E 购买');
+  toast(p.kind === 'market' ? '进入夜市 · 走到摊位前按 E 购买' : '进入 ' + p.sign + ' · 走到柜台前按 E 购买');
   return true;
+}
+function enterMarket() {
+  const p = portalAt();
+  return !!p && p.kind === 'market' && enterPortal(p);
+}
+function enterShop(id) {
+  const p = portalAt();
+  return !!p && p.kind === 'shop' && (!id || p.id === id) && enterPortal(p);
 }
 function buyVendor(v = nearestVendor()) {
   if (!v) return false;
   if (player.cash < v.price) { toast('现金不足 · ' + v.name + ' 需要 $' + v.price); return false; }
   player.cash -= v.price;
-  if (v.kind === 'health') { player.hp = Math.min(100, player.hp + 40); sfx('health'); }
-  else if (v.kind === 'armor') { player.armor = Math.min(100, player.armor + 50); sfx('armor'); }
-  else { player.hp = Math.min(100, player.hp + 20); player.armor = Math.min(100, player.armor + 15); sfx('health'); }
+  if (v.hp) player.hp = Math.min(100, player.hp + v.hp);
+  if (v.armor) player.armor = Math.min(100, player.armor + v.armor);
+  sfx(v.kind === 'armor' ? 'armor' : 'health');
   burst(v.x, v.z, v.kind === 'armor' ? 0x4da6ff : 0x43f5a0, 10);
-  toast('夜市 · ' + v.name + ' ' + v.desc + ' · -$' + v.price);
+  toast((v.venue || '夜市') + ' · ' + v.name + ' ' + v.desc + ' · -$' + v.price);
   return true;
 }
 function nearGarage() {
@@ -3094,8 +3314,9 @@ function updateHUD(dt) {
   if (tg) tg.classList.toggle('near', !garageOpen && nearGarage());
   const mk = $('touchMarket');
   const vendorNow = nearestVendor();
+  const portal = portalAt();
   if (mk) {
-    const canBuy = !!vendorNow || (!inCar && nearMarketEntrance());
+    const canBuy = !!vendorNow || !!portal;
     mk.classList.toggle('near', canBuy);
     const label = mk.querySelector('span');
     if (label) label.textContent = vendorNow ? '买' : '进入';
@@ -3115,9 +3336,10 @@ function updateHUD(dt) {
       prompt.hidden = false;
       prompt.innerHTML = hasTouch ? '点「买」· ' + vendorNow.name + ' $' + vendorNow.price : '<b>E</b> 买 ' + vendorNow.name + ' · ' + vendorNow.desc + ' · $' + vendorNow.price;
     }
-    else if (nearMarketEntrance()) {
+    else if (portal) {
       prompt.hidden = false;
-      prompt.innerHTML = hasTouch ? '点「进入」逛夜市' : '<b>E</b> 进入夜市 · NIGHT MARKET';
+      const name = portal.kind === 'market' ? '夜市 · NIGHT MARKET' : portal.sign;
+      prompt.innerHTML = hasTouch ? '点「进入」逛 ' + name : '<b>E</b> 进入 ' + name;
     }
     else if (nearGarage()) {
       prompt.hidden = false;
@@ -3295,6 +3517,13 @@ function drawMap() {
     g.fillRect(bx, by, bw, bd);
     g.strokeStyle = 'rgba(87,244,255,.10)'; g.lineWidth = 1; g.strokeRect(bx, by, bw, bd);
   }
+  // walk-in shops are landmarks, not generic building footprints
+  for (const sh of SHOPS) {
+    const [sx, sy] = mapPoint(sh.x - sh.w / 2, sh.z - sh.d / 2);
+    g.fillStyle = '#18323c'; g.fillRect(sx, sy, sh.w * s, sh.d * s);
+    g.strokeStyle = sh.accent; g.lineWidth = 1.2; g.globalAlpha = .55;
+    g.strokeRect(sx, sy, sh.w * s, sh.d * s); g.globalAlpha = 1;
+  }
   // park and paths
   const [px0, py0] = mapPoint(PARK.x - 29, PARK.z - 29);
   g.fillStyle = '#0b2b1f'; g.fillRect(px0, py0, 58 * s, 58 * s);
@@ -3358,7 +3587,9 @@ function drawMap() {
   mapPin(g, -109.5, -25.5, 'NOVA', '#ff3f9a', -11, -22, 'right');
   mapPin(g, 0, 231, 'GATE', '#57f4ff', 11, -22);
   mapPin(g, GARAGE.x, GARAGE.z, 'GARAGE', '#43f5a0', -13, 27, 'right');
-  mapPin(g, MARKET.x, MARKET.z, '夜市', '#ffb35c', 12, 23, 'right');
+  mapPin(g, MARKET.x, MARKET.z, '夜市', '#ffb35c', -13, 23, 'right');
+  mapPin(g, SHOPS[0].x, SHOPS[0].z, 'MART', SHOPS[0].accent, 11, -22);
+  mapPin(g, SHOPS[1].x, SHOPS[1].z, 'NOODLE', SHOPS[1].accent, -12, 22, 'right');
   // player arrow
   const [plx, ply] = mapPoint(player.pos.x, player.pos.z);
   const heading = player.inCar ? player.inCar.heading : player.heading;
@@ -3627,7 +3858,7 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'KeyF') { if (player.inCar) exitCar(); else enterCar(nearestCar(4.8)); }
   if (e.code === 'KeyE') {
     if (nearestVendor()) buyVendor();
-    else if (nearMarketEntrance()) enterMarket();
+    else if (portalAt()) enterPortal();
     else if (nearGarage()) openGarage();
     else if (!mission && missionCooldown <= 0 && dist2(player.pos.x, player.pos.z, MISSION_PO.x, MISSION_PO.z) < 7) startMission();
   }
@@ -3790,7 +4021,7 @@ function buildCars() {
   for (let i = 0; i < (IS_MOBILE ? 15 : 26); i++) spawnTrafficCar();
 }
 function buildPeds() {
-  for (let i = 0; i < (IS_MOBILE ? 22 : 36); i++) spawnPed();
+  for (let i = 0; i < (IS_MOBILE ? 18 : 36); i++) spawnPed();
   for (const z of [18, 30, 42, 54, 66]) {
     spawnPedAt(rand(12, 26), z + rand(-3, 3));
     spawnPedAt(-rand(10.5, 13), z + rand(-3, 3));
@@ -3812,7 +4043,7 @@ async function boot() {
   setLoad(24, '正在生成街区…'); await nextFrame();
   buildBuildings();
   setLoad(48, '正在点亮霓虹…'); await nextFrame();
-  buildStreetlights(); buildPark(); buildCityLights(); buildStreetProps(); buildHarborEdge(); buildLandmarks(); buildMarket();
+  buildStreetlights(); buildPark(); buildCityLights(); buildStreetProps(); buildHarborEdge(); buildLandmarks(); buildMarket(); buildShops();
   setLoad(62, '正在准备车辆…'); await nextFrame();
   buildPlayerModel(); buildCars(); buildPeds(); initPickups(); createBeacon();
   setLoad(82, '正在校准镜头…'); await nextFrame();
@@ -3832,7 +4063,7 @@ function startGame() {
   initAudio();
   document.body.classList.add('started');
   if (!IS_MOBILE) { try { canvas.requestPointerLock && canvas.requestPointerLock(); } catch (e) { } }
-  toast('欢迎来到霓虹港 · 蓝圈接任务 · 西侧夜市可进入');
+  toast('欢迎来到霓虹港 · 蓝圈接任务 · 西侧夜市和两家小店可进入');
   if (rain) rain.visible = true;
   camYaw = player.heading + Math.PI; camPitch = .30; camDist = 6.6;
   camTarget.copy(player.pos).add(new THREE.Vector3(0, 1.45, 0));
@@ -3847,7 +4078,7 @@ document.querySelectorAll('[data-car]').forEach(btn => btn.addEventListener('cli
 $('garageClose').addEventListener('click', closeGarage);
 $('touchGarage').addEventListener('click', () => openGarage());
 $('touchHorn').addEventListener('click', () => honk());
-$('touchMarket').addEventListener('click', () => { if (nearestVendor()) buyVendor(); else enterMarket(); });
+$('touchMarket').addEventListener('click', () => { if (nearestVendor()) buyVendor(); else enterPortal(); });
 $('mapClose').addEventListener('click', closeMap);
 $('radarWrap').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleMap(); });
 $('mapPanel').addEventListener('click', (e) => { if (e.target === $('mapPanel')) closeMap(); });
@@ -3949,6 +4180,7 @@ window.__NH = {
   get landmarks() { return landmarks; },
   get market() { return { ...MARKET, vendors: marketVendors.map(v => ({ x: v.x, z: v.z, name: v.name, price: v.price })) }; },
   get marketVendors() { return marketVendors; },
+  get shops() { return { list: SHOPS.map(sh => ({ id: sh.id, sign: sh.sign, x: sh.x, z: sh.z, w: sh.w, d: sh.d, entrance: { ...sh.entrance } })), vendors: shopVendors.map(v => ({ x: v.x, z: v.z, name: v.name, price: v.price, shop: v.shop, venue: v.venue })) }; },
   get garage() { return { ...GARAGE, open: garageOpen, loaner: garageLoaner }; },
   get garageOpen() { return garageOpen; },
   get mapOpen() { return mapOpen; },
@@ -4015,6 +4247,9 @@ __NH.provokePeds = (x, z, r) => provokePeds(x, z, r);
 __NH.nearVendor = () => nearestVendor();
 __NH.nearMarket = () => nearMarketEntrance();
 __NH.enterMarket = () => enterMarket();
+__NH.portal = () => portalAt();
+__NH.nearShop = (id) => !!nearShopEntrance(id);
+__NH.enterShop = (id) => enterShop(id);
 __NH.buyVendor = (v) => buyVendor(v || nearestVendor());
 __NH.openGarage = (force = true) => openGarage(force);
 __NH.closeGarage = () => closeGarage();
