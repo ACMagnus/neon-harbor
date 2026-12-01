@@ -255,16 +255,34 @@ const SHOP_REFLECTION_STRIPS = [
 ];
 const SHOPS = [
   {
-    id: 'mart', sign: '24H MART', cn: '便利店', x: -28, z: 18, w: 22, d: 15,
+    id: 'mart', kind: 'mart', sign: '24H MART', letters: 'MART', cn: '便利店',
+    subtitle: '便利店 · 24 小时营业', x: -28, z: 18, w: 22, d: 15,
     floorY: .34, h: 4.8, doorZ0: 15.0, doorZ1: 21.0, accent: '#57f4ff',
     entrance: { x: -16.4, z: 18 },
     vendors: [{ x: -34.2, z: 18, name: '便利店套餐', desc: '生命 +30 · 护甲 +25', price: 45, kind: 'combo', hp: 30, armor: 25 }]
   },
   {
-    id: 'noodle', sign: 'NOODLE HOUSE', cn: '面馆', x: -28, z: 64.5, w: 22, d: 12.5,
+    id: 'noodle', kind: 'noodle', sign: 'NOODLE HOUSE', letters: 'NOODLE', cn: '面馆',
+    subtitle: '面馆 · 热汤现煮', x: -28, z: 64.5, w: 22, d: 12.5,
     floorY: .34, h: 5.0, doorZ0: 61.8, doorZ1: 67.2, accent: '#ff9a4d',
     entrance: { x: -16.4, z: 64.5 },
     vendors: [{ x: -34.2, z: 64.5, name: '招牌牛肉面', desc: '生命 +55', price: 28, kind: 'health', hp: 55 }]
+  },
+  {
+    // H19: third walk-in interior, on the north half of the same west frontage.
+    id: 'pharmacy', kind: 'pharmacy', sign: 'PHARMACY', letters: 'PHARMACY', cn: '药局',
+    subtitle: '药局 · 24 小时急救', x: -28, z: -18, w: 22, d: 13,
+    floorY: .34, h: 4.6, doorZ0: -21.0, doorZ1: -15.0, accent: '#43f5a0',
+    entrance: { x: -16.4, z: -18 },
+    vendors: [{ x: -34.2, z: -18, name: '急救包', desc: '生命 +35 · 护甲 +10', price: 35, kind: 'combo', hp: 35, armor: 10 }]
+  },
+  {
+    // H19: pawn shop with a caged counter and locked display cases.
+    id: 'pawn', kind: 'pawn', sign: 'PAWN SHOP', letters: 'PAWN', cn: '当铺',
+    subtitle: '当铺 · 收当抵押', x: -28, z: -58, w: 22, d: 13,
+    floorY: .34, h: 4.7, doorZ0: -61.0, doorZ1: -55.0, accent: '#ffd166',
+    entrance: { x: -16.4, z: -58 },
+    vendors: [{ x: -34.2, z: -58, name: '二手防弹衣', desc: '护甲 +45', price: 58, kind: 'armor', armor: 45 }]
   }
 ];
 const shopVendors = [];
@@ -893,18 +911,23 @@ function signTexture(text, color, vertical = false) {
   return canvasTexture(c);
 }
 /* ---------------- H18 storefront detail ---------------- */
-// Tiny 3x5 pixel font. It is deliberately blocky: the letters are built as
+// Tiny 5x7 pixel font. It is deliberately blocky: the letters are built as
 // merged extruded bars, so they read as physical signage without a font asset.
 const PIXEL5X7 = {
   A: ['01110','10001','10001','11111','10001','10001','10001'],
+  C: ['01110','10001','10000','10000','10000','10001','01110'],
   D: ['11110','10001','10001','10001','10001','10001','11110'],
   E: ['11111','10000','10000','11110','10000','10000','11111'],
+  H: ['10001','10001','10001','11111','10001','10001','10001'],
   L: ['10000','10000','10000','10000','10000','10000','11111'],
   M: ['10001','11011','10101','10101','10101','10001','10001'],
   N: ['10001','11001','10101','10011','10001','10001','10001'],
   O: ['01110','10001','10001','10001','10001','10001','01110'],
+  P: ['11110','10001','10001','11110','10000','10000','10000'],
   R: ['11110','10001','10001','11110','10100','10010','10001'],
-  T: ['11111','00100','00100','00100','00100','00100','00100']
+  T: ['11111','00100','00100','00100','00100','00100','00100'],
+  W: ['10001','10001','10001','10101','10101','11011','10001'],
+  Y: ['10001','10001','01010','00100','00100','00100','00100']
 };
 function pixelSignBars(text, x, y, z, cell, depth, color, out) {
   const chars = [...text.toUpperCase()];
@@ -936,7 +959,7 @@ function pixelSignBars(text, x, y, z, cell, depth, color, out) {
   });
   return { runs, width: cols * cell };
 }
-function shopFasciaTexture(subtitle, accent) {
+function shopFasciaTexture(subtitle, accent, title = '') {
   const W = 512, H = 128, c = canvas2d(W, H), g = c.getContext('2d');
   const bg = g.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, 'rgba(12,21,32,.96)');
@@ -950,6 +973,13 @@ function shopFasciaTexture(subtitle, accent) {
   g.fillRect(24, 18, W - 48, 2); g.fillRect(24, 78, W - 48, 1);
   g.globalAlpha = 1;
   g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (title) {
+    g.shadowColor = accent; g.shadowBlur = 16;
+    g.fillStyle = '#eaf9ff';
+    g.font = '900 38px "Arial Black","Noto Sans SC",system-ui';
+    g.fillText(title, W / 2, 47);
+    g.shadowBlur = 0;
+  }
   g.shadowColor = accent; g.shadowBlur = 10;
   g.fillStyle = '#eaf9ff';
   g.font = '600 27px "Noto Sans SC","Microsoft YaHei",system-ui';
@@ -983,10 +1013,19 @@ function buildShopShopfrontDetail(signBars, glassQuads) {
   // physical letters sit 7 cm proud of the glowing fascia panel
   for (const sh of SHOPS) {
     const frontX = sh.x + sh.w / 2;
-    const text = sh.id === 'mart' ? 'MART' : 'NOODLE';
-    const info = pixelSignBars(text, frontX + .225, sh.h - .42, sh.z, .095, .12, sh.accent, signBars);
-    sh.signLetters = text;
-    sh.signRuns = info.runs;
+    const text = sh.letters || '';
+    // New H19 shops use the fascia title on mobile instead of adding another
+    // 1.5k+ triangles; the two H15 shops keep their physical letters.
+    const flatOnMobile = IS_MOBILE && sh.kind !== 'mart' && sh.kind !== 'noodle';
+    sh.signBars = 0; sh.signTriangles = 0; sh.glassQuads = 0;
+    if (!flatOnMobile) {
+      const cell = text.length > 6 ? .075 : .095;
+      const info = pixelSignBars(text, frontX + .225, sh.h - .42, sh.z, cell, .12, sh.accent, signBars);
+      sh.signLetters = text;
+      sh.signRuns = info.runs;
+      sh.signBars = info.runs;
+      sh.signTriangles = info.runs * 12;
+    }
   }
   // diagonal sky/neon streaks on the shop glass, tinted per storefront
   for (const sh of SHOPS) {
@@ -1002,11 +1041,12 @@ function buildShopShopfrontDetail(signBars, glassQuads) {
       geo.translate(frontX - .33, 1.82, (a + b) / 2);
       colorize(geo, sh.accent);
       glassQuads.push(geo);
+      sh.glassQuads++;
     }
   }
 }
 function makeSigns() {
-  const texts = ['HOTEL', '24H', '拉面', 'NEON', 'CLUB', '当铺', 'CYBER', 'BAR', '夜宵', 'ARCADE', 'TAXI', '药局'];
+  const texts = ['HOTEL', '24H', '拉面', 'NEON', 'CLUB', '旅馆', 'CYBER', 'BAR', '夜宵', 'ARCADE', 'TAXI', '剧场'];
   const colors = ['#57f4ff', '#ff3f9a', '#ffd166', '#8f7bff', '#43f5a0'];
   const candidates = buildings.filter(b => b.h > 11 && b.w > 10);
   for (let i = 0; i < Math.min(14, candidates.length); i++) {
@@ -1353,11 +1393,36 @@ function buildMarket() {
 function shopGlass(w, h, d, x, y, z) {
   const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g;
 }
+// H19 static counter hand: the two new stores merge their vendor into the shop
+// batch instead of spawning another pedestrian group (saves 4 draw calls on
+// mobile, where every merchant is seen through the same doorway).
+function vendorFigureGeo(x, y, z, rot = Math.PI / 2, coat = '#d8d0b8') {
+  const p = [];
+  p.push(box(.44, .70, .30, 0, 1.02, 0, coat));
+  p.push(box(.46, .09, .31, 0, .70, 0, '#111722'));
+  p.push(box(.17, .55, .19, -.13, .36, 0, '#141824'));
+  p.push(box(.17, .55, .19, .13, .36, 0, '#141824'));
+  p.push(box(.19, .08, .20, -.13, .09, .02, '#080b10'));
+  p.push(box(.19, .08, .20, .13, .09, .02, '#080b10'));
+  p.push(box(.11, .42, .13, -.34, 1.00, 0, coat));
+  p.push(box(.11, .42, .13, .34, 1.00, 0, coat));
+  p.push(box(.12, .10, .14, -.34, .78, 0, '#1a2230'));
+  p.push(box(.12, .10, .14, .34, .78, 0, '#1a2230'));
+  p.push(box(.34, .60, .03, 0, .98, .165, '#6d4a2e'));
+  const head = colorize(new THREE.SphereGeometry(.185, 6, 4).translate(0, 1.55, 0), '#d8aa84');
+  p.push(head);
+  p.push(box(.30, .10, .28, 0, 1.72, 0, '#0d1016'));
+  const g = mergeGeometries(p, false);
+  g.rotateY(rot); g.translate(x, y, z);
+  return g;
+}
 function buildShops() {
   const parts = [], neon = [], glass = [], jobParts = [], jobNeon = [];
   const signBars = [], glassQuads = [];
+  const mobileSigns = [];
   const addSolid = (cx, cz, sw, sd, h) => solids.push({ x0: cx - sw / 2, x1: cx + sw / 2, z0: cz - sd / 2, z1: cz + sd / 2, y0: 0, y1: h, building: true });
   for (const sh of SHOPS) {
+    const triStart = parts.length;
     const { x, z, w, d, floorY: y0, h } = sh;
     const frontX = x + w / 2, backX = x - w / 2;
     const doorH = 2.8, doorW = sh.doorZ1 - sh.doorZ0;
@@ -1399,13 +1464,17 @@ function buildShops() {
 
     // H18 fascia: a recessed light-box, Chinese sub-line, and extruded 3D letters
     parts.push(box(.24, 1.58, 9.62, frontX + .03, h - .55, z, '#091018'));
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 1.28), new THREE.MeshBasicMaterial({
-      map: shopFasciaTexture(sh.id === 'mart' ? '便利店 · 24 小时营业' : '面馆 · 热汤现煮', sh.accent),
-      transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide
-    }));
-    sign.position.set(frontX + .18, h - .55, z); sign.rotation.y = Math.PI / 2; sign.name = 'shop-sign-' + sh.id; cityGroup.add(sign);
+    const signTex = shopFasciaTexture(sh.subtitle, sh.accent, IS_MOBILE && sh.kind !== 'mart' && sh.kind !== 'noodle' ? sh.letters : '');
+    if (IS_MOBILE) {
+      mobileSigns.push({ sh, tex: signTex });
+    } else {
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 1.28), new THREE.MeshBasicMaterial({
+        map: signTex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide
+      }));
+      sign.position.set(frontX + .18, h - .55, z); sign.rotation.y = Math.PI / 2; sign.name = 'shop-sign-' + sh.id; cityGroup.add(sign);
+    }
 
-    if (sh.id === 'mart') {
+    if (sh.kind === 'mart') {
       // checkout island, back shelves, fridge and ceiling strips
       const cx = -32.6;
       parts.push(box(1.15, 1.05, 5.8, cx, y0 + .53, z, '#6b4a32'));
@@ -1437,7 +1506,7 @@ function buildShops() {
       for (let k = 0; k < 8; k++) parts.push(box(.32, .25, .28, -27.7 + (k % 4) * 1.35, y0 + .87 + Math.floor(k / 4) * .58, z + d / 2 - 1.55, prodCols[(k + 3) % prodCols.length]));
       addSolid(-25.6, z + d / 2 - 1.1, 5.6, 1.0, 2.2);
       for (let k = 0; k < 3; k++) neon.push(box(5.2, .055, .10, -28.2, 4.05, z - 4.6 + k * 4.6, '#c8f6ff'));
-    } else {
+    } else if (sh.kind === 'noodle') {
       // noodle counter, stools, kitchen block, bowls and red lanterns
       const cx = -32.4;
       parts.push(box(1.3, 1.12, 7.6, cx, y0 + .56, z, '#6b3a2d'));
@@ -1472,9 +1541,73 @@ function buildShops() {
       }
       for (let k = 0; k < 10; k++) neon.push(box(.04, .04, .04, backX + 1.4 + (k % 5) * .45, 2.15 + (k % 3) * .22, z - 2.8 + Math.floor(k / 5) * 5.6, '#ffb066'));
       for (let k = 0; k < 3; k++) neon.push(box(5.6, .06, .10, -27.0, 4.20, z - 3.2 + k * 3.2, '#ffd6a0'));
+    } else if (sh.kind === 'pharmacy') {
+      // pharmacy: checkout, medicine shelves, green cross, cold-chain cabinet
+      const cx = -32.7;
+      parts.push(box(1.10, 1.08, 5.2, cx, y0 + .54, z, '#d7dde2'));
+      parts.push(box(1.34, .09, 5.5, cx, y0 + 1.10, z, '#edf3f5'));
+      parts.push(box(.42, .24, .56, cx + .10, y0 + 1.26, z - 1.0, '#26313d'));
+      parts.push(box(.44, .18, .38, cx + .06, y0 + 1.43, z - 1.0, '#43f5a0'));
+      addSolid(cx, z, 1.35, 5.3, 1.15);
+      const shelfX = backX + .82;
+      parts.push(box(1.0, 2.60, 7.4, shelfX, y0 + 1.30, z, '#c8d1d5'));
+      for (let k = 0; k < 3; k++) {
+        parts.push(box(.07, .06, 6.8, shelfX + .52, y0 + .78 + k * .62, z, '#1a2530'));
+        neon.push(box(.04, .028, 6.7, shelfX + .57, y0 + .805 + k * .62, z, '#b8ffe5'));
+      }
+      for (const dz of [-2.6, 0, 2.6]) parts.push(box(.88, 2.38, .06, shelfX + .02, y0 + 1.24, z + dz, '#7f8d94'));
+      const medCols = ['#e8f4f6', '#9fe8c0', '#6db9df', '#e8d27a', '#d98d8d'];
+      for (let k = 0; k < 15; k++) parts.push(box(.26, .22, .30, shelfX + .72, y0 + .96 + (k % 3) * .62, z - 3.0 + Math.floor(k / 3) * 1.28, medCols[k % medCols.length]));
+      addSolid(shelfX, z, 1.1, 7.5, 2.7);
+      // illuminated green cross on the back wall
+      neon.push(box(.055, .96, .16, backX + 1.02, y0 + 2.64, z - .55, '#43f5a0'));
+      neon.push(box(.055, .16, .72, backX + 1.02, y0 + 2.64, z - .55, '#43f5a0'));
+      // cold-chain medicine cabinet on the south wall
+      parts.push(box(3.0, 2.1, .88, -24.6, y0 + 1.05, z + d / 2 - 1.10, '#dbe4e8'));
+      glass.push(shopGlass(2.55, 1.62, .05, -24.6, y0 + 1.28, z + d / 2 - 1.57));
+      for (let k = 0; k < 3; k++) neon.push(box(.035, .035, .52, -25.6 + k * .85, y0 + .83, z + d / 2 - 1.58, '#43f5a0'));
+      addSolid(-24.6, z + d / 2 - 1.08, 3.1, .95, 2.15);
+      // low waiting bench and ceiling strips
+      parts.push(box(2.6, .16, .62, -23.4, y0 + .55, z - d / 2 + 1.45, '#30404a'));
+      for (const sx of [-1, 1]) parts.push(box(.10, .50, .50, -24.6 + (sx > 0 ? 2.4 : 0), y0 + .27, z - d / 2 + 1.45, '#1c2933'));
+      for (let k = 0; k < 3; k++) neon.push(box(4.6, .055, .10, -28.0, 4.00, z - 3.4 + k * 3.4, '#b8ffe5'));
+    } else if (sh.kind === 'pawn') {
+      // pawn shop: caged counter, steel lockers, display pedestals
+      const cx = -32.7;
+      parts.push(box(1.12, 1.10, 6.4, cx, y0 + .55, z, '#4a3a2a'));
+      parts.push(box(1.36, .10, 6.7, cx, y0 + 1.12, z, '#171f28'));
+      // brass cage bars on the customer side
+      for (let k = 0; k < 9; k++) parts.push(box(.055, 1.42, .055, cx + .72, y0 + 1.82, z - 2.8 + k * .70, '#b98c45'));
+      parts.push(box(.07, .07, 5.9, cx + .72, y0 + 2.50, z, '#b98c45'));
+      parts.push(box(.42, .24, .54, cx + .10, y0 + 1.28, z - 1.25, '#202b36'));
+      addSolid(cx, z, 1.35, 6.5, 1.2);
+      // back wall lockers and a heavy safe
+      for (let k = 0; k < 3; k++) {
+        const lz = z - 2.8 + k * 2.8;
+        parts.push(box(1.0, 2.15, 1.05, backX + .92, y0 + 1.08, lz, '#3c4650'));
+        parts.push(box(.05, 1.85, .82, backX + 1.43, y0 + 1.10, lz, '#56636d'));
+        neon.push(box(.035, .30, .05, backX + 1.46, y0 + 1.72, lz, '#ffd166'));
+      }
+      parts.push(box(1.35, 1.40, 1.55, backX + 1.15, y0 + .70, z + 4.0, '#27323b'));
+      parts.push(cylGeo(.18, .18, .10, 10, backX + 1.85, y0 + .82, z + 4.0, '#c9a24d'));
+      addSolid(backX + 1.0, z, 1.5, 7.9, 2.2);
+      // two display pedestals with watches and a guitar case
+      for (const [px, pz, col] of [[-25.8, z - 2.7, '#d9b96a'], [-25.8, z + 2.7, '#8adfff']]) {
+        parts.push(box(.90, .78, .90, px, y0 + .39, pz, '#26313b'));
+        parts.push(box(1.00, .06, 1.00, px, y0 + .81, pz, '#3f4d58'));
+        glass.push(shopGlass(.86, .36, .86, px, y0 + 1.02, pz));
+        neon.push(box(.05, .18, .05, px, y0 + .98, pz, col));
+        addSolid(px, pz, 1.0, 1.0, .9);
+      }
+      // hanging work lamp and ceiling trim
+      parts.push(box(.04, .55, .04, -28.5, 3.85, z, '#171f24'));
+      parts.push(cylGeo(.20, .30, .18, 8, -28.5, 3.52, z, '#c9a24d'));
+      neon.push(cylGeo(.12, .12, .03, 8, -28.5, 3.42, z, '#ffd166'));
+      for (let k = 0; k < 2; k++) neon.push(box(5.2, .055, .10, -28.0, 4.10, z - 2.4 + k * 4.8, '#ffd166'));
     }
 
-    const lamp = new THREE.PointLight(sh.id === 'mart' ? 0xc8f6ff : 0xffb066, IS_MOBILE ? 38 : 72, 21, 1.8);
+    const lampColor = sh.kind === 'mart' ? 0xc8f6ff : sh.kind === 'noodle' ? 0xffb066 : sh.kind === 'pharmacy' ? 0xb8ffe5 : 0xffd38a;
+    const lamp = new THREE.PointLight(lampColor, IS_MOBILE ? 38 : 72, 21, 1.8);
     lamp.position.set(x - 1.5, 3.35, z); scene.add(lamp);
     if (sh.id === 'mart') {
       const backLamp = new THREE.PointLight(0xbfe8ff, IS_MOBILE ? 22 : 38, 12, 1.8);
@@ -1482,10 +1615,37 @@ function buildShops() {
     }
 
     const v = sh.vendors[0];
-    const vg = buildPedestrian('vendor');
-    vg.position.set(v.x, y0 + .01, v.z); vg.rotation.y = Math.PI / 2; scene.add(vg);
-    shopVendors.push({ ...v, venue: sh.sign, shop: sh.id, group: vg });
+    // All four counter staff are merged into the shop batch. They are static
+    // NPCs, so two draw calls per vendor would be pure waste on mobile.
+    const vendorCoat = sh.kind === 'pharmacy' ? '#dfe8e2' : sh.kind === 'pawn' ? '#5a4630' : '#d8d0b8';
+    parts.push(vendorFigureGeo(v.x, y0 + .01, v.z, Math.PI / 2, vendorCoat));
+    shopVendors.push({ ...v, venue: sh.sign, shop: sh.id, group: null });
+    sh.triangles = Math.round(parts.slice(triStart).reduce((n, g) => n + (g.index ? g.index.count : g.attributes.position.count) / 3, 0));
     landmarks.shops.push({ id: sh.id, sign: sh.sign, cn: sh.cn, x, z, w, d, entrance: { ...sh.entrance } });
+  }
+
+  // H19 mobile sign budget: four fascia textures would be four draw calls.
+  // Pack them into one 2048x128 atlas and merge four quads into one mesh.
+  let mobileSignDrawCalls = 0;
+  if (IS_MOBILE && mobileSigns.length) {
+    const atlas = canvas2d(2048, 128), ag = atlas.getContext('2d');
+    ag.clearRect(0, 0, 2048, 128);
+    const quads = [];
+    mobileSigns.forEach(({ sh, tex }, i) => {
+      ag.drawImage(tex.image, i * 512, 0);
+      const geo = new THREE.PlaneGeometry(9.2, 1.28);
+      const uv = geo.attributes.uv;
+      const u0 = (i * 512 + 3) / 2048, u1 = ((i + 1) * 512 - 3) / 2048;
+      for (let k = 0; k < uv.count; k++) uv.setX(k, u0 + uv.getX(k) * (u1 - u0));
+      geo.rotateY(Math.PI / 2);
+      geo.translate(sh.x + sh.w / 2 + .18, sh.h - .55, sh.z);
+      quads.push(geo);
+    });
+    const sm = new THREE.Mesh(mergeGeometries(quads, false), new THREE.MeshBasicMaterial({
+      map: canvasTexture(atlas), transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide
+    }));
+    sm.name = 'shop-signs-mobile'; cityGroup.add(sm);
+    mobileSignDrawCalls = 1;
   }
 
   buildShopShopfrontDetail(signBars, glassQuads);
@@ -1557,7 +1717,7 @@ function buildShops() {
   globalThis.__H15 = { shops: SHOPS.length, vendors: shopVendors.length, triangles: Math.round(shopTriangles), neonTriangles: Math.round(neonTriangles), glassTriangles: Math.round(glassTriangles), entrances: SHOPS.map(sh => ({ id: sh.id, x: sh.entrance.x, z: sh.entrance.z })) };
   globalThis.__H16 = { jobs: SHOP_JOBS.length, boards: shopJobBoards.length, jobTriangles: Math.round(jobTriangles), boardsData: SHOP_JOBS.map(j => ({ id: j.id, name: j.name, x: j.board.x, z: j.board.z, reward: j.reward, limit: j.limit })) };
   globalThis.__H18 = {
-    signLetters: SHOPS.map(sh => sh.signLetters).join('+'),
+    signLetters: SHOPS.map(sh => sh.signLetters || sh.letters).join('+'),
     signBars: signBars.length,
     signTriangles: Math.round(signTriangles),
     fasciaTextures: SHOPS.length,
@@ -1566,6 +1726,19 @@ function buildShops() {
     puddleReflections: SHOP_REFLECTION_STRIPS.length,
     puddleReflectionTriangles: Math.round(puddleReflectionTriangles),
     newDrawCalls: 1
+  };
+  globalThis.__H19 = {
+    shops: SHOPS.length,
+    vendors: shopVendors.length,
+    newShops: SHOPS.filter(sh => sh.kind === 'pharmacy' || sh.kind === 'pawn').map(sh => ({ id: sh.id, sign: sh.sign, entrance: { ...sh.entrance }, signBars: sh.signBars, signTriangles: sh.signTriangles, glassQuads: sh.glassQuads, triangles: sh.triangles })),
+    newShopTriangles: SHOPS.filter(sh => sh.kind === 'pharmacy' || sh.kind === 'pawn').reduce((n, sh) => n + (sh.triangles || 0), 0),
+    shopTrianglesById: Object.fromEntries(SHOPS.map(sh => [sh.id, sh.triangles || 0])),
+    totalShopTriangles: Math.round(shopTriangles),
+    totalNeonTriangles: Math.round(neonTriangles),
+    totalGlassTriangles: Math.round(glassTriangles),
+    mobileSignAtlas: IS_MOBILE ? mobileSigns.length : 0,
+    mobileSignDrawCalls,
+    mobileFlatSigns: IS_MOBILE ? SHOPS.filter(sh => !sh.signBars).map(sh => sh.id) : []
   };
 }
 
@@ -2337,8 +2510,13 @@ function buildPedestrian(kind = 'civilian') {
   const mesh = new THREE.Mesh(mergeGeometries(parts, false), carBodyMat);
   mesh.castShadow = !IS_MOBILE; mesh.receiveShadow = !IS_MOBILE;
   g.add(mesh);
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9), new THREE.MeshBasicMaterial({ map: SHADOW, transparent: true, opacity: .45, depthWrite: false }));
-  sh.rotation.x = -Math.PI / 2; sh.position.y = .012; g.add(sh);
+  // Mobile skips 1 shadow draw call per pedestrian. With 30+ walkers this is
+  // the difference between 117 and 131 calls when the camera looks down a
+  // crowded sidewalk; the low-poly silhouette still reads at 390 px.
+  if (!IS_MOBILE) {
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9), new THREE.MeshBasicMaterial({ map: SHADOW, transparent: true, opacity: .45, depthWrite: false }));
+    sh.rotation.x = -Math.PI / 2; sh.position.y = .012; g.add(sh);
+  }
   scene.add(g);
   return g;
 }
@@ -4351,15 +4529,20 @@ function buildCars() {
   spawnParkedCar(-4, 42, 0, 'sedan', '#7a1f2b');
   spawnParkedCar(88, -42, Math.PI / 2, 'sports', '#ff3f9a');
   spawnParkedCar(-88, -42, 0, 'taxi', '#e8b93a');
-  for (let i = 0; i < (IS_MOBILE ? 15 : 26); i++) spawnTrafficCar();
+  for (let i = 0; i < (IS_MOBILE ? 11 : 26); i++) spawnTrafficCar();
 }
 function buildPeds() {
-  for (let i = 0; i < (IS_MOBILE ? 18 : 36); i++) spawnPed();
-  for (const z of [18, 30, 42, 54, 66]) {
+  // H19 mobile LOD: 32 walkers made the west-side sidewalks camera-dependent
+  // (115-131 calls depending on crowd placement). 24 keeps the street busy
+  // while leaving headroom under the 120-call budget.
+  for (let i = 0; i < (IS_MOBILE ? 14 : 36); i++) spawnPed();
+  const walkZs = IS_MOBILE ? [18, 42, 66] : [18, 30, 42, 54, 66];
+  for (const z of walkZs) {
     spawnPedAt(rand(12, 26), z + rand(-3, 3));
     spawnPedAt(-rand(10.5, 13), z + rand(-3, 3));
   }
-  for (const z of [8, 28, 48, 68]) spawnPedAt(rand(-7.5, 7.5), z);
+  const crossZs = IS_MOBILE ? [28, 48] : [8, 28, 48, 68];
+  for (const z of crossZs) spawnPedAt(rand(-7.5, 7.5), z);
 }
 
 /* ---------------- boot ---------------- */

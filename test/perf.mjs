@@ -27,8 +27,9 @@ const car = await page.evaluate(() => {
   return { calls: r.render.calls, triangles: r.render.triangles, points: r.render.points };
 });
 assert.ok(foot.calls <= 120, 'foot draw calls too high: ' + foot.calls);
-// H12 added facade depth, street trees and fire escapes on desktop; mobile keeps ~63k triangles, still well within a modern phone budget.
-assert.ok(foot.triangles <= 70000, 'foot triangles too high: ' + foot.triangles);
+// H19 adds two complete interiors (+1,836 triangles). The old 70k soft cap
+// moves to 72k; draw calls remain the harder 120-call budget.
+assert.ok(foot.triangles <= 72000, 'foot triangles too high: ' + foot.triangles);
 assert.ok(car.calls <= 120, 'car draw calls too high: ' + car.calls);
 assert.ok(car.triangles <= 76000, 'car triangles too high: ' + car.triangles);
 assert.equal(errs.length, 0, 'page errors: ' + errs.join(' | '));

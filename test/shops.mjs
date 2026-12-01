@@ -17,10 +17,10 @@ const stats = await page.evaluate(() => {
   const N = window.__NH; N.autoStep(false);
   return { h15: window.__H15, shops: N.shops, portal: null };
 });
-assert.equal(stats.h15.shops, 2, 'expected two walk-in shops');
-assert.equal(stats.h15.vendors, 2, 'expected two shop vendors');
+assert.equal(stats.h15.shops, 4, 'expected four walk-in shops after H19');
+assert.equal(stats.h15.vendors, 4, 'expected four shop vendors after H19');
 assert.ok(stats.h15.triangles > 1000, 'shop geometry missing');
-assert.equal(stats.shops.list.length, 2, 'shop list missing');
+assert.equal(stats.shops.list.length, 4, 'shop list missing');
 
 // Outside 24H MART: prompt names the shop and E enters through the real door.
 await page.evaluate(() => { const N = window.__NH; N.teleport(-15.5, 18, false); N.look(Math.PI / 2, .24, 7); N.step(.2); });

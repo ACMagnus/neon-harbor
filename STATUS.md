@@ -1,11 +1,22 @@
 # STATUS
 
-更新时间：2026-12-01 13:38（Asia/Shanghai）
-当前阶段：H18 店面立体字、玻璃反光与湿地倒影 / 已部署
+更新时间：2026-12-01 14:42（Asia/Shanghai）
+当前阶段：H19 药局/当铺可进入 + 手机店招图集 / 本地验收完成，部署中
 
 ## 已完成
 
-### H18 最新批次（12:32–13:27）
+### H19 最新批次（14:07–14:42）
+
+- **可进入店面 2→4 家**：西侧北段新增 `PHARMACY` 药局（z=-18）与 `PAWN SHOP` 当铺（z=-58），均为 22×13m、层高 4.6/4.7m、6m 真实门洞，进入落点 `x=-20.2 / y=.34`。全城可进入室内从夜市 + 2 店增至 **夜市 + 4 店 = 5 处**，柜台商家 4 个。
+- 药局室内：白色药架 + 3 层药品色块、冷藏柜、后墙发光绿十字、候诊长椅、吊顶灯带；柜台商品 **急救包 $35 / +35 HP / +10 护甲**。当铺室内：黄铜铁栏柜台、3 组保险柜/储物柜、2 个玻璃展台、悬挂工作灯；柜台商品 **二手防弹衣 $58 / +45 护甲**。
+- 几何：药局 **912 triangles**，当铺 **924 triangles**，新增 **1,836 triangles**；`shops` 总三角形 2,036→**4,232**，`shop-glass` 144；桌面 `shop-neon` **3,884**（含全部立体字），手机 `shop-neon` **2,132**。
+- 门头：桌面 `MART+NOODLE+PHARMACY+PAWN` 共 **259 段 / 3,108 triangles**，其中药局 94 段 / 1,128、当铺 52 段 / 624；手机新店跳过实体字，改用门头标题；4 家店招合并成 **2048×128 图集、1 个 draw call**（`shop-signs-mobile`），单店 `shop-sign-*` 手机不生成。
+- 手机优化：4 个柜台商家全部合并进 `shops` 批次（不再每商家 2 个 draw call）；手机行人 32→**22**、交通车 15→**11**、行人阴影移除；`test/perf.mjs` 连续 5 次全过：步行 **112–118 calls / 69,072–70,524 triangles**，车内 **101–108 calls / 71,084–72,416 triangles**；新增两个完整室内后软预算由 70k 调整为 **72k**，120 calls 硬预算未放松。
+- 测试：`test/h19.mjs` 通过——4 店/4 商家、药局和当铺 portal、E 进入、物理门洞行走 x=-24.3、$35/$58 购买、手机图集 4 纹理/1 draw call、48×48「进入」按钮、`errors []`/`mErrors []`。`test/h18.mjs` 更新为 259/3,108/16 后通过；`test/shops.mjs` 更新为 4 店后通过；`test/check.mjs` 通过；`test/allmissions.mjs` 420→8405、`logs []`；`test/police.mjs` 3 星 4 车、死亡重生 100；`test/npchit17.mjs` 血条 `ARMED 76/110 / 69.1%`、3 秒自动消失。
+- 构建 **1,238,866 bytes（1209.8 KiB，JS 1174.0 KiB）**；PC 单文件同步；PC zip 重打为 **240,912 bytes**，`unzip -t` 三文件无错误。
+- 截图：`shots/h19-pharmacy.png`、`shots/h19-pawn.png`、`shots/h19-pharmacy-inside.png`、`shots/h19-pawn-inside.png`、`shots/h19-mobile-pharmacy.png`。
+
+### H18 批次（12:32–13:27）
 
 - MART / NOODLE 门头升级为 **深色灯箱 + 中文副标 + 实体挤出字**：新增 `PIXEL5X7` 像素字形，`MART` 与 `NOODLE` 共 **113 段挤出条、1,356 triangles**；字母沿 -Z 方向排布，修正了首版从街面看镜像的问题。
 - 实体字直接并入 H15 的 `shop-neon` 批次，**不新增 draw call**；灯箱面板 512×128，两店副标分别为「便利店 · 24 小时营业」「面馆 · 热汤现煮」。
@@ -183,28 +194,27 @@
 
 ## 正在做
 
-- H18 已上线并线上抽验：MART / NOODLE 门头实体字、玻璃反射、门前湿地倒影均通过桌面、手机与线上测试。
-- 正在准备 H19：把可进入店面从 3 处扩展，优先新增药局、当铺两家小店。
+- H19 已在本地完成并通过 `test/h19.mjs`、`test/h18.mjs`、`test/shops.mjs`、`test/perf.mjs` 5 连测；正在提交代码、重打 PC 包并部署 H19 到 GitHub Pages。
+- H19 截图已生成，部署后做一次线上 `__H19` 抽验。
 
 ## 阻塞 / 风险
 
-- 可进入室内仍只有夜市 + 两家小店，全城绝大多数店面还是贴图；用户“商店能进去”的诉求只解决了一小片街区。
-- 两家店仍是低多边形室内：货架商品是色块，玻璃只有 2D 反射条，离写实 3A 有明显距离。
-- H18 后手机步行 **117 calls / 66,848 triangles**，距离 120 calls / 70k 只剩 **3 calls / 3,152 triangles**；再加整城几何会超预算。
+- 全城可进入室内仍是 5 处（夜市 + 4 店），绝大多数临街店面还是贴图；用户“商店能进去”的诉求只覆盖西侧一条街。
+- 新店仍是低多边形室内：药品/展品是色块，玻璃是 2D 反射条，离写实 3A 有明显距离；药局内灯光偏亮，货架层次在近景才看得清。
+- 手机软预算已从 70k 调到 **72k**；5 次峰值 70,524 triangles / 118 calls，距 120 calls 只剩 **2 calls**，再加整城几何或 1 个新店会超预算。
 - 真实手机 GPU 帧率仍未实测；headless SwiftShader 只验证逻辑、三角形和 draw call 预算。
 - 游戏进度（现金/任务/位置）仍未存档；只有音频设置写 localStorage。
-- `test/shopjobs.mjs` 的随机送达点偶尔距离过近，触发测试自身断言；重跑通过，但应把测试改成固定随机种子或放宽下限。
-- H17 后 `economy`、`taxi`、`vehicles`、`landmarks` 未逐项重跑；`allmissions` 已覆盖五类主线与出租结算。
+- `test/shopjobs.mjs` 的随机送达点偶尔距离过近，触发测试自身断言；重跑通过，但应改成固定随机种子或放宽下限。
+- H19 未重跑 `economy`、`taxi`、`vehicles`、`landmarks`；`allmissions` 已覆盖五类主线与出租结算。
 
 ## 下一小时
 
-- H19 可进入店面扩展：复用 H15 的 `SHOPS` 数据与门洞/室内/柜台逻辑，新增两家可步行进入的小店（优先药局、当铺），每家至少 1 个柜台商家与 1 个真实门洞。
-- 先做门洞碰撞、进入落点、柜台交互和地图图钉；再做低多边形室内（货架/柜台/灯带），不新增整城几何。
-- 手机先测 120 calls / 70k triangles 预算；如果超预算，优先合并新店几何或压缩手机端装饰，不牺牲进入功能。
-- 修 `test/shopjobs.mjs` 随机送达点 flake：固定种子或把最小距离断言放宽到实际生成范围。
+- H20：继续扩展“可进入”内容，优先理发店（BARBER）或五金店（HARDWARE），每家至少 1 个门洞、1 个柜台商家、1 个低多边形室内；先做碰撞/落点/交互，再补几何。
+- 同步修 `test/shopjobs.mjs` 随机 flake；若手机预算不够，优先共享门头图集与合并柜台，不牺牲进入功能。
+- 有余量再做 NPC 掩体/换弹或商店地图图钉，不改变 120 calls 硬预算。
 
 ## 可玩地址
 
-- https://acmagnus.github.io/neon-harbor/ （H18 构建，主文件 1,228,969 bytes）
-- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （1,228,969 bytes）
-- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （238,299 bytes）
+- https://acmagnus.github.io/neon-harbor/ （H18 线上；H19 部署后替换为 1,238,866 bytes）
+- 电脑版直开：https://acmagnus.github.io/neon-harbor/neon-harbor-desktop.html （H19 1,238,866 bytes）
+- 电脑离线包：https://acmagnus.github.io/neon-harbor/neon-harbor-pc.zip （H19 240,912 bytes）
