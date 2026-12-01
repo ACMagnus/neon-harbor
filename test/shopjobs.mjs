@@ -59,6 +59,24 @@ assert.ok(martDone.cash > beforeMart, 'mart shift did not pay');
 assert.match(martDone.toast, /兼职完成 · 便利店补货/);
 assert.equal(martDone.hidden, true);
 
+// Cooldown: board remains readable, but E is blocked and the UI says how long.
+await page.evaluate(() => { const N = window.__NH; N.teleport(-19.9, 12.35, false); N.step(.15); });
+const cooldown = await page.evaluate(() => {
+  const N = window.__NH;
+  return {
+    near: N.nearJobBoard()?.id || null,
+    prompt: document.getElementById('prompt').textContent.trim(),
+    label: document.getElementById('touchMarket').querySelector('span').textContent,
+    started: N.startShopJob(),
+    mission: N.mission
+  };
+});
+assert.equal(cooldown.near, 'mart');
+assert.match(cooldown.prompt, /冷却/);
+assert.equal(cooldown.label, '冷却');
+assert.equal(cooldown.started, false, 'cooldown should block a second shift');
+assert.equal(cooldown.mission, null);
+
 // Noodle job: pick up at the counter, then deliver to the green road marker.
 await page.evaluate(() => { const N = window.__NH; N.setMissionsDone(0); N.teleport(-19.9, 69.35, false); N.step(.15); });
 const noodleBoard = await page.evaluate(() => ({ near: window.__NH.nearJobBoard()?.id || null, prompt: document.getElementById('prompt').textContent.trim() }));
@@ -111,6 +129,6 @@ assert.equal(mStarted.job, 'mart');
 
 assert.deepEqual(mErrors, []);
 assert.deepEqual(errors, []);
-console.log(JSON.stringify({ stats, board, job, beforeMart, martDone, noodleBoard, picked, noodleDone, mBoard, mStarted, errors }, null, 2));
+console.log(JSON.stringify({ stats, board, job, beforeMart, martDone, cooldown, noodleBoard, picked, noodleDone, mBoard, mStarted, errors }, null, 2));
 console.log('ok');
 await browser.close();

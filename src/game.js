@@ -2182,6 +2182,8 @@ let wanted = 0, heat = 0, copTimer = 2, heatGrace = 0;
 const ESCAPE_RANGE = 90, ESCAPE_TIME = 8, ESCAPE_GRACE = 3, COP_CAP = 6;
 let playerCar = null;
 let mission = null, missionCooldown = 0, missionsDone = 0, missionStreak = 0;
+const hitReactStats = { stuns: 0, dodgeDist: 0 };
+let enemyHpTarget = null, enemyHpTimer = 0;
 const MISSION_FAIL_FEE = 120, CHAIN_STEP = .1, CHAIN_CAP = .5;
 let gameStarted = false, paused = false, manualMode = false;
 const MISSION_PO = new THREE.Vector3(0, .28, 60);
@@ -2419,6 +2421,7 @@ function makePed(x, z, kind = randomPedKind()) {
     group: g, kind, hp: tune.hp, maxHp: tune.hp,
     pos: new THREE.Vector3(x, groundAt(x, z), z), heading: rand(0, TAU), speed: tune.speed,
     flee: 0, aggro: 0, cool: rand(.8, 1.8), hitT: 0, burst: 0,
+    stun: 0, dodgeDir: Math.random() < .5 ? -1 : 1,
     down: false, t: rand(0, 10), baseY: groundAt(x, z), color: 0
   };
   g.position.copy(ped.pos); g.rotation.y = ped.heading; peds.push(ped);
@@ -2473,11 +2476,20 @@ function pedShoot(p, d) {
 function damagePed(p, amount, point = null) {
   if (!p || p.down) return false;
   p.hp -= amount; p.hitT = .22;
-  if (p.kind === 'armed' || p.kind === 'brawler') p.aggro = Math.max(p.aggro, 14);
-  else p.flee = Math.max(p.flee, 8);
+  if (p.kind === 'armed' || p.kind === 'brawler') {
+    p.aggro = Math.max(p.aggro, 14);
+    if (p.hp > 0) {
+      p.stun = Math.max(p.stun, rand(.25, .45));
+      p.dodgeDir = Math.random() < .5 ? -1 : 1;
+      p.cool = Math.max(p.cool, .38);
+      hitReactStats.stuns++;
+      enemyHpTarget = p; enemyHpTimer = 3;
+    }
+  } else p.flee = Math.max(p.flee, 8);
   if (point) burst(point.x, point.z, 0xffb0a0, 6);
   if (p.hp > 0) return false;
   p.down = true; p.hp = 0;
+  if (enemyHpTarget === p) { enemyHpTarget = null; enemyHpTimer = 0; }
   p.group.rotation.z = 0;
   burst(p.pos.x, p.pos.z, 0xffc9a0, 12);
   if (p.kind === 'armed') toast('击倒武装路人');
@@ -2492,6 +2504,26 @@ function updatePeds(dt) {
     if (p.burst > 0) p.burst = Math.max(0, p.burst - dt);
     p.cool = Math.max(0, p.cool - dt);
     const pd = dist2(p.pos.x, p.pos.z, player.pos.x, player.pos.z);
+    // A non-lethal hit interrupts the attack and shifts the ped sideways.
+    if (p.stun > 0) {
+      p.stun = Math.max(0, p.stun - dt);
+      p.heading = Math.atan2(player.pos.x - p.pos.x, player.pos.z - p.pos.z);
+      if (!player.dead) {
+        const step = 3.2 * p.dodgeDir * dt;
+        const tx = p.pos.x + Math.cos(p.heading) * step;
+        const tz = p.pos.z - Math.sin(p.heading) * step;
+        if (!insideBuilding(tx, tz, .3)) {
+          hitReactStats.dodgeDist += Math.hypot(tx - p.pos.x, tz - p.pos.z);
+          p.pos.x = tx; p.pos.z = tz;
+        } else p.dodgeDir *= -1;
+      }
+      p.pos.x = clamp(p.pos.x, -285, 285); p.pos.z = clamp(p.pos.z, -285, 285);
+      p.pos.y = groundAt(p.pos.x, p.pos.z);
+      p.group.position.set(p.pos.x, p.pos.y + (p.hitT > 0 ? Math.sin(p.hitT * 80) * .04 : 0), p.pos.z);
+      p.group.rotation.y = p.heading;
+      p.group.rotation.z = p.hitT > 0 ? Math.sin(p.hitT * 55) * .11 : 0;
+      continue;
+    }
     // Armed pedestrians hold ground and shoot; brawlers close in and punch.
     if (p.aggro > 0 && (p.kind === 'armed' || p.kind === 'brawler') && !player.dead) {
       p.aggro = Math.max(0, p.aggro - dt);
@@ -3388,7 +3420,25 @@ function districtName(x, z) {
   if (x > 150) return '东区 · EAST SIDE';
   return '中区 · DOWNTOWN';
 }
+function updateEnemyHp(dt) {
+  const el = $('enemyHp');
+  if (!el) return;
+  if (enemyHpTimer > 0) enemyHpTimer = Math.max(0, enemyHpTimer - dt);
+  const p = enemyHpTarget;
+  if (!p || p.down || p.hp <= 0 || enemyHpTimer <= 0 || player.dead || garageOpen || mapOpen || settingsOpen) {
+    el.hidden = true;
+    return;
+  }
+  const v = new THREE.Vector3(p.pos.x, p.pos.y + 2.02, p.pos.z).project(camera);
+  if (v.z < -1 || v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) { el.hidden = true; return; }
+  el.hidden = false;
+  el.style.left = ((v.x * .5 + .5) * innerWidth).toFixed(1) + 'px';
+  el.style.top = ((-v.y * .5 + .5) * innerHeight).toFixed(1) + 'px';
+  $('enemyHpFill').style.width = (clamp(p.hp / p.maxHp, 0, 1) * 100).toFixed(1) + '%';
+  $('enemyHpName').textContent = (p.kind === 'armed' ? 'ARMED' : 'BRAWLER') + ' ' + Math.ceil(p.hp) + '/' + p.maxHp;
+}
 function updateHUD(dt) {
+  updateEnemyHp(dt);
   const hp = clamp(player.hp / 100, 0, 1), ar = clamp(player.armor / 100, 0, 1);
   $('hpFill').style.width = (hp * 100).toFixed(1) + '%';
   $('arFill').style.width = (ar * 100).toFixed(1) + '%';
@@ -3423,11 +3473,12 @@ function updateHUD(dt) {
   const vendorNow = nearestVendor();
   const portal = portalAt();
   const jobNow = nearJobBoard();
+  const jobCool = jobNow && missionCooldown > 0 ? Math.max(1, Math.ceil(missionCooldown)) : 0;
   if (mk) {
-    const canUse = !!jobNow || !!vendorNow || !!portal;
+    const canUse = (!!jobNow && !jobCool) || !!vendorNow || !!portal;
     mk.classList.toggle('near', canUse);
     const label = mk.querySelector('span');
-    if (label) label.textContent = jobNow ? '接单' : vendorNow ? '买' : '进入';
+    if (label) label.textContent = jobNow ? (jobCool ? '冷却' : '接单') : vendorNow ? '买' : '进入';
   }
   if (hornT > 0) hornT = Math.max(0, hornT - dt);
   const hornEl = $('horn');
@@ -3442,7 +3493,9 @@ function updateHUD(dt) {
     const d = dist2(player.pos.x, player.pos.z, MISSION_PO.x, MISSION_PO.z);
     if (jobNow) {
       prompt.hidden = false;
-      prompt.innerHTML = hasTouch ? '点「接单」· ' + jobNow.name + ' $' + jobNow.reward : '<b>E</b> 接兼职 · ' + jobNow.name + ' · $' + jobNow.reward;
+      prompt.innerHTML = jobCool
+        ? (hasTouch ? '接单台冷却 · ' + jobCool + ' 秒' : '接单台冷却 · ' + jobCool + ' 秒')
+        : (hasTouch ? '点「接单」· ' + jobNow.name + ' $' + jobNow.reward : '<b>E</b> 接兼职 · ' + jobNow.name + ' · $' + jobNow.reward);
     }
     else if (vendorNow) {
       prompt.hidden = false;
@@ -4288,6 +4341,7 @@ window.__NH = {
   get camYaw() { return camYaw; },
   get camPitch() { return camPitch; },
   get shotCount() { return shotCount; },
+  get hitReact() { return { stunMin: .25, stunMax: .45, ...hitReactStats }; },
   get missionStreak() { return missionStreak; },
   get taxiPed() { return taxiPed; },
   get landmarks() { return landmarks; },
@@ -4323,6 +4377,7 @@ window.__NH = {
   get brakeLightOpacity() { return brakeGlowMat.opacity; },
   get vehicleStats() { return VEHICLE_STATS; }
 };
+globalThis.__H17 = { stunMin: .25, stunMax: .45, stats: hitReactStats };
 __NH.completeMission = () => completeMission();
 __NH.failMission = () => failMission();
 __NH.step = (seconds) => {
